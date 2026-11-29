@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { Season } from "hooks/LeagueHooks/useLeagueStandings";
 import { apiClient } from "utils/apiClient";
 
 export interface StandingTeam {
@@ -39,6 +40,8 @@ export interface StandingConference {
 
 interface ConferenceStandingsResponse {
   group: string | null;
+  season?: number | null;
+  availableSeasons?: Season[];
   conference: StandingConference | null;
   conferences: StandingConference[];
 }
@@ -46,7 +49,7 @@ interface ConferenceStandingsResponse {
 export const useConferenceStandings = (
   league: string,
   group?: number | string | null,
-  { enabled = true }: { enabled?: boolean } = {},
+  { enabled = true, season }: { enabled?: boolean; season?: string } = {},
 ) => {
   const [conference, setConference] = useState<StandingConference | null>(null);
   const [conferences, setConferences] = useState<StandingConference[]>([]);
@@ -56,11 +59,16 @@ export const useConferenceStandings = (
   const [completedRequestKey, setCompletedRequestKey] = useState<string | null>(
     null,
   );
+  const [seasonMetadata, setSeasonMetadata] = useState<{
+    league: string;
+    season: number | null;
+    availableSeasons: Season[];
+  } | null>(null);
   const requestVersion = useRef(0);
 
   const normalizedGroup = String(group ?? "").trim();
   const canFetch = /^\d+$/.test(normalizedGroup);
-  const requestKey = `${league}:${normalizedGroup}`;
+  const requestKey = `${league}:${normalizedGroup}:${season ?? ""}`;
 
   const fetchStandings = useCallback(
     async (isRefresh = false) => {
@@ -95,6 +103,7 @@ export const useConferenceStandings = (
           {
             params: {
               group: normalizedGroup,
+              season,
             },
           },
         );
@@ -121,6 +130,15 @@ export const useConferenceStandings = (
 
         setConference(selectedConference);
         setConferences(validConferences);
+        setSeasonMetadata((previous) => ({
+          league,
+          season: data?.season ?? null,
+          availableSeasons: data?.availableSeasons?.length
+            ? data.availableSeasons
+            : previous?.league === league
+              ? previous.availableSeasons
+              : [],
+        }));
       } catch (requestError: unknown) {
         if (version !== requestVersion.current) return;
         console.error("🔥 CONFERENCE STANDINGS ERROR:", requestError);
@@ -141,7 +159,7 @@ export const useConferenceStandings = (
         }
       }
     },
-    [canFetch, enabled, league, normalizedGroup, requestKey],
+    [canFetch, enabled, league, normalizedGroup, requestKey, season],
   );
 
   useEffect(() => {
@@ -162,6 +180,9 @@ export const useConferenceStandings = (
   return {
     conference,
     conferences,
+    season: seasonMetadata?.league === league ? seasonMetadata.season : null,
+    availableSeasons:
+      seasonMetadata?.league === league ? seasonMetadata.availableSeasons : [],
     standings: conference?.divisions ?? [],
     conferencesLoading:
       enabled &&

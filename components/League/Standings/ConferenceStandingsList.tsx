@@ -5,6 +5,7 @@ import { useScopedRouter } from "hooks/useScopedRouter";
 import { useMemo } from "react";
 
 import { StandingsSkeleton } from "@/components/Skeletons/StandingsSkeleton";
+import Dropdown, { type DropdownOption } from "components/Dropdown";
 import {
   StandingConference,
   StandingTeam,
@@ -31,6 +32,11 @@ type Props = {
   error: string | null;
   onRefresh: () => void | Promise<void>;
   onlyTeamConference?: boolean;
+  seasonPicker?: {
+    options: DropdownOption[];
+    selectedValue?: string;
+    onSelect: (season: string) => void;
+  };
 };
 
 type ConferenceTeam = StandingTeam;
@@ -64,6 +70,7 @@ export const ConferenceStandingsList = ({
   refreshing,
   error,
   onRefresh,
+  seasonPicker,
 }: Props) => {
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
@@ -334,49 +341,54 @@ export const ConferenceStandingsList = ({
     return <StandingsSkeleton variant="conference" />;
   }
 
-  if (error) {
-    return (
-      <ScrollView
-        alwaysBounceVertical
-        contentContainerStyle={navigationContentStyle(global.emptyContainer)}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-      >
-        <Text style={global.errorText}>Couldn’t load standings</Text>
-      </ScrollView>
-    );
-  }
-
-  if (conferences.length === 0 && !loading) {
-    return (
-      <ScrollView
-        alwaysBounceVertical
-        contentContainerStyle={navigationContentStyle(global.emptyContainer)}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-      >
-        <Text style={global.emptyText}>No standings found</Text>
-      </ScrollView>
-    );
-  }
+  const hasStandings = conferences.some((conference) =>
+    conference.divisions.some((division) => division.teams?.length > 0),
+  );
+  const status = error
+    ? "Couldn’t load standings"
+    : hasStandings
+      ? null
+      : "No standings found";
 
   return (
     <ScrollView
       alwaysBounceVertical
-      contentContainerStyle={navigationContentStyle(styles.contentContainer)}
+      contentContainerStyle={navigationContentStyle(
+        status && !seasonPicker
+          ? global.emptyContainer
+          : styles.contentContainer,
+      )}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
       }
     >
-      {conferences.map((conference, index) => (
-        <ConferenceSection
-          key={conference.id}
-          conference={conference}
-          isLast={index === conferences.length - 1}
-        />
-      ))}
+      {seasonPicker && (
+        <View style={styles.dropdownRow}>
+          <Dropdown
+            {...seasonPicker}
+            accessibilityLabel="Select standings season"
+            isDark={isDark}
+            width={120}
+            scrollToSelected
+            overlay
+          />
+        </View>
+      )}
+      {status ? (
+        <View style={seasonPicker && global.emptyContainer}>
+          <Text style={error ? global.errorText : global.emptyText}>
+            {status}
+          </Text>
+        </View>
+      ) : (
+        conferences.map((conference, index) => (
+          <ConferenceSection
+            key={conference.id}
+            conference={conference}
+            isLast={index === conferences.length - 1}
+          />
+        ))
+      )}
     </ScrollView>
   );
 };

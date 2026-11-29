@@ -9,8 +9,7 @@ import SeasonLeadersList from "@/components/League/SeasonLeaders/SeasonLeaderLis
 import WeekSelector, {
   FootballWeekGroup,
 } from "@/components/League/Selectors/WeekSelector";
-import { ConferenceStandingsList } from "@/components/League/Standings/ConferenceStandingsList";
-import Rankings from "@/components/League/Standings/Rankings";
+import { CollegeConferenceStandings } from "@/components/League/Standings/CollegeConferenceStandings";
 import { StandingsList } from "@/components/League/Standings/StandingsList";
 import TransactionList from "@/components/League/Transactions/TransactionList";
 import NewsList from "@/components/News/NewsList";
@@ -18,7 +17,6 @@ import GamesList from "@/components/Sports/Football/Games/GamesList";
 import MainScrollTabBar from "@/components/TabBars/MainTabScrollBar";
 import { getCFBConferenceSelectionName } from "@/constants/conferences/cfbConferences";
 import { usePreferences } from "@/contexts/PreferencesContext";
-import { useConferenceStandings } from "@/hooks/BasketballHooks/useConferenceStandings";
 import { useFootballGames } from "@/hooks/FootballHooks/useFootballGames";
 import { useLeagueCalendar } from "@/hooks/LeagueHooks/useLeagueCalendar";
 import { useLeagueTabs } from "@/hooks/LeagueHooks/useLeagueTabs";
@@ -596,16 +594,6 @@ function CFBLeagueScreen() {
     enabled: hasVisitedTab("stats"),
   });
 
-  const {
-    conferences,
-    conferencesLoading,
-    ConferencesRefreshing,
-    conferencesError,
-    refresh: refreshConferenceStandings,
-  } = useConferenceStandings(league, selectedConferenceGroupId, {
-    enabled: hasVisitedTab("standings"),
-  });
-
   useEffect(() => {
     let cancelled = false;
     void Promise.resolve().then(() => {
@@ -740,18 +728,11 @@ function CFBLeagueScreen() {
           </View>
           <View key="standings" style={styles.contentArea}>
             {hasVisitedTab("standings") ? (
-              !selectedConferenceGroupId ? (
-                <Rankings league={league} />
-              ) : (
-                <ConferenceStandingsList
-                  conferences={conferences}
-                  loading={conferencesLoading}
-                  refreshing={ConferencesRefreshing}
-                  error={conferencesError}
-                  onRefresh={refreshConferenceStandings}
-                  league={league}
-                />
-              )
+              <CollegeConferenceStandings
+                league={league}
+                groupId={selectedConferenceGroupId}
+                showSeasonPicker
+              />
             ) : null}
           </View>
 

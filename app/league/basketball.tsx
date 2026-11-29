@@ -56,11 +56,9 @@ import { StandingsList } from "../../components/League/Standings/StandingsList";
 import ConferenceListModal, {
   ConferenceListModalRef,
 } from "@/components/League/ConferenceListModal";
-import { ConferenceStandingsList } from "@/components/League/Standings/ConferenceStandingsList";
-import Rankings from "@/components/League/Standings/Rankings";
+import { CollegeConferenceStandings } from "@/components/League/Standings/CollegeConferenceStandings";
 import TransactionList from "@/components/League/Transactions/TransactionList";
 import { getWCBBConferenceSelectionName } from "@/constants/conferences/wcbbConferences";
-import { useConferenceStandings } from "@/hooks/BasketballHooks/useConferenceStandings";
 import { usePagerTabScrollProgress } from "@/hooks/usePagerTabScrollProgress";
 import { useLeagueFavoriteHeader } from "@/hooks/UserHooks/useLeagueFavoriteHeader";
 import SeasonLeadersList from "../../components/League/SeasonLeaders/SeasonLeaderList";
@@ -1289,16 +1287,6 @@ function MCBBLeagueScreen() {
     return Number.isFinite(conferenceId) ? conferenceId : null;
   }, [selectedConference]);
 
-  const {
-    conferences,
-    conferencesLoading,
-    ConferencesRefreshing,
-    conferencesError,
-    refresh: refreshConferenceStandings,
-  } = useConferenceStandings(league, selectedConferenceGroupId, {
-    enabled: hasVisitedTab("standings"),
-  });
-
   /* ------------------------------------------------------------------------ */
   /*                                Calendar                                  */
   /* ------------------------------------------------------------------------ */
@@ -1475,18 +1463,11 @@ function MCBBLeagueScreen() {
   const standingsPage = (
     <View key="standings" style={styles.contentArea}>
       {hasVisitedTab("standings") ? (
-        !selectedConferenceGroupId ? (
-          <Rankings league={league} />
-        ) : (
-          <ConferenceStandingsList
-            conferences={conferences}
-            loading={conferencesLoading}
-            refreshing={ConferencesRefreshing}
-            error={conferencesError}
-            onRefresh={refreshConferenceStandings}
-            league={league}
-          />
-        )
+        <CollegeConferenceStandings
+          league={league}
+          groupId={selectedConferenceGroupId}
+          showSeasonPicker
+        />
       ) : null}
     </View>
   );
@@ -1669,16 +1650,6 @@ function WCBBLeagueScreen() {
     return Number.isFinite(conferenceId) ? conferenceId : null;
   }, [selectedConference]);
 
-  const {
-    conferences,
-    conferencesLoading,
-    ConferencesRefreshing,
-    conferencesError,
-    refresh: refreshConferenceStandings,
-  } = useConferenceStandings(league, selectedConferenceGroupId, {
-    enabled: hasVisitedTab("standings"),
-  });
-
   /* ------------------------------------------------------------------------ */
   /*                                Calendar                                  */
   /* ------------------------------------------------------------------------ */
@@ -1855,18 +1826,11 @@ function WCBBLeagueScreen() {
   const standingsPage = (
     <View key="standings" style={styles.contentArea}>
       {hasVisitedTab("standings") ? (
-        !selectedConferenceGroupId ? (
-          <Rankings league={league} />
-        ) : (
-          <ConferenceStandingsList
-            conferences={conferences}
-            loading={conferencesLoading}
-            refreshing={ConferencesRefreshing}
-            error={conferencesError}
-            onRefresh={refreshConferenceStandings}
-            league={league}
-          />
-        )
+        <CollegeConferenceStandings
+          league={league}
+          groupId={selectedConferenceGroupId}
+          showSeasonPicker
+        />
       ) : null}
     </View>
   );
