@@ -238,7 +238,11 @@ function VolleyballSquareGameCard({ game }: VolleyballGameCardProps) {
   );
 
   return (
-    <TouchableOpacity accessibilityRole="button" activeOpacity={activeOpacity} onPress={handlePress}>
+    <TouchableOpacity
+      accessibilityRole="button"
+      activeOpacity={activeOpacity}
+      onPress={handlePress}
+    >
       {isChampionship ? (
         <LinearGradient
           colors={

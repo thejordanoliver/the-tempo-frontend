@@ -13,7 +13,7 @@ function FanPredictionHistoryRow({ pick, isDark, onPress }: Props) {
   const styles = useMemo(() => FanPredictionHistoryRowStyles(isDark), [isDark]);
   const global = useMemo(() => globalStyles(isDark), [isDark]);
   const colors = isDark ? Colors.dark : Colors.light;
-  
+
   const outcome =
     pick.outcome === "void"
       ? "Not scored"

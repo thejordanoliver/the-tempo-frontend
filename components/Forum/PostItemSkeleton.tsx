@@ -9,7 +9,7 @@ import type { ForumPostItemSkeletonProps } from "types/forum";
 export default function PostItemSkeleton({
   showMedia = true,
 }: ForumPostItemSkeletonProps) {
- const reduceMotion = useReducedMotion();
+  const reduceMotion = useReducedMotion();
 
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
@@ -18,7 +18,10 @@ export default function PostItemSkeleton({
   const [pulse] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
- if (reduceMotion) { pulse.setValue(0.7); return; }
+    if (reduceMotion) {
+      pulse.setValue(0.7);
+      return;
+    }
 
     const anim = Animated.loop(
       Animated.sequence([

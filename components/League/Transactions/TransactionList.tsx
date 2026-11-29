@@ -114,7 +114,7 @@ export default function TransactionList({
               accessibilityLabel="Loading more transactions"
             />
           ) : (
-            feedback ?? undefined
+            (feedback ?? undefined)
           )
         ) : undefined
       }

@@ -21,7 +21,7 @@ type StandingsSkeletonProps = {
 export const StandingsSkeleton = ({
   variant = "league",
 }: StandingsSkeletonProps) => {
- const reduceMotion = useReducedMotion();
+  const reduceMotion = useReducedMotion();
 
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
@@ -35,7 +35,10 @@ export const StandingsSkeleton = ({
   const filterCount = variant === "league" ? 2 : variant === "rankings" ? 1 : 0;
 
   useEffect(() => {
- if (reduceMotion) { pulse.setValue(0.7); return; }
+    if (reduceMotion) {
+      pulse.setValue(0.7);
+      return;
+    }
 
     const animation = Animated.loop(
       Animated.sequence([

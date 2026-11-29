@@ -17,7 +17,7 @@ export default function TeamInfo({
 }: Props) {
   if (!teamId) return null;
 
-  const styles = TeamInfoStyles
+  const styles = TeamInfoStyles;
 
   const coachName = `${teamDetails?.coach?.firstName ?? ""} ${
     teamDetails?.coach?.lastName ?? ""

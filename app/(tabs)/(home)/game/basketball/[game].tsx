@@ -515,7 +515,6 @@ export default function GameDetailsScreen(
                 awayLogo={awayLogo}
                 odds={odds}
                 isDark={isDark}
-                state={state}
               />
 
               <GameLeaders

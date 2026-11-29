@@ -23,20 +23,46 @@ import { useProfilePredictions } from "hooks/useProfilePredictions";
 import { useAuth } from "hooks/UserHooks/useAuth";
 import { useProfile } from "hooks/UserHooks/useProfile";
 import { useScopedRouter } from "hooks/useScopedRouter";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Animated, ScrollView, useWindowDimensions, View } from "react-native";
+import {
+  cloneElement,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactElement,
+} from "react";
+import {
+  Animated,
+  ScrollView,
+  useWindowDimensions,
+  View,
+  type ScrollViewProps,
+} from "react-native";
 import { useFollowersStore } from "store/followersStore";
 import { useProfileRefreshStore } from "store/profileRefreshStore";
 import { useSettingsModalStore } from "store/settingsModalStore";
 import { profileStyles } from "styles/ProfileStyles/ProfileScreenStyles";
 import type { ForumPost } from "types/forum";
 import type { LeagueType, Team } from "types/types";
+import { subscribeAuthSession } from "utils/apiClient";
+import {
+  getAuthSessionVersion,
+  isAuthSessionCurrent,
+} from "utils/auth/authSessionLifecycle";
 
 type CachedUser = {
   id?: number;
   username?: string;
   fullName?: string;
   profileImage?: string;
+};
+
+type LogoutPreview = {
+  content: ReactElement<ScrollViewProps>;
+  title: string;
+  sessionVersion: number;
 };
 
 export type ProfileTab =
@@ -67,7 +93,6 @@ export default function ProfileScreen() {
     favoriteSportsLoading,
     favoriteSportsReady,
     loadFavorites,
-    clearFavorites,
     allTeams,
   } = useFavoriteTeamsContext();
   const { width: screenWidth } = useWindowDimensions();
@@ -86,6 +111,9 @@ export default function ProfileScreen() {
 
   const [showSignOutModal, setShowSignOutModal] = useState(false);
   const signOutPendingRef = useRef(false);
+  const [logoutPreview, setLogoutPreview] = useState<LogoutPreview | null>(
+    null,
+  );
   const [cachedUser, setCachedUser] = useState<CachedUser | null>(null);
   const [selectedTab, setSelectedTab] = useState<ProfileTab>("favorites");
 
@@ -103,7 +131,6 @@ export default function ProfileScreen() {
     followersCount,
     followingCount,
     loadProfile,
-    resetProfile,
   } = useProfile();
 
   const { type, targetUserId, openModal, shouldRestore, clearRestore } =
@@ -187,30 +214,31 @@ export default function ProfileScreen() {
     [removeBookmarkedPost, updateBookmarkedPost],
   );
 
-  const signOut = useCallback(async () => {
-    try {
-      hasLoadedProfileRef.current = false;
-      lastLoadedUserIdRef.current = null;
+  useEffect(() => {
+    // The outgoing route can stay mounted during the navigation animation.
+    const unsubscribeFocus = navigation.addListener("focus", () => {
+      setLogoutPreview(null);
+    });
+    const unsubscribeAuth = subscribeAuthSession(({ accessToken }) => {
+      if (!accessToken) return;
 
-      setCachedUser(null);
+      setLogoutPreview((preview) =>
+        preview && !isAuthSessionCurrent(preview.sessionVersion)
+          ? null
+          : preview,
+      );
+    });
 
-      clearFavorites();
-      resetProfile();
-
-      try {
-        await AsyncStorage.removeItem("authUser");
-      } catch (error) {
-        console.warn("Failed to clear cached auth user:", error);
-      }
-
-      await logout();
-    } catch (error) {
-      console.warn("Failed to sign out:", error);
-    }
-  }, [clearFavorites, logout, resetProfile]);
+    return () => {
+      unsubscribeFocus();
+      unsubscribeAuth();
+    };
+  }, [navigation]);
 
   useFocusEffect(
     useCallback(() => {
+      if (logoutPreview) return;
+
       let isActive = true;
 
       const initialize = async () => {
@@ -245,6 +273,8 @@ export default function ProfileScreen() {
             setCachedUser(null);
           }
         }
+
+        if (!isActive) return;
 
         let loadedUserId = currentUserId;
 
@@ -312,30 +342,33 @@ export default function ProfileScreen() {
       setShowOnReturn,
       shouldRefreshProfile,
       clearProfileRefresh,
+      logoutPreview,
     ]),
   );
 
+  const safeUsername =
+    normalizeCachedString(username) ||
+    normalizeCachedString(cachedUser?.username);
+  const headerTitle = safeUsername ? `@${safeUsername}` : "Profile";
+
   useLayoutEffect(() => {
-    const safeUsername =
-      normalizeCachedString(username) ||
-      normalizeCachedString(cachedUser?.username);
-
-    const headerTitle = safeUsername ? `@${safeUsername}` : "Profile";
-
     const messageUserId = currentUserId ?? cachedUser?.id;
 
     navigation.setOptions({
       header: () => (
         <CustomHeader
-          title={headerTitle}
+          title={logoutPreview?.title ?? headerTitle}
           tabName="Profile"
           onLogout={() => {
+            if (logoutPreview) return;
             setShowSignOutModal(true);
           }}
           onSettings={() => {
+            if (logoutPreview) return;
             router.push("/settings");
           }}
           onMessages={() => {
+            if (logoutPreview) return;
             router.push({
               pathname: "/messages",
               params: {
@@ -347,6 +380,7 @@ export default function ProfileScreen() {
             });
           }}
           onEdit={() => {
+            if (logoutPreview) return;
             router.push("/edit-profile");
           }}
         />
@@ -360,6 +394,8 @@ export default function ProfileScreen() {
     currentUserId,
     fullName,
     profileImage,
+    headerTitle,
+    logoutPreview,
   ]);
 
   const favoriteTeamsWithLeague = useMemo<Team[]>(() => {
@@ -415,7 +451,7 @@ export default function ProfileScreen() {
     });
   }, [currentUserId, router]);
 
-  if (isLoading) {
+  if (isLoading && !logoutPreview) {
     return (
       <SkeletonProfileScreen
         isDark={isDark}
@@ -426,159 +462,162 @@ export default function ProfileScreen() {
     );
   }
 
-  return (
-    <>
-      <ScrollView
-        contentContainerStyle={navigationContentStyle(styles.container)}
-        contentInsetAdjustmentBehavior="never"
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <ProfileBanner
-          bannerImage={bannerImage}
-          profileImage={profileImage}
+  const content = logoutPreview?.content ?? (
+    <ScrollView
+      contentContainerStyle={navigationContentStyle(styles.container)}
+      contentInsetAdjustmentBehavior="never"
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
+      <ProfileBanner
+        bannerImage={bannerImage}
+        profileImage={profileImage}
+        isDark={isDark}
+      />
+
+      <FollowStats
+        followersCount={followersCount}
+        followingCount={followingCount}
+        isDark={isDark}
+        currentUserId={currentUserId ? String(currentUserId) : ""}
+        targetUserId={currentUserId ? String(currentUserId) : ""}
+        onFollowersPress={onFollowersPress}
+        onFollowingPress={onFollowingPress}
+      />
+
+      <ProfileHeader
+        fullName={fullName}
+        username={username}
+        isDark={isDark}
+        isCurrentUser
+        onEditPress={() => {
+          router.push("/edit-profile");
+        }}
+      />
+
+      <BioSection bio={bio} isDark={isDark} />
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <TabBar
+          tabs={
+            [
+              "favorites",
+              "badges",
+              "predictions",
+              "posts",
+              "bookmarks",
+            ] as const
+          }
+          selected={selectedTab}
+          onTabPress={handleTabPress}
           isDark={isDark}
         />
-
-        <FollowStats
-          followersCount={followersCount}
-          followingCount={followingCount}
-          isDark={isDark}
-          currentUserId={currentUserId ? String(currentUserId) : ""}
-          targetUserId={currentUserId ? String(currentUserId) : ""}
-          onFollowersPress={onFollowersPress}
-          onFollowingPress={onFollowingPress}
-        />
-
-        <ProfileHeader
-          fullName={fullName}
-          username={username}
-          isDark={isDark}
-          isCurrentUser
-          onEditPress={() => {
-            router.push("/edit-profile");
-          }}
-        />
-
-        <BioSection bio={bio} isDark={isDark} />
-
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <TabBar
-            tabs={
-              [
-                "favorites",
-                "badges",
-                "predictions",
-                "posts",
-                "bookmarks",
-              ] as const
-            }
-            selected={selectedTab}
-            onTabPress={handleTabPress}
-            isDark={isDark}
-          />
-        </ScrollView>
-
-        {selectedTab === "favorites" && (
-          <View style={styles.contentContainer}>
-            <ProfileFavoritesSection
-              favoriteTeams={favoriteTeamsWithLeague}
-              favoriteSports={favoriteSports}
-              favoriteSportsLoading={favoriteSportsLoading}
-              favoriteSportsReady={favoriteSportsReady}
-              fadeAnim={fadeAnim}
-              itemWidth={itemWidth}
-              isCurrentUser={currentUserId === viewedUserId}
-            />
-          </View>
-        )}
-        {selectedTab === "badges" && (
-          <View style={styles.contentContainer}>
-            <BadgePreviewSection
-              badges={featuredBadges}
-              earnedCount={summary.earnedCount}
-              totalCount={summary.totalCount}
-              isDark={isDark}
-              itemWidth={itemWidth}
-              loading={badgesLoading}
-              error={badgesError}
-              onRetry={refreshBadges}
-              onPressSeeAll={() => {
-                router.push("/badges");
-              }}
-            />
-          </View>
-        )}
-        {selectedTab === "predictions" && Boolean(currentUserId) && (
-          <View style={styles.contentContainer}>
-            <ProfilePredictions
-              isDark={isDark}
-              itemWidth={itemWidth}
-              record={predictions.record}
-              picks={predictions.picks}
-              onPick={(pick) => router.push(getPredictionGameHref(pick))}
-              loading={predictions.loading}
-              error={predictions.error}
-              onRetry={predictions.refresh}
-              onPredictions={() => router.push("/fan-prediction-rankings")}
-            />
-          </View>
-        )}
-        {selectedTab === "posts" && (
-          <View style={styles.forumContainer}>
-            <Forum
-              posts={userPosts}
-              currentUserId={currentUserId}
-              isDark={isDark}
-              loading={userPostsLoading}
-              refreshing={userPostsRefreshing}
-              error={userPostsError}
-              hasMore={hasMoreUserPosts}
-              onRetry={refreshUserPosts}
-              onLoadMore={loadMoreUserPosts}
-              onBookmarkChange={handleUserPostBookmarkChange}
-              onDeletePost={deleteUserPost}
-              onEditPost={editUserPost}
-              onImagePress={handleBookmarkedImagePress}
-              showCreateButton={false}
-              emptyTitle="No posts yet"
-              emptyMessage="Posts you create will appear here."
-              emptyIcon="chatbubble-outline"
-              scrollEnabled={false}
-              loadMoreMode="button"
-              skeletonCount={3}
-            />
-          </View>
-        )}
-
-        {selectedTab === "bookmarks" && (
-          <View style={styles.forumContainer}>
-            <Forum
-              posts={bookmarkedPosts}
-              currentUserId={currentUserId}
-              isDark={isDark}
-              loading={bookmarksLoading}
-              refreshing={bookmarksRefreshing}
-              error={bookmarksError}
-              hasMore={hasMoreBookmarks}
-              onRetry={refreshBookmarks}
-              onLoadMore={loadMoreBookmarks}
-              onBookmarkChange={handleBookmarkedBookmarkChange}
-              onDeletePost={deleteBookmarkedPost}
-              onEditPost={editBookmarkedPost}
-              onImagePress={handleBookmarkedImagePress}
-              showCreateButton={false}
-              emptyTitle="No bookmarks yet"
-              emptyMessage="Saved forum posts will appear here."
-              emptyIcon="bookmark-outline"
-              scrollEnabled={false}
-              loadMoreMode="button"
-              skeletonCount={3}
-            />
-          </View>
-        )}
       </ScrollView>
 
+      {selectedTab === "favorites" && (
+        <View style={styles.contentContainer}>
+          <ProfileFavoritesSection
+            favoriteTeams={favoriteTeamsWithLeague}
+            favoriteSports={favoriteSports}
+            favoriteSportsLoading={favoriteSportsLoading}
+            favoriteSportsReady={favoriteSportsReady}
+            fadeAnim={fadeAnim}
+            itemWidth={itemWidth}
+            isCurrentUser={currentUserId === viewedUserId}
+          />
+        </View>
+      )}
+      {selectedTab === "badges" && (
+        <View style={styles.contentContainer}>
+          <BadgePreviewSection
+            badges={featuredBadges}
+            earnedCount={summary.earnedCount}
+            totalCount={summary.totalCount}
+            isDark={isDark}
+            itemWidth={itemWidth}
+            loading={badgesLoading}
+            error={badgesError}
+            onRetry={refreshBadges}
+            onPressSeeAll={() => {
+              router.push("/badges");
+            }}
+          />
+        </View>
+      )}
+      {selectedTab === "predictions" && Boolean(currentUserId) && (
+        <View style={styles.contentContainer}>
+          <ProfilePredictions
+            isDark={isDark}
+            itemWidth={itemWidth}
+            record={predictions.record}
+            picks={predictions.picks}
+            onPick={(pick) => router.push(getPredictionGameHref(pick))}
+            loading={predictions.loading}
+            error={predictions.error}
+            onRetry={predictions.refresh}
+            onPredictions={() => router.push("/fan-prediction-rankings")}
+          />
+        </View>
+      )}
+      {selectedTab === "posts" && (
+        <View style={styles.forumContainer}>
+          <Forum
+            posts={userPosts}
+            currentUserId={currentUserId}
+            isDark={isDark}
+            loading={userPostsLoading}
+            refreshing={userPostsRefreshing}
+            error={userPostsError}
+            hasMore={hasMoreUserPosts}
+            onRetry={refreshUserPosts}
+            onLoadMore={loadMoreUserPosts}
+            onBookmarkChange={handleUserPostBookmarkChange}
+            onDeletePost={deleteUserPost}
+            onEditPost={editUserPost}
+            onImagePress={handleBookmarkedImagePress}
+            showCreateButton={false}
+            emptyTitle="No posts yet"
+            emptyMessage="Posts you create will appear here."
+            emptyIcon="chatbubble-outline"
+            scrollEnabled={false}
+            loadMoreMode="button"
+            skeletonCount={3}
+          />
+        </View>
+      )}
+
+      {selectedTab === "bookmarks" && (
+        <View style={styles.forumContainer}>
+          <Forum
+            posts={bookmarkedPosts}
+            currentUserId={currentUserId}
+            isDark={isDark}
+            loading={bookmarksLoading}
+            refreshing={bookmarksRefreshing}
+            error={bookmarksError}
+            hasMore={hasMoreBookmarks}
+            onRetry={refreshBookmarks}
+            onLoadMore={loadMoreBookmarks}
+            onBookmarkChange={handleBookmarkedBookmarkChange}
+            onDeletePost={deleteBookmarkedPost}
+            onEditPost={editBookmarkedPost}
+            onImagePress={handleBookmarkedImagePress}
+            showCreateButton={false}
+            emptyTitle="No bookmarks yet"
+            emptyMessage="Saved forum posts will appear here."
+            emptyIcon="bookmark-outline"
+            scrollEnabled={false}
+            loadMoreMode="button"
+            skeletonCount={3}
+          />
+        </View>
+      )}
+    </ScrollView>
+  );
+
+  return (
+    <>
+      {content}
       <ConfirmModal
         visible={showSignOutModal}
         title="Log Out?"
@@ -593,7 +632,26 @@ export default function ProfileScreen() {
         onDismiss={() => {
           if (!signOutPendingRef.current) return;
           signOutPendingRef.current = false;
-          void signOut();
+
+          // Keep the rendered profile until navigation takes it off screen.
+          // The auth session and its caches can still clear immediately.
+          setLogoutPreview({
+            content: cloneElement(content, {
+              pointerEvents: "none",
+              accessibilityElementsHidden: true,
+              importantForAccessibility: "no-hide-descendants",
+            }),
+            title: headerTitle,
+            sessionVersion: getAuthSessionVersion(),
+          });
+          setCachedUser(null);
+          hasLoadedProfileRef.current = false;
+          lastLoadedUserIdRef.current = null;
+
+          void logout().catch((error) => {
+            setLogoutPreview(null);
+            console.warn("Failed to sign out:", error);
+          });
         }}
         onCancel={() => {
           setShowSignOutModal(false);

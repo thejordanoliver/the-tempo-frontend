@@ -66,7 +66,11 @@ export default function DriversHeader({
           {!!statusLabel && (
             <View style={styles.status}>
               {isLive && <View style={styles.statusDot} />}
-              <Text style={[styles.statusText, isFinal?  styles.finalText: null]}>{statusLabel}</Text>
+              <Text
+                style={[styles.statusText, isFinal ? styles.finalText : null]}
+              >
+                {statusLabel}
+              </Text>
             </View>
           )}
         </View>

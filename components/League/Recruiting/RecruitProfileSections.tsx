@@ -174,7 +174,7 @@ export function RecruitRankingsPanel({
                 }
                 locations={[0, 0.5, 0.85]}
                 start={{ x: 0, y: 0 }}
-                end={{ x: .6, y: 0 }}
+                end={{ x: 0.6, y: 0 }}
                 style={styles.commitmentGradient}
                 pointerEvents="none"
               />

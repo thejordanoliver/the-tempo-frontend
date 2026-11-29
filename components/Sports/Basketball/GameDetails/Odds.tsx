@@ -16,7 +16,6 @@ interface Props {
   awayLogo: ImageSourcePropType | null;
   odds?: GameOdds | ScoreboardOdds | null;
   isDark: boolean;
-  state?: string | null;
   homeLabel?: string;
   awayLabel?: string;
 }
@@ -65,20 +64,13 @@ export default function Odds({
   awayLogo,
   odds,
   isDark,
-  state,
   homeLabel = "Home",
   awayLabel = "Away",
 }: Props) {
   const styles = useMemo(() => OddsStyles(isDark), [isDark]);
   const display = useMemo(() => (odds ? getOddsDisplay(odds) : null), [odds]);
 
-  if (
-    state !== "pre" ||
-    !odds ||
-    !display ||
-    (!display.rows.length && !display.draw)
-  )
-    return null;
+  if (!odds || !display || (!display.rows.length && !display.draw)) return null;
 
   const provider =
     typeof odds.provider === "string"

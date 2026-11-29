@@ -251,7 +251,9 @@ export default function WeekSelector({
             safeSelectedIndex != null && index === safeSelectedIndex;
 
           return (
-            <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: isSelected }}
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
               key={group.key || `${group.season?.slug}-${group.week?.number}`}
               activeOpacity={activeOpacity}
               onPress={() => handleSelectWeek(index)}

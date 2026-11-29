@@ -45,7 +45,7 @@ function FanPredictionContent(props: Props) {
     scoringError,
     retryScoring,
     children,
-    showHeader = true
+    showHeader = true,
   } = props;
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";

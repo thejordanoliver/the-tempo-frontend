@@ -307,7 +307,10 @@ for (const [league, type, conference] of [
     try {
       await flush();
       const ranks = [
-        { current: 1, team: { id: 2364, conference: { shortName: conference } } },
+        {
+          current: 1,
+          team: { id: 2364, conference: { shortName: conference } },
+        },
       ];
       h.requests[0].resolve({
         rankings: [{ type, name: "USCHO Poll", ranks }],

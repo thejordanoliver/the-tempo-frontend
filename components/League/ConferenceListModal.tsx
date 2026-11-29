@@ -136,13 +136,17 @@ const ConferenceListModal = forwardRef<ConferenceListModalRef, Props>(
         return [
           { label: "Rankings", value: "top25", logo: defaultLeagueLogo },
           ...COLLEGE_CONFERENCES[league].map((conference) => {
-            const branding = resolveCollegeConference(league, conference.groupId);
+            const branding = resolveCollegeConference(
+              league,
+              conference.groupId,
+            );
             return {
               label: conference.shortName,
               value: conference.groupId,
               logo:
-                (isDark ? branding?.logoLight || branding?.logo : branding?.logo) ??
-                defaultLeagueLogo,
+                (isDark
+                  ? branding?.logoLight || branding?.logo
+                  : branding?.logo) ?? defaultLeagueLogo,
             };
           }),
         ];
@@ -255,7 +259,12 @@ const ConferenceListModal = forwardRef<ConferenceListModalRef, Props>(
                   key={`${conference.label}-${conference.value}`}
                   style={styles.buttonContainer}
                 >
-                  <Pressable accessibilityRole="button" accessibilityLabel={conference.label} accessibilityState={{ selected: selectedConference === conference.value }}
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={conference.label}
+                    accessibilityState={{
+                      selected: selectedConference === conference.value,
+                    }}
                     onPress={() => {
                       onSelect(conference.value);
                       modalRef.current?.close();

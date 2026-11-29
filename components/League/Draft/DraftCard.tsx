@@ -292,7 +292,7 @@ export default function DraftCard({
 export const DraftCardStyles = (isDark: boolean) => {
   const theme = isDark ? Colors.dark : Colors.light;
   const typography = globalStyles(isDark);
-  
+
   return StyleSheet.create({
     cardWrapper: {
       position: "relative",

@@ -303,7 +303,6 @@ export default function GameDetailsScreen(
                 homeLabel="Fighter"
                 awayLabel="Fighter"
                 odds={game?.odds}
-                state={state}
                 isDark={isDark}
               />
             )}

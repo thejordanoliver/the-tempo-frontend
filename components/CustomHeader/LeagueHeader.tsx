@@ -73,9 +73,7 @@ export function LeagueHeader({
         style={styles.leagueHeaderButton}
         disabled={!onOpenLeagueModal}
       >
-        {onOpenLeagueModal ? (
-          <View style={styles.leagueHeaderChevron} />
-        ) : null}
+        {onOpenLeagueModal ? <View style={styles.leagueHeaderChevron} /> : null}
         <HeaderTitle
           style={
             selectedConference || hasLeagueColor ? brandedTextStyle : textStyle

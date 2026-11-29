@@ -202,7 +202,10 @@ test("keeps the team filter through pagination, refresh, and team changes", asyn
     h.requests[3].resolve({ data: page([item("Celtics", 2)], 1, 1) });
     h.requests[2].resolve({ data: page([item("Late Hawks", 1)]) });
     await flush();
-    assert.deepEqual(Array.from(h.state.transactions, (row) => row.teamId), [2]);
+    assert.deepEqual(
+      Array.from(h.state.transactions, (row) => row.teamId),
+      [2],
+    );
   } finally {
     h.stop();
   }

@@ -21,7 +21,7 @@ type Props = {
 };
 
 export default function MonthSelectorSkeleton({ itemCount = 5 }: Props) {
- const reduceMotion = useReducedMotion();
+  const reduceMotion = useReducedMotion();
 
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
@@ -62,7 +62,10 @@ export default function MonthSelectorSkeleton({ itemCount = 5 }: Props) {
   };
 
   useEffect(() => {
- if (reduceMotion) { pulseAnim.setValue(0.7); return; }
+    if (reduceMotion) {
+      pulseAnim.setValue(0.7);
+      return;
+    }
 
     const animation = Animated.loop(
       Animated.sequence([

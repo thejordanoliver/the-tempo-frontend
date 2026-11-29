@@ -534,7 +534,9 @@ export default function CommentThreadScreen() {
               </Text>
             </View>
 
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Remove comment attachment"
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Remove comment attachment"
               onPress={handleRemoveAttachment}
               style={styles.previewCloseButton}
               activeOpacity={activeOpacity}
@@ -586,7 +588,14 @@ export default function CommentThreadScreen() {
               onOpenGifPicker={handleOpenGifPicker}
             />
 
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={attachmentMenuVisible ? "Close attachment options" : "Add comment attachment"} accessibilityState={{ expanded: attachmentMenuVisible }}
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={
+                attachmentMenuVisible
+                  ? "Close attachment options"
+                  : "Add comment attachment"
+              }
+              accessibilityState={{ expanded: attachmentMenuVisible }}
               activeOpacity={activeOpacity}
               onPress={handleToggleAttachmentMenu}
               style={[
@@ -603,7 +612,8 @@ export default function CommentThreadScreen() {
             </TouchableOpacity>
           </View>
 
-          <TextInput accessibilityLabel={composerPlaceholder}
+          <TextInput
+            accessibilityLabel={composerPlaceholder}
             ref={inputRef}
             placeholder={composerPlaceholder}
             value={newComment}
@@ -627,7 +637,10 @@ export default function CommentThreadScreen() {
             placeholderTextColor={isDark ? Colors.lightGray : Colors.darkGray}
           />
 
-          <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: isSendDisabled }} accessibilityLabel="Send comment"
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ disabled: isSendDisabled }}
+            accessibilityLabel="Send comment"
             activeOpacity={activeOpacity}
             onPress={handlePostComment}
             disabled={isSendDisabled}

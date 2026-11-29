@@ -189,7 +189,6 @@ export default function VolleyballGameScreen(
               homeLogo={homeLogo ?? null}
               awayLogo={awayLogo ?? null}
               odds={details?.odds === undefined ? score?.odds : details.odds}
-              state={score.status.state}
               isDark={isDark}
             />
 

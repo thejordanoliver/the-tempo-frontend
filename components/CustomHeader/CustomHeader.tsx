@@ -562,7 +562,7 @@ export function CustomHeader({
           conferenceColor={
             selectedConference && !isCollegeConferenceLeague(league)
               ? primaryColor
-              : selectedConference?.color ?? leagueHeaderColor
+              : (selectedConference?.color ?? leagueHeaderColor)
           }
           isConferenceScreen
         />

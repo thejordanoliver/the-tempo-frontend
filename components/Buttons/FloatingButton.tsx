@@ -46,7 +46,8 @@ function FloatingButton({
         },
       ]}
     >
-      <TouchableOpacity accessibilityState={{ disabled: isOpen }}
+      <TouchableOpacity
+        accessibilityState={{ disabled: isOpen }}
         disabled={isOpen}
         focusable={!isOpen}
         style={styles.floatingButton}

@@ -213,6 +213,10 @@ test("tab navigation and its bar respond to theme changes without remounting", (
       useNavigationBarRowHeight: () => 70,
       NavigationBarInsetContext: { Provider: "InsetProvider" },
     },
+    "hooks/UserHooks/useAuth": {
+      useAuth: () => ({ user: { profile_image: "/profile.png" } }),
+    },
+    "utils/apiClient": { BASE_URL: "https://tempo-api.invalid" },
     "../../components/NavigationBar": { default: "NavigationBar" },
     "../../contexts/PreferencesContext": {
       usePreferences: () => ({ resolvedColorScheme: scheme }),
@@ -222,11 +226,19 @@ test("tab navigation and its bar respond to theme changes without remounting", (
   h.start(Layout);
   const tabs = h.state.props.children;
   assert.equal(tabs.props.screenOptions.freezeOnBlur, false);
-  assert.equal(tabs.props.tabBar({}).props.isDark, false);
+  const lightBar = tabs.props.tabBar({}).props;
+  assert.equal(lightBar.isDark, false);
+  assert.equal(
+    lightBar.profileImageUri,
+    "https://tempo-api.invalid/profile.png",
+  );
   scheme = "dark";
   h.update();
-  assert.equal(h.state.props.children.type, tabs.type);
-  assert.equal(h.state.props.children.props.tabBar({}).props.isDark, true);
+  const darkTabs = h.state.props.children;
+  assert.equal(darkTabs.type, tabs.type);
+  const darkBar = darkTabs.props.tabBar({}).props;
+  assert.equal(darkBar.isDark, true);
+  assert.equal(darkBar.profileImageUri, lightBar.profileImageUri);
   h.stop();
 });
 

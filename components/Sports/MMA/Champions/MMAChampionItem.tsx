@@ -81,7 +81,8 @@ function MMAChampionItem({ division, champion, isDark }: MMAChampionItemProps) {
   }, [fighterId, router]);
 
   return (
-    <TouchableOpacity accessibilityRole="button"
+    <TouchableOpacity
+      accessibilityRole="button"
       activeOpacity={activeOpacity}
       style={styles.card}
       onPress={handlePress}

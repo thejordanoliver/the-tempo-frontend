@@ -3,6 +3,7 @@ import { isEligibleFavoriteTeam } from "utils/favorites/favoriteTeamEligibility"
 import { useScopedRouter } from "hooks/useScopedRouter";
 import { wcbbTeams } from "@/constants/teamsWCBB";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { isCancel } from "axios";
 import { teams as nbaTeams } from "constants/teams";
 import { cbTeams } from "constants/teamsCB";
 import { mcbbTeams } from "constants/teamsMCBB";
@@ -227,6 +228,10 @@ export function useFavoriteTeams() {
             JSON.stringify(serverFavorites),
           );
         } catch (error: any) {
+          if (requestId !== loadRequestId.current || isCancel(error)) {
+            return;
+          }
+
           const isAuthSessionError =
             error?.message === "No refresh token available" ||
             error?.response?.status === 401 ||
@@ -293,7 +298,7 @@ export function useFavoriteTeams() {
         JSON.stringify(serverFavorites),
       );
     } catch (error) {
-      if (requestId === loadRequestId.current) {
+      if (requestId === loadRequestId.current && !isCancel(error)) {
         console.warn("Failed to refresh favorite teams:", error);
       }
     } finally {

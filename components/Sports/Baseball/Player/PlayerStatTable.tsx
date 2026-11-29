@@ -13,7 +13,7 @@ import { globalStyles } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import { useMemo, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
-import { statsTableStyles } from "styles/PlayerStyles/StatsTableStyles";
+import { StatsTableStyles } from "styles/PlayerStyles/StatsTableStyles";
 
 type StatTableProps = {
   data: BaseballPlayerSeason[];
@@ -739,7 +739,7 @@ export default function PlayerStatTable({
 }: StatTableProps) {
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
-  const styles = statsTableStyles(isDark);
+  const styles = StatsTableStyles(isDark);
   const global = useMemo(() => globalStyles(isDark), [isDark]);
 
   const showSeasonTypeTabs = league === "mlb";
@@ -924,6 +924,7 @@ export default function PlayerStatTable({
 
         {shouldShowCategoryDropdown ? (
           <Dropdown
+            overlay
             options={availableGroups.map((group) => ({
               label: getGroupDisplayName(group, group.name).replace(
                 /^Postseason\s+/i,

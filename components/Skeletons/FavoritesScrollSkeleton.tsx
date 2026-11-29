@@ -9,7 +9,7 @@ type Props = {
 };
 
 export default function FavoritesScrollSkeleton({ isDark }: Props) {
- const reduceMotion = useReducedMotion();
+  const reduceMotion = useReducedMotion();
 
   const styles = FavoritesScrollSkeletonStyles(isDark);
 
@@ -17,7 +17,10 @@ export default function FavoritesScrollSkeleton({ isDark }: Props) {
   const [pulseAnim] = useState(() => new Animated.Value(0.3));
 
   useEffect(() => {
- if (reduceMotion) { pulseAnim.setValue(0.7); return; }
+    if (reduceMotion) {
+      pulseAnim.setValue(0.7);
+      return;
+    }
 
     const pulse = Animated.loop(
       Animated.sequence([
@@ -34,8 +37,7 @@ export default function FavoritesScrollSkeleton({ isDark }: Props) {
           useNativeDriver: true,
         }),
       ]),
-      { iterations: -1,
-      resetBeforeIteration: false },
+      { iterations: -1, resetBeforeIteration: false },
     );
 
     pulse.start();

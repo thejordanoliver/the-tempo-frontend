@@ -119,18 +119,36 @@ export default function VideoEditorModal({
   };
 
   return (
-    <Modal visible={visible} animationType={reduceMotion ? "none" : "slide"} onRequestClose={onClose} transparent={true}>
-      <SafeAreaView style={styles.container} accessibilityViewIsModal onAccessibilityEscape={onClose}>
+    <Modal
+      visible={visible}
+      animationType={reduceMotion ? "none" : "slide"}
+      onRequestClose={onClose}
+      transparent={true}
+    >
+      <SafeAreaView
+        style={styles.container}
+        accessibilityViewIsModal
+        onAccessibilityEscape={onClose}
+      >
         <View style={styles.wrapper}>
           {/* HEADER */}
           <View style={styles.header}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close video editor" onPress={onClose} style={styles.headerBtn}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Close video editor"
+              onPress={onClose}
+              style={styles.headerBtn}
+            >
               <Ionicons name="close" size={24} color={Colors.white} />
             </TouchableOpacity>
 
             <Text style={styles.headerTitle}>Edit video</Text>
 
-            <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: saving || !videoReady || durationMs <= 1 }}
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{
+                disabled: saving || !videoReady || durationMs <= 1,
+              }}
               style={styles.headerBtn}
               disabled={saving || !videoReady || durationMs <= 1}
               onPress={async () => {
@@ -172,7 +190,11 @@ export default function VideoEditorModal({
             <Text style={styles.label}>Start</Text>
             <Text style={styles.value}>{Math.floor(trimStartMs / 1000)}s</Text>
           </View>
-          <Slider accessibilityLabel="Video trim start" accessibilityValue={{ text: `${(trimStartMs / 1000).toFixed(1)} seconds` }}
+          <Slider
+            accessibilityLabel="Video trim start"
+            accessibilityValue={{
+              text: `${(trimStartMs / 1000).toFixed(1)} seconds`,
+            }}
             disabled={saving || !videoReady}
             minimumValue={0}
             maximumValue={durationMs || 1}
@@ -194,7 +216,11 @@ export default function VideoEditorModal({
               {Math.floor((trimEndMs || maxEnd) / 1000)}s
             </Text>
           </View>
-          <Slider accessibilityLabel="Video trim end" accessibilityValue={{ text: `${((trimEndMs || maxEnd) / 1000).toFixed(1)} seconds` }}
+          <Slider
+            accessibilityLabel="Video trim end"
+            accessibilityValue={{
+              text: `${((trimEndMs || maxEnd) / 1000).toFixed(1)} seconds`,
+            }}
             disabled={saving || !videoReady}
             minimumValue={0}
             maximumValue={durationMs || 1}
@@ -218,7 +244,11 @@ export default function VideoEditorModal({
             <Text style={styles.value}>{Math.floor(thumbTimeMs / 1000)}s</Text>
           </View>
 
-          <Slider accessibilityLabel="Video thumbnail time" accessibilityValue={{ text: `${(thumbTimeMs / 1000).toFixed(1)} seconds` }}
+          <Slider
+            accessibilityLabel="Video thumbnail time"
+            accessibilityValue={{
+              text: `${(thumbTimeMs / 1000).toFixed(1)} seconds`,
+            }}
             disabled={saving || !videoReady}
             minimumValue={0}
             maximumValue={durationMs || 1}
@@ -230,7 +260,9 @@ export default function VideoEditorModal({
             }}
           />
 
-          <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: saving || !videoReady }}
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ disabled: saving || !videoReady }}
             style={[styles.thumbBtn, !videoReady && { opacity: 0.5 }]}
             disabled={saving || !videoReady}
             onPress={async () => {

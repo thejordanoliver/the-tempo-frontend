@@ -6,7 +6,7 @@ import { usePreferences } from "contexts/PreferencesContext";
 import { useScopedRouter } from "hooks/useScopedRouter";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { statsTableStyles } from "styles/PlayerStyles/StatsTableStyles";
+import { StatsTableStyles } from "styles/PlayerStyles/StatsTableStyles";
 import type {
   PlayerGameLog as GameLogData,
   PlayerGameLogSport,
@@ -46,7 +46,7 @@ export default function PlayerGameLog({
 }: Props) {
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
-  const styles = statsTableStyles(isDark);
+  const styles = StatsTableStyles(isDark);
   const global = useMemo(() => globalStyles(isDark), [isDark]);
   const router = useScopedRouter();
 

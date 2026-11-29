@@ -65,7 +65,6 @@ export default function PlayoffBracket({
             testID={`bracket-heading-${key}`}
             style={[styles.roundHeading, { left: x }]}
           >
-           
             <Text numberOfLines={1} style={[global.subtitle, styles.roundName]}>
               {round.name}
             </Text>

@@ -65,7 +65,8 @@ export const PostContent = memo(function PostContent({
 
   if (isEditing) {
     return (
-      <TextInput accessibilityLabel="Edit your post..."
+      <TextInput
+        accessibilityLabel="Edit your post..."
         style={styles.editPostText}
         multiline
         value={editText}

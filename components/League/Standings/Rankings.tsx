@@ -2,7 +2,11 @@ import { getTeamHref, getTeamSport } from "utils/navigation/teamNavigation";
 import Dropdown from "@/components/Dropdown";
 import HeadingTwo from "@/components/Headings/HeadingTwo";
 import { StandingsSkeleton } from "@/components/Skeletons/StandingsSkeleton";
-import type { CollegePollType, CollegeTeamRank, League } from "@/types/rankings";
+import type {
+  CollegePollType,
+  CollegeTeamRank,
+  League,
+} from "@/types/rankings";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors, Fonts, globalStyles } from "constants/styles";
 import { useFavoriteTeamsContext } from "contexts/FavoriteTeamsContext";
@@ -58,7 +62,9 @@ export default function Rankings({ league }: Props) {
   const styles = StandingsStyles(isDark);
   const router = useScopedRouter();
 
-  const [selectedPollMode, setPollMode] = useState<CollegePollType | null>(null);
+  const [selectedPollMode, setPollMode] = useState<CollegePollType | null>(
+    null,
+  );
   const isHockey = league === "mch" || league === "wch";
 
   const pollMode = isHockey

@@ -15,7 +15,7 @@ import {
 } from "hooks/BasketballHooks/usePlayerSeasons";
 import { useMemo, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
-import { statsTableStyles } from "styles/PlayerStyles/StatsTableStyles";
+import { StatsTableStyles } from "styles/PlayerStyles/StatsTableStyles";
 
 interface Props {
   seasons: Season[];
@@ -1010,7 +1010,7 @@ export default function PlayerStatTable({
 }: Props) {
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
-  const styles = statsTableStyles(isDark);
+  const styles = StatsTableStyles(isDark);
   const global = useMemo(() => globalStyles(isDark), [isDark]);
 
   const [statView, setStatView] = useState<StatView>("totals");
@@ -1119,6 +1119,7 @@ export default function PlayerStatTable({
         <View style={styles.filtersRow}>
           {showCareerViewTabs ? (
             <Dropdown
+              overlay
               isDark={isDark}
               options={careerViewOptions}
               selectedValue={activeCareerView}
@@ -1128,6 +1129,7 @@ export default function PlayerStatTable({
           ) : null}
 
           <Dropdown
+            overlay
             isDark={isDark}
             options={STAT_OPTIONS}
             selectedValue={statView}

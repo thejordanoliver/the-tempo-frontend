@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { CanceledError, isCancel } from "axios";
 import dayjs from "dayjs";
 import {
   sportsHookHarness,
@@ -7,8 +8,8 @@ import {
   flush,
 } from "./helpers/sportsHookHarness.mjs";
 
-function harness() {
-  const h = sportsHookHarness();
+function harness(options) {
+  const h = sportsHookHarness(options);
   h.modules["hooks/useScreenActivity"] = {
     useScreenActivity: () => ({ active: true, activeRef: { current: true } }),
   };
@@ -198,7 +199,12 @@ test("For You refresh remains scoped to its feed", async () => {
 });
 
 function favoritesHarness() {
-  const h = harness(),
+  const warnings = [];
+  const h = harness({
+      globals: {
+        console: { error() {}, warn: (...args) => warnings.push(args) },
+      },
+    }),
     requests = [],
     reads = [],
     writes = [];
@@ -211,6 +217,7 @@ function favoritesHarness() {
     getFavoriteTeams: () => request("teams"),
     getFavoriteSports: () => request("sports"),
   };
+  h.modules.axios = { isCancel };
   h.modules["@react-native-async-storage/async-storage"] = {
     getItem: async (key) => {
       reads.push(key);
@@ -258,8 +265,40 @@ function favoritesHarness() {
     "hooks/UserHooks/useFavoriteSports.ts",
   );
   h.start(h.load("hooks/UserHooks/useFavoriteTeams.ts").useFavoriteTeams);
-  return Object.assign(h, { requests, reads, writes });
+  return Object.assign(h, { requests, reads, writes, warnings });
 }
+
+test("favorite teams treats session cancellations as expected and reports real refresh failures", async () => {
+  const h = favoritesHarness();
+  try {
+    await flush();
+    const canceled = new CanceledError("Authentication session changed");
+    h.requests.find(({ kind }) => kind === "teams").reject(canceled);
+    h.requests.find(({ kind }) => kind === "sports").resolve(["nba"]);
+    await flush();
+    assert.deepEqual(Array.from(h.state.favorites), ["nba:cached"]);
+    assert.equal(h.state.teamFavoritesLoading, false);
+    assert.equal(h.state.ready, true);
+    assert.equal(h.warnings.length, 0);
+
+    const canceledRefresh = h.state.refreshFavorites();
+    h.requests.at(-1).reject(canceled);
+    await canceledRefresh;
+    assert.equal(h.warnings.length, 0);
+
+    const failedRefresh = h.state.refreshFavorites();
+    const failure = new Error("offline");
+    h.requests.at(-1).reject(failure);
+    await failedRefresh;
+    assert.deepEqual(h.warnings, [
+      ["Failed to refresh favorite teams:", failure],
+    ]);
+    assert.deepEqual(Array.from(h.state.favorites), ["nba:cached"]);
+    assert.equal(h.writes.length, 0);
+  } finally {
+    h.stop();
+  }
+});
 
 test("favorites refresh bypasses same-user hydration and cache without hiding or clearing existing favorites", async () => {
   const h = favoritesHarness();

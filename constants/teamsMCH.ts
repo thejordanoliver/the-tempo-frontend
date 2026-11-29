@@ -163,7 +163,6 @@ import WorcesterStateLogoLight from "assets/College_Logos/WorcesterStateLogoLigh
 import YaleLogo from "assets/College_Logos/YaleLogo.png";
 import YaleLogoLight from "assets/College_Logos/YaleLogoLight.png";
 
-
 export const mchTeams: Team[] = [
   {
     id: 1,

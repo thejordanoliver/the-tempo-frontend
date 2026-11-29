@@ -15,7 +15,7 @@ export default function PlayerCardSkeletonList({
   count = 5,
   showHeader = true,
 }: PlayerCardSkeletonListProps) {
- const reduceMotion = useReducedMotion();
+  const reduceMotion = useReducedMotion();
 
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
@@ -24,7 +24,10 @@ export default function PlayerCardSkeletonList({
   const [pulseAnim] = useState(() => new Animated.Value(0.3)); // start at low opacity
 
   useEffect(() => {
- if (reduceMotion) { pulseAnim.setValue(0.7); return; }
+    if (reduceMotion) {
+      pulseAnim.setValue(0.7);
+      return;
+    }
 
     const pulse = Animated.loop(
       Animated.sequence([
@@ -41,8 +44,7 @@ export default function PlayerCardSkeletonList({
           useNativeDriver: true,
         }),
       ]),
-      { iterations: -1,
-      resetBeforeIteration: false }, // keeps it perfectly continuous
+      { iterations: -1, resetBeforeIteration: false }, // keeps it perfectly continuous
     );
 
     pulse.start();

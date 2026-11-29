@@ -19,7 +19,7 @@ export default function SelectorSkeleton({
   itemHeight = 32,
   selectedIndex = 0,
 }: SelectorSkeletonProps) {
- const reduceMotion = useReducedMotion();
+  const reduceMotion = useReducedMotion();
 
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
@@ -32,7 +32,10 @@ export default function SelectorSkeleton({
   const styles = getStyles({ isDark, itemWidth, itemHeight });
 
   useEffect(() => {
- if (reduceMotion) { pulseAnim.setValue(0.7); return; }
+    if (reduceMotion) {
+      pulseAnim.setValue(0.7);
+      return;
+    }
 
     const animation = Animated.loop(
       Animated.sequence([

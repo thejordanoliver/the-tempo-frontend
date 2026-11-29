@@ -460,7 +460,8 @@ export const StandingsList = ({
           {activeColumns.map((label) => {
             const key = columnKeyMap[label];
             const rawValue = item[key];
-            let value = typeof rawValue === "object" ? rawValue?.name : rawValue;
+            let value =
+              typeof rawValue === "object" ? rawValue?.name : rawValue;
 
             if (label === "W-L") {
               value = `${item.wins ?? 0}-${item.losses ?? 0}`;

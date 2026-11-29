@@ -1,5 +1,10 @@
 import ConfirmModal from "components/ConfirmModal";
-import { Colors, Fonts, activeOpacity, MIN_TOUCH_TARGET } from "constants/styles";
+import {
+  Colors,
+  Fonts,
+  activeOpacity,
+  MIN_TOUCH_TARGET,
+} from "constants/styles";
 
 import { memo, useMemo, useState } from "react";
 import {
@@ -71,7 +76,8 @@ function ChatMessage({
 
   return (
     <>
-      <Pressable accessibilityRole="button"
+      <Pressable
+        accessibilityRole="button"
         accessible={false}
         focusable={false}
         onLongPress={openMessageActions}
@@ -150,7 +156,12 @@ function ChatMessage({
               item.reactions?.[emoji]?.includes(String(currentUserId)) ?? false;
 
             return (
-              <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: item.delivery !== "sent", selected }}
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{
+                  disabled: item.delivery !== "sent",
+                  selected,
+                }}
                 accessibilityLabel={`${emoji} reaction, ${count} ${count === 1 ? "person" : "people"}`}
                 key={emoji}
                 activeOpacity={activeOpacity}
@@ -217,7 +228,13 @@ export default memo(
 
 const ChatMessageStyles = (isDark: boolean) =>
   StyleSheet.create({
-    optionsButton: { minHeight: MIN_TOUCH_TARGET, minWidth: MIN_TOUCH_TARGET, justifyContent: "center", alignSelf: "flex-start", paddingHorizontal: 12 },
+    optionsButton: {
+      minHeight: MIN_TOUCH_TARGET,
+      minWidth: MIN_TOUCH_TARGET,
+      justifyContent: "center",
+      alignSelf: "flex-start",
+      paddingHorizontal: 12,
+    },
     messageContainer: {
       width: "100%",
       paddingHorizontal: 12,

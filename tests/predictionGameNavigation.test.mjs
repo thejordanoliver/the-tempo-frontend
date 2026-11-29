@@ -65,7 +65,10 @@ for (const [sport, league] of Object.entries(sports)) {
         jsx: (type, props) => ({ type, props }),
       };
       for (const name of [...Object.keys(sports), "tennis", "racing"]) {
-        h.modules[`app/(tabs)/(home)/game/${name}/[game]`] = { __esModule: true, default: name };
+        h.modules[`app/(tabs)/(home)/game/${name}/[game]`] = {
+          __esModule: true,
+          default: name,
+        };
       }
       h.start(h.load("components/Navigation/GameRouteScreen.tsx").default);
       assert.equal(h.state.type, sport);

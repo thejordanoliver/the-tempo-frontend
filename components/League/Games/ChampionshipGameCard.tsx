@@ -436,7 +436,8 @@ export default function ChampionshipGameCard({
     : (["#dbb145", Colors.light.background] as const);
 
   return (
-    <TouchableOpacity accessibilityRole="button"
+    <TouchableOpacity
+      accessibilityRole="button"
       activeOpacity={activeOpacity}
       onPress={handlePress}
       style={styles.container}

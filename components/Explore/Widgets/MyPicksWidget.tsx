@@ -44,7 +44,8 @@ export default function MyPicksWidget({
     >
       <View style={styles.header}>
         <Text style={styles.title}>My Picks</Text>
-        <TouchableOpacity accessibilityState={{ disabled: loading || isEditing }}
+        <TouchableOpacity
+          accessibilityState={{ disabled: loading || isEditing }}
           onPress={() => {
             void refresh();
           }}
@@ -62,7 +63,8 @@ export default function MyPicksWidget({
           <SkeletonBlock height={40} />
         </View>
       ) : error && !data ? (
-        <TouchableOpacity accessibilityState={{ disabled: isEditing }}
+        <TouchableOpacity
+          accessibilityState={{ disabled: isEditing }}
           onPress={() => {
             void refresh();
           }}
@@ -107,7 +109,8 @@ export default function MyPicksWidget({
               const date = formatDate(pick.startsAt);
               const pickedName = pick.pickedShortName || pick.pickedName;
               return (
-                <TouchableOpacity accessibilityState={{ disabled: isEditing }}
+                <TouchableOpacity
+                  accessibilityState={{ disabled: isEditing }}
                   key={`${pick.sport}:${pick.league}:${pick.gameId}`}
                   disabled={isEditing}
                   activeOpacity={activeOpacity}

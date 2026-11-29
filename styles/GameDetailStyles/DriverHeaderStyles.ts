@@ -57,7 +57,7 @@ export const DriverHeaderStyles = (isDark: boolean) => {
       textTransform: "uppercase",
       letterSpacing: 0.5,
       fontFamily: Fonts.MEDIUM,
-      color: isDark ? Colors.dark.lightRed: Colors.light.red,
+      color: isDark ? Colors.dark.lightRed : Colors.light.red,
     },
     statusDot: {
       width: 6,

@@ -120,7 +120,8 @@ export default function OnTheCourt({
                 },
               ]}
             >
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity
+                accessibilityRole="button"
                 activeOpacity={0.6}
                 style={styles.playerInfo}
                 onPress={() => {

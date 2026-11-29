@@ -10,7 +10,7 @@ type Props = {
 };
 
 export default function LineScoreSkeleton({ league }: Props) {
- const reduceMotion = useReducedMotion();
+  const reduceMotion = useReducedMotion();
 
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
@@ -20,7 +20,10 @@ export default function LineScoreSkeleton({ league }: Props) {
   const [pulse] = useState(() => new Animated.Value(0.4));
 
   useEffect(() => {
- if (reduceMotion) { pulse.setValue(0.7); return; }
+    if (reduceMotion) {
+      pulse.setValue(0.7);
+      return;
+    }
 
     const animation = Animated.loop(
       Animated.sequence([
@@ -36,8 +39,8 @@ export default function LineScoreSkeleton({ league }: Props) {
         }),
       ]),
     );
- animation.start();
- return () => animation.stop();
+    animation.start();
+    return () => animation.stop();
   }, [pulse, reduceMotion]);
 
   // Correct periods by league

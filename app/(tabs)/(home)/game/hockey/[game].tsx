@@ -465,7 +465,6 @@ export default function GameDetailsScreen(
                     : details.odds
               }
               isDark={isDark}
-              state={state}
             />
 
             <ShotChart
