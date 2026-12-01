@@ -74,6 +74,7 @@ const COMMON_OPTIONS: SettingOption[] = [
 function getOptions(
   sport: NotificationTeamSport,
   league: string,
+  scope: NotificationSettingsModalProps["scope"],
 ): SettingOption[] {
   const options = [...COMMON_OPTIONS];
 
@@ -119,6 +120,15 @@ function getOptions(
     options.splice(1, 0, ...periodOptions);
   }
 
+  if (scope === "team" && (league === "cfb" || league === "mcbb")) {
+    options.push({
+      key: "recruitCommitmentEnabled",
+      label: "Recruit commitments",
+      description: "Get an alert when a recruit commits to this team.",
+      icon: "school-outline",
+    });
+  }
+
   return options;
 }
 
@@ -142,7 +152,10 @@ export default function NotificationSettingsModal({
   const [masterEnabled, setMasterEnabled] = useState(enabled);
   const [draft, setDraft] = useState(settings);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const options = useMemo(() => getOptions(sport, league), [league, sport]);
+  const options = useMemo(
+    () => getOptions(sport, league, scope),
+    [league, scope, sport],
+  );
 
   useEffect(() => {
     if (!visible) {
@@ -204,7 +217,9 @@ export default function NotificationSettingsModal({
     scope === "league"
       ? "These choices apply to every game in this league."
       : scope === "team"
-        ? "These choices apply to every game on this team's schedule."
+        ? league === "cfb" || league === "mcbb"
+          ? "Choose game and recruiting updates for this team."
+          : "These choices apply to every game on this team's schedule."
         : hasGameOverride
           ? "Custom settings for this game override league and team settings."
           : "Save to create custom settings for this game. Until then, league and team settings apply.";
@@ -281,7 +296,7 @@ export default function NotificationSettingsModal({
                   </Text>
                 </View>
                 <Switch
-                  value={draft[option.key]}
+                  value={draft[option.key] ?? false}
                   onValueChange={(value) => toggleSetting(option.key, value)}
                   disabled={!masterEnabled || isSaving}
                   trackColor={{

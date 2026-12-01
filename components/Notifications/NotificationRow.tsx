@@ -38,6 +38,9 @@ const getNotificationIcon = (
     case "message":
       return "chatbubbles-outline";
 
+    case "recruit_commitment":
+      return "school-outline";
+
     case "badge":
       return "ribbon-outline";
 
