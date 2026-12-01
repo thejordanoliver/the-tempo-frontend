@@ -1,11 +1,16 @@
 import { cbConferences } from "./cbConferences";
+import { cfbConferences } from "./cfbConferences";
 import { mcbbConferences } from "./mcbbConferences";
 import { mchConferences } from "./mchConferences";
 import { sbConferences } from "./sbConferences";
+import { wcbbConferences } from "./wcbbConferences";
 import { wchConferences } from "./wchConferences";
 
 export const COLLEGE_CONFERENCES = {
+  cfb: cfbConferences,
   cb: cbConferences,
+  mcbb: mcbbConferences,
+  wcbb: wcbbConferences,
   sb: sbConferences,
   mch: mchConferences,
   wch: wchConferences,

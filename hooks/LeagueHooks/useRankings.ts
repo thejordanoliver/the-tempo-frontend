@@ -16,16 +16,23 @@ type RankingsState = {
   error: string | null;
 };
 
-async function readCache(key: string): Promise<RankPoll[] | null> {
+async function readCache(
+  key: string,
+  league: League,
+): Promise<RankPoll[] | null> {
   try {
     const cached = await AsyncStorage.getItem(key);
     if (!cached) return null;
     const { timestamp, data } = JSON.parse(cached);
-    return typeof timestamp === "number" &&
-      Date.now() - timestamp < CACHE_TTL &&
-      Array.isArray(data)
-      ? data
-      : null;
+    if (typeof timestamp !== "number" || Date.now() - timestamp >= CACHE_TTL)
+      return null;
+    if (
+      (league === "cb" || league === "sb") &&
+      data &&
+      typeof data === "object"
+    )
+      return getRankingPolls(data, league);
+    return Array.isArray(data) ? data : null;
   } catch {
     return null;
   }
@@ -62,9 +69,14 @@ export function useRankings(league: League) {
       controller.current = abort;
       const isCurrent = () =>
         generation.current === requestId && !abort.signal.aborted;
+      const usesBaseballCache = league === "cb" || league === "sb";
       const cacheVersion = league === "mch" || league === "wch" ? "v4" : "v3";
-      const cacheKey = `college_basketball_rankings_cache_${league}_${cacheVersion}`;
-      const lastRefreshKey = `college_basketball_rankings_last_refresh_${league}_${cacheVersion}`;
+      const cacheKey = usesBaseballCache
+        ? `rankings_cache_${league}_v2`
+        : `college_basketball_rankings_cache_${league}_${cacheVersion}`;
+      const lastRefreshKey = usesBaseballCache
+        ? `rankings_last_refresh_${league}_v2`
+        : `college_basketball_rankings_last_refresh_${league}_${cacheVersion}`;
       const useCache = league !== "cfb";
 
       setState((previous) => ({
@@ -78,7 +90,7 @@ export function useRankings(league: League) {
 
       try {
         if (useCache && !force) {
-          const cached = await readCache(cacheKey);
+          const cached = await readCache(cacheKey, league);
           if (!isCurrent()) return;
           if (cached) {
             setState((previous) => ({
@@ -120,7 +132,10 @@ export function useRankings(league: League) {
           try {
             await AsyncStorage.setItem(
               cacheKey,
-              JSON.stringify({ timestamp: Date.now(), data: rankings }),
+              JSON.stringify({
+                timestamp: Date.now(),
+                data: usesBaseballCache ? response.data : rankings,
+              }),
             );
             await AsyncStorage.setItem(lastRefreshKey, String(Date.now()));
           } catch (error) {

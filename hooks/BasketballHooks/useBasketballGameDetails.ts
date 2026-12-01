@@ -77,7 +77,14 @@ export type Athlete = {
   shortName: string | null;
   headshot: string | null;
   jersey: string | null;
-  position: string | null;
+  position:
+    | string
+    | {
+        abbreviation?: string | null;
+        displayName?: string | null;
+        name?: string | null;
+      }
+    | null;
   stats: string[];
   statsByKey: StatsByKey;
   statItems: StatItem[];

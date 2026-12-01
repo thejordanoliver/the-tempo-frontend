@@ -9,7 +9,7 @@ import SeasonLeadersList from "@/components/League/SeasonLeaders/SeasonLeaderLis
 import WeekSelector, {
   FootballWeekGroup,
 } from "@/components/League/Selectors/WeekSelector";
-import { CollegeConferenceStandings } from "@/components/League/Standings/CollegeConferenceStandings";
+import { ConferenceStandings } from "@/components/League/Standings/ConferenceStandings";
 import { StandingsList } from "@/components/League/Standings/StandingsList";
 import TransactionList from "@/components/League/Transactions/TransactionList";
 import NewsList from "@/components/News/NewsList";
@@ -728,10 +728,9 @@ function CFBLeagueScreen() {
           </View>
           <View key="standings" style={styles.contentArea}>
             {hasVisitedTab("standings") ? (
-              <CollegeConferenceStandings
+              <ConferenceStandings
                 league={league}
                 groupId={selectedConferenceGroupId}
-                showSeasonPicker
               />
             ) : null}
           </View>

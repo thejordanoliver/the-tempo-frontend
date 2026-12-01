@@ -37,6 +37,7 @@ const sharedAuthenticatedRoutes = [
   "news/[id].tsx",
   "notification-center.tsx",
   "post/[postId].tsx",
+  "post/[postId]/edit.tsx",
   "recruit/[id].tsx",
   "season-leaders/[league].tsx",
   "settings/index.tsx",
@@ -101,6 +102,17 @@ expectRoutes(
 );
 
 test("unqualified detail routes stay inside their active tab stack", () => {
+  assert.deepEqual(
+    scopeHrefToTab(
+      { pathname: "/post/[postId]/edit", params: { postId: "post-1" } },
+      "(league)",
+    ),
+    {
+      pathname: "/(tabs)/(league)/post/[postId]/edit",
+      params: { postId: "post-1" },
+    },
+  );
+
   assert.equal(
     scopeHrefToTab("/team/nfl/12", "(league)"),
     "/(tabs)/(league)/team/football/12?league=nfl",

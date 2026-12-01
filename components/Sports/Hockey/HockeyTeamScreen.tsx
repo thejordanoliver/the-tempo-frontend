@@ -1,19 +1,21 @@
 import ForumFeed from "@/components/Forum/ForumFeed";
 import GamesList from "@/components/Sports/Hockey/Games/GamesList";
-import { Colors, globalStyles } from "@/constants/styles";
+import { Colors } from "@/constants/styles";
 import { useTeamGames } from "@/hooks/HockeyHooks/useTeamGames";
 import useRoster from "@/hooks/LeagueHooks/useRoster";
 import MonthSelector from "components/League/Selectors/MonthSelector";
 import { StandingsList } from "components/League/Standings/StandingsList";
 import NewsList from "components/News/NewsList";
+import HockeyTeamStats from "components/Sports/Hockey/HockeyTeamStats";
 import Roster from "components/Team/Roster";
 import SharedTeamDetailScreen from "components/Team/TeamDetailScreen";
 import PlaceholderLogo from "assets/Placeholders/teamPlaceholder.png";
 import { resolveImage } from "utils/customheader/utils";
+import { useHockeyTeamStats } from "hooks/HockeyHooks/useTeamStats";
 import { useTeamNews } from "hooks/NewsHooks/useTeamNews";
 import { useTeamDetailScreen } from "hooks/TeamHooks/useTeamDetailScreen";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { TeamDetailStyles } from "styles/TeamStyles/TeamDetailsStyles";
 import { getNHLSeason } from "utils/common/dateUtils";
 import type { TeamLeague } from "utils/navigation/teamNavigation";
@@ -62,6 +64,10 @@ export default function HockeyTeamScreen({
   const teamName = team?.name;
 
   const { runRefresh, selectedTab, hasVisitedTab, refreshing, isDark } = screen;
+  const stats = useHockeyTeamStats(
+    teamIdNum,
+    league === "nhl" && (selectedTab === "stats" || hasVisitedTab("stats")),
+  );
 
   const {
     articles,
@@ -79,7 +85,9 @@ export default function HockeyTeamScreen({
     loading: playersLoading,
     error: playersError,
     refreshPlayers,
-  } = useRoster(teamIdNum, league, { enabled: hasVisitedTab("roster") });
+  } = useRoster(teamIdNum, league, {
+    enabled: screen.tabs.includes("roster") && hasVisitedTab("roster"),
+  });
 
   const handleRefresh = () =>
     runRefresh(async () => {
@@ -151,14 +159,7 @@ export default function HockeyTeamScreen({
         />
       </View>
 
-      <View key="stats" style={globalStyles(isDark).emptyContainer}>
-        <Text style={globalStyles(isDark).emptyTitle}>
-          Team stats unavailable
-        </Text>
-        <Text style={globalStyles(isDark).emptySubText}>
-          Stats are not available for this team yet.
-        </Text>
-      </View>
+      <HockeyTeamStats key="stats" {...stats} isDark={isDark} />
 
       <View key="standings" style={styles.contentArea}>
         <StandingsList

@@ -1,7 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
+import { getRecruitYear } from "../../utils/common/dateUtils";
+
+const currentClass = getRecruitYear();
+const previousClass = currentClass - 1;
 
 for (const league of ["cfb", "mcbb"]) {
-  async function openRecruitsTab(page: Page) {
+  async function openRecruitsTab(page: Page, onTeamPage = false) {
+    const sport = league === "cfb" ? "football" : "basketball";
+    const teamPath = `/team/${sport}/153`;
     await page.addInitScript(
       (theme) => {
         localStorage.setItem("accessToken", "tempo-e2e-token");
@@ -45,6 +51,17 @@ for (const league of ["cfb", "mcbb"]) {
     await page.route("**/*", async (route) => {
       const url = new URL(route.request().url());
       if (url.origin === "http://127.0.0.1:4173") {
+        if (
+          onTeamPage &&
+          url.pathname === teamPath &&
+          route.request().isNavigationRequest()
+        ) {
+          const template = new URL("/team/%5Bsport%5D/%5BteamId%5D.html", url);
+          await route.fulfill({
+            response: await route.fetch({ url: template.href }),
+          });
+          return;
+        }
         await route.continue();
         return;
       }
@@ -106,8 +123,37 @@ for (const league of ["cfb", "mcbb"]) {
         });
         return;
       }
-      if (url.pathname === `/api/recruits/${league}/team/2027`) {
-        await route.fulfill({ json: [] });
+      if (url.pathname === `/api/recruits/${league}/team/${currentClass}`) {
+        await route.fulfill({
+          json: [
+            {
+              id: 1,
+              year: currentClass,
+              team_id: 150,
+              team_name: "Duke",
+              rank: 3,
+              total_commits: 5,
+            },
+            {
+              id: 2,
+              year: currentClass,
+              team_id: league === "cfb" ? 153 : null,
+              team_name: "North Carolina",
+              rank: 12,
+              previous_rank: 14,
+              points: 245.5,
+              total_commits: 10,
+              five_stars: 3,
+              four_stars: 4,
+              three_stars: 3,
+              average_rating: 94.1,
+            },
+          ],
+        });
+        return;
+      }
+      if (url.pathname === `/api/recruits/${league}/team/${previousClass}`) {
+        await route.fulfill({ status: 404, json: { error: "No rankings" } });
         return;
       }
       await route.fulfill({
@@ -130,13 +176,56 @@ for (const league of ["cfb", "mcbb"]) {
         },
       });
     });
-    await page.goto(
-      `/league/${league === "cfb" ? "football" : "basketball"}?league=${league}`,
-    );
+    const path = onTeamPage ? teamPath : `/league/${sport}`;
+    await page.goto(`${path}?league=${league}`);
     await page
-      .getByRole("tab", { name: "Switch to recruits tab", exact: true })
+      .getByRole("tab", {
+        name: onTeamPage
+          ? "Switch to recruiting tab"
+          : "Switch to recruits tab",
+        exact: true,
+      })
       .click();
   }
+
+  test(`${league} team Recruiting tab shows the class summary above the school's commitments`, async ({
+    page,
+  }) => {
+    await openRecruitsTab(page, true);
+    await expect(
+      page.getByRole("button", { name: "Recruiting class" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Recruiting team" }),
+    ).toHaveCount(0);
+    const rank = page.getByText("#12", { exact: true });
+    const firstRecruit = page.getByRole("button", {
+      name: "Open DeMarcus Henry",
+    });
+    await expect(rank).toBeVisible();
+    await expect(page.getByText("245.50 points")).toBeVisible();
+    await expect(firstRecruit).toBeVisible();
+    expect((await rank.boundingBox())?.y).toBeLessThan(
+      (await firstRecruit.boundingBox())?.y ?? 0,
+    );
+    await expect(
+      page.getByRole("button", { name: "Open Enrolled Recruit" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Open Industry Leader" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Open Other Commitment" }),
+    ).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Recruiting class" }).click();
+    await page
+      .getByRole("button", { name: String(previousClass), exact: true })
+      .click();
+    await expect(rank).toHaveCount(0);
+    await expect(page.getByText("Commits", { exact: true })).toBeVisible();
+    await expect(firstRecruit).toBeVisible();
+  });
 
   test(`${league} team dropdown shows only that team's commitments`, async ({
     page,

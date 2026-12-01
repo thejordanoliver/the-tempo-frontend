@@ -1,4 +1,4 @@
-import { Colors, Fonts, gameDetailTeamLogo } from "@/constants/styles";
+import { Colors, Fonts } from "@/constants/styles";
 import { StyleSheet } from "react-native";
 
 export const FanPredictionStyles = (isDark: boolean) =>
@@ -141,8 +141,8 @@ export const FanPredictionStyles = (isDark: boolean) =>
       minHeight: 132,
       justifyContent: "flex-start",
       backgroundColor: isDark
-        ? Colors.dark.transparentItemBackground
-        : Colors.light.transparentItemBackground,
+        ? Colors.dark.background
+        : Colors.light.background,
     },
     matchupCardContent: {
       flex: 1,
@@ -153,8 +153,8 @@ export const FanPredictionStyles = (isDark: boolean) =>
     matchupIdentity: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
-      minHeight: 40,
+      minHeight: 32,
+      paddingRight: 28,
     },
     matchupTeamLabel: {
       flex: 1,
@@ -167,10 +167,7 @@ export const FanPredictionStyles = (isDark: boolean) =>
     matchupAction: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "center",
-      gap: 6,
       minHeight: 36,
-      padding: 6,
     },
     matchupActionText: {
       flexShrink: 1,
@@ -200,8 +197,7 @@ export const FanPredictionStyles = (isDark: boolean) =>
       color: isDark ? Colors.dark.secondaryText : Colors.light.secondaryText,
     },
     matchupSelectedBadge: {
-      top: "auto",
-      bottom: 12,
+      top: 12,
       right: 12,
     },
     predictionCard: {
@@ -268,9 +264,14 @@ export const FanPredictionStyles = (isDark: boolean) =>
       gap: 8,
       zIndex: 1,
     },
-    teamLogo: {
-      ...gameDetailTeamLogo,
-      zIndex: 1,
+    teamWatermark: {
+      position: "absolute",
+      right: -26,
+      bottom: -16,
+      width: 148,
+      height: 148,
+      opacity: isDark ? 0.2 : 0.16,
+      transform: [{ rotate: "-12deg" }],
     },
 
     teamLabel: {

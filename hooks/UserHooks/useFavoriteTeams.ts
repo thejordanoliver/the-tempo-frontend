@@ -68,8 +68,11 @@ export function useFavoriteTeams() {
   const hasLoadedFavoritesRef = useRef(false);
   const savedFavoritesRef = useRef<FavoriteTeamKey[]>([]);
   const router = useScopedRouter();
-  const { refreshTeamSubscriptions, removeUnfavoritedTeamSubscriptions } =
-    useNotifications();
+  const {
+    applySavedTeamSubscriptions,
+    refreshTeamSubscriptions,
+    removeUnfavoritedTeamSubscriptions,
+  } = useNotifications();
   const favoriteSportsState = useFavoriteSports(userId);
   const { clearFavoriteSports } = favoriteSportsState;
 
@@ -342,26 +345,36 @@ export function useFavoriteTeams() {
       }
 
       try {
-        const savedFavorites = await updateFavoriteTeamsRequest(
+        const {
+          favoriteTeamIds: savedFavorites,
+          teamNotificationSubscriptions,
+        } = await updateFavoriteTeamsRequest(
           normalizeFavoriteTeamKeys(nextFavorites),
         );
 
         if (currentUserIdRef.current !== userId) return false;
 
-        removeUnfavoritedTeamSubscriptions(
-          savedFavoritesRef.current.filter(
-            (favorite) => !savedFavorites.includes(favorite),
-          ),
-        );
+        if (teamNotificationSubscriptions) {
+          applySavedTeamSubscriptions(userId, teamNotificationSubscriptions);
+        } else {
+          removeUnfavoritedTeamSubscriptions(
+            savedFavoritesRef.current.filter(
+              (favorite) => !savedFavorites.includes(favorite),
+            ),
+          );
+        }
         savedFavoritesRef.current = savedFavorites;
         setFavorites(savedFavorites);
-        await AsyncStorage.setItem(
-          getFavoritesStorageKey(userId),
-          JSON.stringify(savedFavorites),
-        );
-
-        await removeCachedUserProfile(String(userId));
-        await refreshTeamSubscriptions();
+        await Promise.all([
+          AsyncStorage.setItem(
+            getFavoritesStorageKey(userId),
+            JSON.stringify(savedFavorites),
+          ),
+          removeCachedUserProfile(String(userId)),
+          teamNotificationSubscriptions
+            ? undefined
+            : refreshTeamSubscriptions(),
+        ]);
 
         return true;
       } catch (error: any) {
@@ -375,7 +388,12 @@ export function useFavoriteTeams() {
         return false;
       }
     },
-    [refreshTeamSubscriptions, removeUnfavoritedTeamSubscriptions, userId],
+    [
+      applySavedTeamSubscriptions,
+      refreshTeamSubscriptions,
+      removeUnfavoritedTeamSubscriptions,
+      userId,
+    ],
   );
 
   const toggleFavorite = useCallback(

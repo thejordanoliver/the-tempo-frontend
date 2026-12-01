@@ -1,7 +1,15 @@
 import type { StandingsTeamInfo } from "types/standings";
 
 export type League = "cfb" | "mcbb" | "wcbb" | "cb" | "sb" | "mch" | "wch";
-export type CollegePollType = "ap" | "coaches" | "cfp" | "fcs" | "uscho";
+export type CollegePollType =
+  | "ap"
+  | "coaches"
+  | "cfp"
+  | "fcs"
+  | "uscho"
+  | "d1baseball"
+  | "d1softball"
+  | "tournament";
 
 export type CollegeRankingTeam = StandingsTeamInfo & {
   groups?: {
@@ -31,6 +39,7 @@ export type CollegeTeamRank = {
 export type RankPoll = {
   type: CollegePollType;
   shortName: string;
+  name?: string;
   ranks: CollegeTeamRank[];
   outsideTop25?: CollegeTeamRank[];
   droppedOut: CollegeTeamRank[];

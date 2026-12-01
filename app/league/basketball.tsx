@@ -56,7 +56,7 @@ import { StandingsList } from "../../components/League/Standings/StandingsList";
 import ConferenceListModal, {
   ConferenceListModalRef,
 } from "@/components/League/ConferenceListModal";
-import { CollegeConferenceStandings } from "@/components/League/Standings/CollegeConferenceStandings";
+import { ConferenceStandings } from "@/components/League/Standings/ConferenceStandings";
 import TransactionList from "@/components/League/Transactions/TransactionList";
 import { getWCBBConferenceSelectionName } from "@/constants/conferences/wcbbConferences";
 import { usePagerTabScrollProgress } from "@/hooks/usePagerTabScrollProgress";
@@ -1463,10 +1463,9 @@ function MCBBLeagueScreen() {
   const standingsPage = (
     <View key="standings" style={styles.contentArea}>
       {hasVisitedTab("standings") ? (
-        <CollegeConferenceStandings
+        <ConferenceStandings
           league={league}
           groupId={selectedConferenceGroupId}
-          showSeasonPicker
         />
       ) : null}
     </View>
@@ -1826,10 +1825,9 @@ function WCBBLeagueScreen() {
   const standingsPage = (
     <View key="standings" style={styles.contentArea}>
       {hasVisitedTab("standings") ? (
-        <CollegeConferenceStandings
+        <ConferenceStandings
           league={league}
           groupId={selectedConferenceGroupId}
-          showSeasonPicker
         />
       ) : null}
     </View>

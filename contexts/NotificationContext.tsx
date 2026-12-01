@@ -114,6 +114,10 @@ type NotificationContextType = {
     teams: readonly FavoriteTeamKey[],
   ) => void;
   refreshTeamSubscriptions: () => Promise<boolean>;
+  applySavedTeamSubscriptions: (
+    userId: number,
+    subscriptions: TeamNotificationSubscription[],
+  ) => void;
   toggleTeamNotifications: (
     sport: NotificationTeamSport,
     league: string,
@@ -240,6 +244,7 @@ export function NotificationProvider({
   const unreadCountRef = useRef(0);
   const pendingGameSubscriptionKeysRef = useRef(new Set<string>());
   const refreshRequestIdRef = useRef(0);
+  const teamSubscriptionRequestIdRef = useRef(0);
   const bannerTimersRef = useRef(
     new Map<string, ReturnType<typeof setTimeout>>(),
   );
@@ -331,6 +336,51 @@ export function NotificationProvider({
     [],
   );
 
+  const applySavedTeamSubscriptions = useCallback(
+    (userId: number, subscriptions: TeamNotificationSubscription[]) => {
+      if (userIdRef.current !== userId) return;
+      // A GET that started before the favorite save may contain older settings.
+      teamSubscriptionRequestIdRef.current += 1;
+      setTeamSubscriptions(subscriptions);
+    },
+    [],
+  );
+
+  const refreshTeamSubscriptions = useCallback(async () => {
+    const generation = generationRef.current;
+    const userId = userIdRef.current;
+
+    if (!userId) return false;
+
+    const requestId = ++teamSubscriptionRequestIdRef.current;
+    try {
+      const subscriptions = await getTeamNotificationSubscriptions();
+      if (
+        generationRef.current !== generation ||
+        userIdRef.current !== userId ||
+        requestId !== teamSubscriptionRequestIdRef.current
+      ) {
+        return false;
+      }
+
+      setTeamSubscriptions(subscriptions);
+      return true;
+    } catch (caught) {
+      if (
+        generationRef.current === generation &&
+        userIdRef.current === userId &&
+        requestId === teamSubscriptionRequestIdRef.current
+      ) {
+        setError(
+          caught instanceof Error
+            ? caught.message
+            : "Failed to refresh team alerts",
+        );
+      }
+      return false;
+    }
+  }, []);
+
   const initializeNotifications = useCallback(
     async (userIdInput?: number | string | null) => {
       const userId = Number(userIdInput);
@@ -368,17 +418,13 @@ export function NotificationProvider({
       const requestStartIds = new Set(requestStartVersions.keys());
 
       try {
-        const [
-          page,
-          subscriptions,
-          gameSubscriptionResults,
-          leagueSubscriptionResults,
-        ] = await Promise.all([
-          getNotificationsPage({ limit: PAGE_SIZE }),
-          getTeamNotificationSubscriptions(),
-          getGameNotificationSubscriptions(),
-          getLeagueNotificationSubscriptions(),
-        ]);
+        const [page, gameSubscriptionResults, leagueSubscriptionResults] =
+          await Promise.all([
+            getNotificationsPage({ limit: PAGE_SIZE }),
+            getGameNotificationSubscriptions(),
+            getLeagueNotificationSubscriptions(),
+            refreshTeamSubscriptions(),
+          ]);
         if (
           generationRef.current !== generation ||
           userIdRef.current !== userId
@@ -407,7 +453,6 @@ export function NotificationProvider({
         );
         setNextCursor(page.nextCursor);
         setHasMore(page.hasMore);
-        setTeamSubscriptions(subscriptions);
         setGameSubscriptions(gameSubscriptionResults);
         setLeagueSubscriptions(leagueSubscriptionResults);
         return true;
@@ -424,7 +469,12 @@ export function NotificationProvider({
         if (generationRef.current === generation) setLoading(false);
       }
     },
-    [clearCenterNotifications, updateCenterNotifications, updateUnreadCount],
+    [
+      clearCenterNotifications,
+      refreshTeamSubscriptions,
+      updateCenterNotifications,
+      updateUnreadCount,
+    ],
   );
 
   const refreshNotifications = useCallback(async () => {
@@ -442,17 +492,13 @@ export function NotificationProvider({
     setRefreshing(true);
     setError(null);
     try {
-      const [
-        page,
-        subscriptions,
-        gameSubscriptionResults,
-        leagueSubscriptionResults,
-      ] = await Promise.all([
-        getNotificationsPage({ limit: PAGE_SIZE }),
-        getTeamNotificationSubscriptions(),
-        getGameNotificationSubscriptions(),
-        getLeagueNotificationSubscriptions(),
-      ]);
+      const [page, gameSubscriptionResults, leagueSubscriptionResults] =
+        await Promise.all([
+          getNotificationsPage({ limit: PAGE_SIZE }),
+          getGameNotificationSubscriptions(),
+          getLeagueNotificationSubscriptions(),
+          refreshTeamSubscriptions(),
+        ]);
       if (generationRef.current !== generation || userIdRef.current !== userId)
         return;
       const current = centerNotificationsRef.current;
@@ -474,7 +520,6 @@ export function NotificationProvider({
       );
       setNextCursor(page.nextCursor);
       setHasMore(page.hasMore);
-      setTeamSubscriptions(subscriptions);
       setGameSubscriptions(gameSubscriptionResults);
       setLeagueSubscriptions(leagueSubscriptionResults);
     } catch (caught) {
@@ -490,7 +535,7 @@ export function NotificationProvider({
         setRefreshing(false);
       }
     }
-  }, [updateCenterNotifications, updateUnreadCount]);
+  }, [refreshTeamSubscriptions, updateCenterNotifications, updateUnreadCount]);
 
   const loadMoreNotifications = useCallback(async () => {
     const userId = userIdRef.current;
@@ -696,38 +741,6 @@ export function NotificationProvider({
     },
     [],
   );
-
-  const refreshTeamSubscriptions = useCallback(async () => {
-    const generation = generationRef.current;
-    const userId = userIdRef.current;
-
-    if (!userId) return false;
-
-    try {
-      const subscriptions = await getTeamNotificationSubscriptions();
-      if (
-        generationRef.current !== generation ||
-        userIdRef.current !== userId
-      ) {
-        return false;
-      }
-
-      setTeamSubscriptions(subscriptions);
-      return true;
-    } catch (caught) {
-      if (
-        generationRef.current === generation &&
-        userIdRef.current === userId
-      ) {
-        setError(
-          caught instanceof Error
-            ? caught.message
-            : "Failed to refresh team alerts",
-        );
-      }
-      return false;
-    }
-  }, []);
 
   const toggleTeamNotifications = useCallback(
     async (
@@ -1123,6 +1136,7 @@ export function NotificationProvider({
       teamSubscriptions,
       gameSubscriptions,
       removeUnfavoritedTeamSubscriptions,
+      applySavedTeamSubscriptions,
       refreshTeamSubscriptions,
       toggleTeamNotifications,
       isTeamNotified,
@@ -1158,6 +1172,7 @@ export function NotificationProvider({
       mergeRealtimeNotification,
       refreshing,
       removeUnfavoritedTeamSubscriptions,
+      applySavedTeamSubscriptions,
       refreshTeamSubscriptions,
       refreshNotifications,
       removeCenterNotification,
@@ -1321,43 +1336,24 @@ export function NotificationProvider({
             target.league,
             target.teamId,
           );
-          if (!enabled) {
-            const saved = await saveTeamNotificationSubscription(
-              target.sport,
-              target.league,
-              target.teamId,
-              DISABLED_NOTIFICATION_EVENT_SETTINGS,
-            );
-            setTeamSubscriptions((current) => [
-              ...current.filter(
-                (subscription) =>
-                  subscriptionKey(
-                    subscription.sport,
-                    subscription.league,
-                    subscription.teamId,
-                  ) !== key,
-              ),
-              saved,
-            ]);
-          } else {
-            const saved = await saveTeamNotificationSubscription(
-              target.sport,
-              target.league,
-              target.teamId,
-              settings,
-            );
-            setTeamSubscriptions((current) => [
-              ...current.filter(
-                (subscription) =>
-                  subscriptionKey(
-                    subscription.sport,
-                    subscription.league,
-                    subscription.teamId,
-                  ) !== key,
-              ),
-              saved,
-            ]);
-          }
+          const saved = await saveTeamNotificationSubscription(
+            target.sport,
+            target.league,
+            target.teamId,
+            enabled ? settings : DISABLED_NOTIFICATION_EVENT_SETTINGS,
+          );
+          teamSubscriptionRequestIdRef.current += 1;
+          setTeamSubscriptions((current) => [
+            ...current.filter(
+              (subscription) =>
+                subscriptionKey(
+                  subscription.sport,
+                  subscription.league,
+                  subscription.teamId,
+                ) !== key,
+            ),
+            saved,
+          ]);
         } else {
           const key = gameSubscriptionKey(
             target.sport,

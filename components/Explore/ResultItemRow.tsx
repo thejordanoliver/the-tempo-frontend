@@ -30,6 +30,8 @@ const userPlaceholderImage = require("../../assets/Placeholders/ProfilePlacehold
 const teamPlaceholderImage = require("../../assets/Placeholders/teamPlaceholder.png");
 
 const TEAM_LEAGUE_LABELS: Record<string, string> = {
+  mch: "Men’s College Hockey",
+  wch: "Women’s College Hockey",
   mcvb: "Men’s College Volleyball",
   wcvb: "Women’s College Volleyball",
   wcbb: "Women's College Basketball",
@@ -80,11 +82,8 @@ export default function ResultItemRow({
   // -------------------------
   const renderTeam = (team: TeamResult) => {
     const teamName = team.fullName?.trim() || team.name;
-    const backendLogo =
+    const logoUrl =
       (isDark ? team.logoDark?.trim() : undefined) || team.logo?.trim();
-    const teamLogo: ImageProps["source"] = backendLogo
-      ? { uri: backendLogo }
-      : teamPlaceholderImage;
 
     return (
       <View style={styles.itemRow}>
@@ -97,8 +96,8 @@ export default function ResultItemRow({
         >
           <View style={styles.userRow}>
             <ResultImage
-              key={`${team.league}:${team.id}:${isDark}:${backendLogo}`}
-              source={teamLogo}
+              key={`${team.league}:${team.id}:${isDark}:${logoUrl}`}
+              source={logoUrl ? { uri: logoUrl } : teamPlaceholderImage}
               fallback={teamPlaceholderImage}
               style={styles.teamLogo}
               resizeMode="contain"

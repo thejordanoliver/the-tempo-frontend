@@ -48,6 +48,9 @@ const POLL_TITLES: Record<CollegePollType, string> = {
   cfp: "CFP Rankings",
   fcs: "FCS Coaches Poll",
   uscho: "USCHO Poll",
+  d1baseball: "D1 Baseball Poll",
+  d1softball: "D1 Softball Poll",
+  tournament: "Tournament Seedings",
 };
 
 export default function Rankings({ league }: Props) {
@@ -66,19 +69,34 @@ export default function Rankings({ league }: Props) {
     null,
   );
   const isHockey = league === "mch" || league === "wch";
+  const baseballPollType =
+    league === "cb" ? "d1baseball" : league === "sb" ? "d1softball" : null;
+
+  const pollOptions: { label: string; value: CollegePollType }[] =
+    baseballPollType
+      ? [{ label: POLL_TITLES[baseballPollType], value: baseballPollType }]
+      : POLL_OPTIONS.filter(
+          (option) => !option.league || option.league === league,
+        );
+  if (
+    league === "cb" ||
+    (league === "sb" && rankings.some((poll) => poll.type === "tournament"))
+  ) {
+    pollOptions.push({
+      label:
+        league === "cb"
+          ? "Baseball Tournament Seedings"
+          : "Softball Tournament Seedings",
+      value: "tournament",
+    });
+  }
 
   const pollMode = isHockey
     ? "uscho"
     : selectedPollMode &&
-        (league === "cfb" ||
-          selectedPollMode === "ap" ||
-          selectedPollMode === "coaches")
+        pollOptions.some((option) => option.value === selectedPollMode)
       ? selectedPollMode
-      : getDefaultCollegePollType(rankings);
-
-  const pollOptions = POLL_OPTIONS.filter(
-    (option) => !option.league || option.league === league,
-  );
+      : (baseballPollType ?? getDefaultCollegePollType(rankings));
 
   if (loading) {
     return <StandingsSkeleton variant="rankings" />;
@@ -102,7 +120,11 @@ export default function Rankings({ league }: Props) {
 
   const filteredRankings = selectedPoll?.ranks ?? [];
   const droppedOutTeams = selectedPoll?.droppedOut ?? [];
-  const pollTitle = selectedPoll?.shortName || POLL_TITLES[pollMode];
+  const pollTitle =
+    (baseballPollType && selectedPoll?.name) ||
+    selectedPoll?.shortName ||
+    pollOptions.find((option) => option.value === pollMode)?.label ||
+    POLL_TITLES[pollMode];
 
   const renderLeftItem = ({
     item,
@@ -115,7 +137,7 @@ export default function Rankings({ league }: Props) {
     const team = item.team;
     const teamId = team?.id ?? 0;
     const teamLogo = isDark ? team?.logoDark || team?.logo : team?.logo;
-    const teamCode = team?.code || "N/A";
+    const teamCode = team?.code || (baseballPollType && team?.name) || "N/A";
 
     const trendNum = Number(item.trend);
     const hasTrend = Number.isFinite(trendNum) && trendNum !== 0;
@@ -147,7 +169,9 @@ export default function Rankings({ league }: Props) {
         ]}
       >
         <View style={styles.rankContainer}>
-          <Text style={styles.rankText}>{item.current}</Text>
+          <Text style={styles.rankText}>
+            {baseballPollType && !item.current ? "-" : item.current}
+          </Text>
         </View>
 
         <View style={styles.teamInfo}>
@@ -167,7 +191,9 @@ export default function Rankings({ league }: Props) {
               <Image source={{ uri: teamLogo }} style={styles.logo} />
             )}
 
-            <Text style={styles.collegeTeamName}>{teamCode}</Text>
+            <Text style={styles.collegeTeamName} numberOfLines={1}>
+              {teamCode}
+            </Text>
           </TouchableOpacity>
 
           {hasTrend && (
@@ -397,7 +423,10 @@ export default function Rankings({ league }: Props) {
             options={pollOptions}
             selectedValue={pollMode}
             onSelect={(value) => setPollMode(value as CollegePollType)}
+            accessibilityLabel="Select rankings poll"
             isDark={isDark}
+            labelLines={2}
+            overlay
           />
         </View>
       )}

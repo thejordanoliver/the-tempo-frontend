@@ -3,6 +3,34 @@ import type {
   RecruitPredictedSchool,
 } from "../../types/recruiting/recruits";
 
+export type RecruitingTeamIdentity = {
+  id: number | string;
+  name?: string | null;
+  shortName?: string | null;
+  fullName?: string | null;
+};
+
+export function filterRecruitCommitments(
+  recruits: Recruit[],
+  { id, name, shortName, fullName }: RecruitingTeamIdentity,
+): Recruit[] {
+  const teamId = String(id);
+  const teamNames = [name, shortName, fullName]
+    .map((value) => value?.trim().toLowerCase())
+    .filter(Boolean);
+
+  return recruits.filter((recruit) => {
+    if (!recruit.is_committed && !recruit.is_signed && !recruit.is_enrolled) {
+      return false;
+    }
+    if (recruit.committed_team_id != null) {
+      return String(recruit.committed_team_id) === teamId;
+    }
+    const school = recruit.committed_team_name?.trim().toLowerCase();
+    return Boolean(school && teamNames.includes(school));
+  });
+}
+
 function parseJsonArray<T>(value: T[] | string | null | undefined): T[] {
   if (Array.isArray(value)) {
     return value;

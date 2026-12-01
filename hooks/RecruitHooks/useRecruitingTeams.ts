@@ -7,7 +7,7 @@ type RecruitingTeam = {
   shortName: string | null;
 };
 
-export function useRecruitingTeams(league: "cfb" | "mcbb") {
+export function useRecruitingTeams(league: "cfb" | "mcbb", enabled = true) {
   const [state, setState] = useState<{
     league: string;
     teams: RecruitingTeam[];
@@ -15,6 +15,8 @@ export function useRecruitingTeams(league: "cfb" | "mcbb") {
   }>({ league, teams: [], error: null });
 
   useEffect(() => {
+    if (!enabled) return;
+
     const controller = new AbortController();
     void apiClient
       .get<{ teams: RecruitingTeam[] }>(`api/teams/${league}`, {
@@ -35,7 +37,7 @@ export function useRecruitingTeams(league: "cfb" | "mcbb") {
         }
       });
     return () => controller.abort();
-  }, [league]);
+  }, [enabled, league]);
 
   return state.league === league ? state : { league, teams: [], error: null };
 }

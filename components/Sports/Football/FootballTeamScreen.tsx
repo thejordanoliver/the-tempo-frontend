@@ -1,4 +1,5 @@
 import ForumFeed from "@/components/Forum/ForumFeed";
+import { TeamRecruitingList } from "@/components/League/Recruiting/RecruitsList";
 import { ConferenceStandingsList } from "@/components/League/Standings/ConferenceStandingsList";
 import GamesList from "@/components/Sports/Football/Games/GamesList";
 import RosterStats from "@/components/Team/FootballRosterStats";
@@ -79,7 +80,10 @@ export default function FootballTeamScreen({
     teamDetailsLoading,
     teamDetailsError,
   } = screen;
+  const [conferenceSeason, setConferenceSeason] = useState<string>();
   const {
+    season,
+    availableSeasons,
     conferences,
     conferencesLoading,
     ConferencesRefreshing,
@@ -88,6 +92,7 @@ export default function FootballTeamScreen({
   } = useConferenceStandings(league, teamDetails?.conferenceId, {
     enabled:
       isCollege && (selectedTab === "standings" || hasVisitedTab("standings")),
+    season: conferenceSeason,
   });
   const [standingsYear, setStandingsYear] = useState(() =>
     getFootballSeason(undefined, league).toString(),
@@ -180,6 +185,12 @@ export default function FootballTeamScreen({
         )}
       </View>
 
+      {league === "cfb" && team && (
+        <View key="recruiting" style={styles.contentArea}>
+          <TeamRecruitingList league={league} team={team} />
+        </View>
+      )}
+
       {/* STATS */}
       <View key="stats" style={styles.contentArea}>
         {hasRoster && (
@@ -206,6 +217,11 @@ export default function FootballTeamScreen({
             error={conferencesError || teamDetailsError}
             onRefresh={refreshConferenceStandings}
             league={league}
+            seasonPicker={{
+              availableSeasons,
+              selectedSeason: conferenceSeason ?? season,
+              onSelect: setConferenceSeason,
+            }}
           />
         ) : (
           <StandingsList

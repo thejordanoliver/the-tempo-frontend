@@ -1,9 +1,7 @@
-import { loadPostPolls } from "services/forumApi";
 import { isAxiosError } from "axios";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   ForumPost,
-  ForumPostUpdateResponse,
   ForumPostsResponse,
   UseBookmarkedPostsOptions,
 } from "types/forum";
@@ -78,7 +76,7 @@ export function useBookmarkedPosts({
           },
         );
 
-        const nextPosts = await loadPostPolls(response.data.posts ?? []);
+        const nextPosts = response.data.posts ?? [];
         if (request.signal.aborted) return;
         const nextTotalPages = response.data.pagination?.totalPages ?? 1;
 
@@ -205,26 +203,6 @@ export function useBookmarkedPosts({
     [removePost],
   );
 
-  const editPost = useCallback(
-    async (postId: string, newText: string) => {
-      try {
-        const response = await apiClient.patch<ForumPostUpdateResponse>(
-          `/api/forum/post/${postId}`,
-          {
-            text: newText,
-          },
-        );
-
-        if (response.data.post) {
-          updatePost(response.data.post);
-        }
-      } catch (err: unknown) {
-        setError(getErrorMessage(err, "Failed to edit post"));
-      }
-    },
-    [updatePost],
-  );
-
   return {
     posts: dataQueryKey === queryKey ? posts : [],
     loading: enabled && (dataQueryKey !== queryKey || loading),
@@ -237,6 +215,5 @@ export function useBookmarkedPosts({
     updatePost,
     removePost,
     deletePost,
-    editPost,
   };
 }

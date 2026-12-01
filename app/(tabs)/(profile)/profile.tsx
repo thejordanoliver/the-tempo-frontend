@@ -6,7 +6,6 @@ import TabBar from "@/components/TabBars/TabBar";
 import { useBadges } from "@/hooks/ForumHooks/useBadges";
 import { useBookmarkedPosts } from "@/hooks/ForumHooks/useBookmarkedPosts";
 import { useUserPosts } from "@/hooks/UserHooks/useUserPosts";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import ConfirmModal from "components/ConfirmModal";
 import { CustomHeader } from "components/CustomHeader";
 import Forum from "components/Forum/Forum";
@@ -52,13 +51,6 @@ import {
   isAuthSessionCurrent,
 } from "utils/auth/authSessionLifecycle";
 
-type CachedUser = {
-  id?: number;
-  username?: string;
-  fullName?: string;
-  profileImage?: string;
-};
-
 type LogoutPreview = {
   content: ReactElement<ScrollViewProps>;
   title: string;
@@ -72,16 +64,6 @@ export type ProfileTab =
   | "bookmarks"
   | "predictions";
 
-const normalizeCachedString = (value?: string | null) => {
-  const trimmed = value?.trim() ?? "";
-
-  if (trimmed === "null" || trimmed === "undefined") {
-    return "";
-  }
-
-  return trimmed;
-};
-
 export default function ProfileScreen() {
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
@@ -89,10 +71,13 @@ export default function ProfileScreen() {
   const styles = useMemo(() => profileStyles(isDark), [isDark]);
   const {
     favorites,
+    userId: favoritesUserId,
+    ready: favoriteTeamsReady,
     favoriteSports,
     favoriteSportsLoading,
     favoriteSportsReady,
-    loadFavorites,
+    favoriteSportsError,
+    directoryLoading,
     allTeams,
   } = useFavoriteTeamsContext();
   const { width: screenWidth } = useWindowDimensions();
@@ -106,15 +91,14 @@ export default function ProfileScreen() {
   const navigation = useNavigation();
   const router = useScopedRouter();
   const [fadeAnim] = useState(() => new Animated.Value(1));
-  const hasLoadedProfileRef = useRef(false);
-  const lastLoadedUserIdRef = useRef<number | null>(null);
+  const [sessionVersion, setSessionVersion] = useState(getAuthSessionVersion);
+  const loadedSessionRef = useRef<number | null>(null);
 
   const [showSignOutModal, setShowSignOutModal] = useState(false);
   const signOutPendingRef = useRef(false);
   const [logoutPreview, setLogoutPreview] = useState<LogoutPreview | null>(
     null,
   );
-  const [cachedUser, setCachedUser] = useState<CachedUser | null>(null);
   const [selectedTab, setSelectedTab] = useState<ProfileTab>("favorites");
 
   const { shouldRefreshProfile, clearProfileRefresh } =
@@ -161,7 +145,6 @@ export default function ProfileScreen() {
     loadMore: loadMoreUserPosts,
     updatePost: updateUserPost,
     deletePost: deleteUserPost,
-    editPost: editUserPost,
   } = useUserPosts({
     userId: currentUserId,
     enabled: selectedTab === "posts" && Boolean(currentUserId),
@@ -178,7 +161,6 @@ export default function ProfileScreen() {
     updatePost: updateBookmarkedPost,
     removePost: removeBookmarkedPost,
     deletePost: deleteBookmarkedPost,
-    editPost: editBookmarkedPost,
   } = useBookmarkedPosts({
     userId: currentUserId,
     enabled: selectedTab === "bookmarks" && Boolean(currentUserId),
@@ -222,6 +204,7 @@ export default function ProfileScreen() {
     const unsubscribeAuth = subscribeAuthSession(({ accessToken }) => {
       if (!accessToken) return;
 
+      setSessionVersion(getAuthSessionVersion());
       setLogoutPreview((preview) =>
         preview && !isAuthSessionCurrent(preview.sessionVersion)
           ? null
@@ -238,165 +221,28 @@ export default function ProfileScreen() {
   useFocusEffect(
     useCallback(() => {
       if (logoutPreview) return;
+      if (loadedSessionRef.current === sessionVersion && !shouldRefreshProfile)
+        return;
 
       let isActive = true;
 
-      const initialize = async () => {
-        try {
-          const storedUser = await AsyncStorage.getItem("authUser");
-
-          if (storedUser && isActive) {
-            const parsedUser = JSON.parse(storedUser) as CachedUser | null;
-
-            setCachedUser({
-              id: parsedUser?.id,
-              username: normalizeCachedString(parsedUser?.username),
-              fullName: normalizeCachedString(parsedUser?.fullName),
-              profileImage: normalizeCachedString(parsedUser?.profileImage),
-            });
-          } else if (isActive) {
-            setCachedUser(null);
-          }
-        } catch (error) {
-          console.warn("Failed to read cached authentication user:", error);
-
-          try {
-            await AsyncStorage.removeItem("authUser");
-          } catch (removeError) {
-            console.warn(
-              "Failed to clear invalid cached auth user:",
-              removeError,
-            );
-          }
-
-          if (isActive) {
-            setCachedUser(null);
-          }
-        }
-
-        if (!isActive) return;
-
-        let loadedUserId = currentUserId;
-
-        const shouldLoadProfile =
-          !hasLoadedProfileRef.current || shouldRefreshProfile;
-
-        if (shouldLoadProfile) {
-          loadedUserId = await loadProfile();
-
-          if (shouldRefreshProfile) {
-            clearProfileRefresh();
-          }
-        }
-
-        if (!isActive) {
-          return;
-        }
-
-        const activeUserId = loadedUserId ?? currentUserId;
-
-        hasLoadedProfileRef.current = Boolean(activeUserId);
-
-        if (activeUserId && activeUserId !== lastLoadedUserIdRef.current) {
-          await loadFavorites(activeUserId);
-
-          if (!isActive) {
-            return;
-          }
-
-          lastLoadedUserIdRef.current = activeUserId;
-        }
-
-        if (shouldRestore && targetUserId) {
-          clearRestore();
-
-          openModal(
-            type,
-            targetUserId,
-            activeUserId ? String(activeUserId) : undefined,
-          );
-        }
-
-        if (showOnReturn) {
-          setShowSettingsModal(true);
-          setShowOnReturn(false);
-        }
-      };
-
-      initialize();
+      void loadProfile().then((userId) => {
+        if (!isActive || !isAuthSessionCurrent(sessionVersion)) return;
+        if (userId !== null) loadedSessionRef.current = sessionVersion;
+        if (shouldRefreshProfile) clearProfileRefresh();
+      });
 
       return () => {
         isActive = false;
       };
     }, [
-      currentUserId,
+      logoutPreview,
+      sessionVersion,
       loadProfile,
-      loadFavorites,
-      shouldRestore,
-      targetUserId,
-      type,
-      openModal,
-      clearRestore,
-      showOnReturn,
-      setShowSettingsModal,
-      setShowOnReturn,
       shouldRefreshProfile,
       clearProfileRefresh,
-      logoutPreview,
     ]),
   );
-
-  const safeUsername =
-    normalizeCachedString(username) ||
-    normalizeCachedString(cachedUser?.username);
-  const headerTitle = safeUsername ? `@${safeUsername}` : "Profile";
-
-  useLayoutEffect(() => {
-    const messageUserId = currentUserId ?? cachedUser?.id;
-
-    navigation.setOptions({
-      header: () => (
-        <CustomHeader
-          title={logoutPreview?.title ?? headerTitle}
-          tabName="Profile"
-          onLogout={() => {
-            if (logoutPreview) return;
-            setShowSignOutModal(true);
-          }}
-          onSettings={() => {
-            if (logoutPreview) return;
-            router.push("/settings");
-          }}
-          onMessages={() => {
-            if (logoutPreview) return;
-            router.push({
-              pathname: "/messages",
-              params: {
-                userId: messageUserId ? String(messageUserId) : "",
-                username: username ?? cachedUser?.username ?? "",
-                fullName: fullName ?? cachedUser?.fullName ?? "",
-                profileImage: profileImage ?? cachedUser?.profileImage ?? "",
-              },
-            });
-          }}
-          onEdit={() => {
-            if (logoutPreview) return;
-            router.push("/edit-profile");
-          }}
-        />
-      ),
-    });
-  }, [
-    navigation,
-    router,
-    username,
-    cachedUser,
-    currentUserId,
-    fullName,
-    profileImage,
-    headerTitle,
-    logoutPreview,
-  ]);
 
   const favoriteTeamsWithLeague = useMemo<Team[]>(() => {
     return favorites
@@ -420,6 +266,100 @@ export default function ProfileScreen() {
       })
       .filter((team): team is Team => team !== null);
   }, [allTeams, favorites]);
+
+  // The favorites provider starts loading as soon as the session is saved.
+  const waitingForFavorites =
+    currentUserId !== null &&
+    selectedTab === "favorites" &&
+    (!favoriteTeamsReady ||
+      (favoritesUserId === currentUserId &&
+        !favoriteSportsReady &&
+        !favoriteSportsError) ||
+      (directoryLoading && favoriteTeamsWithLeague.length < favorites.length));
+  const showSkeleton = !logoutPreview && (isLoading || waitingForFavorites);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (showSkeleton || logoutPreview) return;
+
+      if (shouldRestore && targetUserId) {
+        clearRestore();
+        openModal(
+          type,
+          targetUserId,
+          currentUserId ? String(currentUserId) : undefined,
+        );
+      }
+
+      if (showOnReturn) {
+        setShowSettingsModal(true);
+        setShowOnReturn(false);
+      }
+    }, [
+      showSkeleton,
+      logoutPreview,
+      shouldRestore,
+      targetUserId,
+      clearRestore,
+      openModal,
+      type,
+      currentUserId,
+      showOnReturn,
+      setShowSettingsModal,
+      setShowOnReturn,
+    ]),
+  );
+
+  const headerTitle = username?.trim() ? `@${username.trim()}` : "Profile";
+  useLayoutEffect(() => {
+    if (showSkeleton) {
+      navigation.setOptions({ header: () => <CustomHeader title="Profile" /> });
+      return;
+    }
+
+    navigation.setOptions({
+      header: () => (
+        <CustomHeader
+          title={logoutPreview?.title ?? headerTitle}
+          tabName="Profile"
+          onLogout={() => {
+            if (logoutPreview) return;
+            setShowSignOutModal(true);
+          }}
+          onSettings={() => {
+            if (logoutPreview) return;
+            router.push("/settings");
+          }}
+          onMessages={() => {
+            if (logoutPreview) return;
+            router.push({
+              pathname: "/messages",
+              params: {
+                userId: currentUserId ? String(currentUserId) : "",
+                username: username ?? "",
+                fullName: fullName ?? "",
+                profileImage: profileImage ?? "",
+              },
+            });
+          }}
+          onEdit={() => {
+            if (logoutPreview) return;
+            router.push("/edit-profile");
+          }}
+        />
+      ),
+    });
+  }, [
+    navigation,
+    router,
+    username,
+    currentUserId,
+    fullName,
+    profileImage,
+    headerTitle,
+    logoutPreview,
+    showSkeleton,
+  ]);
 
   const onFollowersPress = useCallback(() => {
     if (!currentUserId) {
@@ -451,12 +391,12 @@ export default function ProfileScreen() {
     });
   }, [currentUserId, router]);
 
-  if (isLoading && !logoutPreview) {
+  if (showSkeleton) {
     return (
       <SkeletonProfileScreen
         isDark={isDark}
-        fullName={fullName ?? cachedUser?.fullName ?? undefined}
-        username={username ?? cachedUser?.username ?? undefined}
+        fullName={fullName ?? undefined}
+        username={username ?? undefined}
         bio={bio}
       />
     );
@@ -573,7 +513,6 @@ export default function ProfileScreen() {
             onLoadMore={loadMoreUserPosts}
             onBookmarkChange={handleUserPostBookmarkChange}
             onDeletePost={deleteUserPost}
-            onEditPost={editUserPost}
             onImagePress={handleBookmarkedImagePress}
             showCreateButton={false}
             emptyTitle="No posts yet"
@@ -600,7 +539,6 @@ export default function ProfileScreen() {
             onLoadMore={loadMoreBookmarks}
             onBookmarkChange={handleBookmarkedBookmarkChange}
             onDeletePost={deleteBookmarkedPost}
-            onEditPost={editBookmarkedPost}
             onImagePress={handleBookmarkedImagePress}
             showCreateButton={false}
             emptyTitle="No bookmarks yet"
@@ -644,10 +582,6 @@ export default function ProfileScreen() {
             title: headerTitle,
             sessionVersion: getAuthSessionVersion(),
           });
-          setCachedUser(null);
-          hasLoadedProfileRef.current = false;
-          lastLoadedUserIdRef.current = null;
-
           void logout().catch((error) => {
             setLogoutPreview(null);
             console.warn("Failed to sign out:", error);

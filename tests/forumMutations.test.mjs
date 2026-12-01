@@ -3,6 +3,11 @@ import fs from "node:fs";
 import vm from "node:vm";
 import test from "node:test";
 import ts from "typescript";
+import {
+  applyForumPostEdit,
+  recordForumPostEdit,
+  useForumPostEdits,
+} from "../store/forumPostEdits.ts";
 
 const defer = () => {
   let resolve, reject;
@@ -40,6 +45,9 @@ function hookHarness(file, exportName, dependencies) {
     useCallback(callback) {
       return callback;
     },
+    useMemo(factory) {
+      return factory();
+    },
     useEffect(callback, deps) {
       const index = cursor++,
         previous = slots[index];
@@ -54,6 +62,7 @@ function hookHarness(file, exportName, dependencies) {
       }
     },
   };
+  react.useLayoutEffect = react.useEffect;
   const exports = {};
   const source = ts.transpileModule(fs.readFileSync(file, "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS },
@@ -80,6 +89,245 @@ function hookHarness(file, exportName, dependencies) {
   };
 }
 
+function forumFeedHarness(get, loadPostPolls = async (posts) => posts) {
+  const hook = hookHarness("hooks/ForumHooks/useForum.ts", "useForum", {
+    "@react-native-async-storage/async-storage": { getItem: async () => null },
+    "@/hooks/ForumHooks/useBadgeNotifications": {
+      useBadgeNotifications: () => ({ requestBadgeDataRefresh() {} }),
+    },
+    "services/forumApi": { loadPostPolls },
+    "utils/apiClient": { apiClient: { get } },
+  });
+
+  return (options = { league: "nba" }) => hook.render(options);
+}
+
+test("a failed reply report stays open for retry and duplicate presses submit only once", async () => {
+  const first = defer();
+  const submissions = [];
+  const hook = hookHarness("hooks/useSafetyActions.ts", "useSafetyActions", {
+    "services/usersApi": {
+      reportContent: (...args) => {
+        submissions.push(args);
+        return submissions.length === 1 ? first.promise : Promise.resolve();
+      },
+    },
+    "utils/common/getErrorMessage": {
+      getErrorMessage: (_error, fallback) => fallback,
+    },
+  });
+  const render = () =>
+    hook.render({
+      userId: 4,
+      targetType: "forum_comment",
+      targetId: 13,
+      reportSubject: "reply",
+    });
+  render().open();
+  render().modalProps.onChooseReport();
+  const { onSubmitReport } = render().modalProps;
+  const pending = onSubmitReport("harassment", "Repeated replies");
+  await onSubmitReport("harassment", "Repeated replies");
+  assert.equal(render().pending, true);
+  assert.equal(submissions.length, 1);
+  first.reject(new Error("offline"));
+  await pending;
+
+  const failed = render().modalProps;
+  assert.equal(failed.step, "report");
+  assert.equal(failed.visible, true);
+  assert.match(failed.reportError, /Could not submit/);
+  await failed.onSubmitReport("harassment", "Repeated replies");
+  assert.deepEqual(submissions, [
+    ["forum_comment", 13, "harassment", "Repeated replies"],
+    ["forum_comment", 13, "harassment", "Repeated replies"],
+  ]);
+  const sent = render().modalProps;
+  assert.equal(sent.step, "status");
+  assert.equal(sent.statusTitle, "Report received");
+});
+
+function forumPage(posts, totalPages) {
+  return { data: { posts, pagination: { totalPages } } };
+}
+
+test("forum pagination coalesces scroll events and skips overlapping posts", async () => {
+  const secondPage = defer();
+  const pages = [];
+  const render = forumFeedHarness((_url, { params: { page } }) => {
+    pages.push(page);
+    if (page === 2) return secondPage.promise;
+    return Promise.resolve(forumPage([{ id: 1, text: "Original" }], 2));
+  });
+  await render().fetchPosts();
+
+  const { loadMore } = render();
+  loadMore();
+  loadMore();
+  assert.deepEqual(pages, [1, 2]);
+
+  const posts = [
+    { id: "1", text: "Overlapping post" },
+    { id: 2, text: "New post" },
+    { id: "2", text: "Duplicate within the page" },
+  ];
+  secondPage.resolve(forumPage(posts, 2));
+  await flush();
+  render().loadMore();
+  assert.deepEqual(pages, [1, 2]);
+
+  loadMore();
+  assert.deepEqual(pages, [1, 2]);
+  const result = render();
+  assert.equal(result.hasMore, false);
+  assert.deepEqual(Array.from(result.posts), [
+    { id: 1, text: "Original" },
+    { id: 2, text: "New post" },
+  ]);
+});
+
+test("forum pagination can retry a failed page", async () => {
+  const pages = [];
+  const render = forumFeedHarness(async (_url, { params: { page } }) => {
+    pages.push(page);
+    if (pages.length === 2) throw new Error("offline");
+    return forumPage([{ id: page }], 3);
+  });
+  await render().fetchPosts();
+  render().loadMore();
+  await flush();
+  assert.equal(render().error, "offline");
+  assert.equal(render().hasMore, true);
+
+  render().loadMore();
+  await flush();
+  assert.equal(render().error, null);
+  render().loadMore();
+  await flush();
+  assert.deepEqual(pages, [1, 2, 2, 3]);
+  assert.deepEqual(
+    Array.from(render().posts, (post) => post.id),
+    [1, 2, 3],
+  );
+});
+
+test("refresh supersedes pending forum pagination", async () => {
+  const stalePage = defer();
+  const refreshPage = defer();
+  const pages = [];
+  const render = forumFeedHarness((_url, { params: { page } }) => {
+    pages.push(page);
+    if (pages.length === 1) return Promise.resolve(forumPage([{ id: 1 }], 2));
+    if (page === 1) return refreshPage.promise;
+    return stalePage.promise;
+  });
+  await render().fetchPosts();
+  render().loadMore();
+  render().refresh();
+  render().loadMore();
+  assert.deepEqual(pages, [1, 2, 1]);
+
+  refreshPage.resolve(forumPage([{ id: 3 }], 2));
+  await flush();
+  stalePage.resolve(forumPage([{ id: 2 }], 2));
+  await flush();
+  const result = render();
+  assert.equal(result.hasMore, true);
+  assert.deepEqual(
+    Array.from(result.posts, (post) => post.id),
+    [3],
+  );
+});
+
+test("switching teams hides the previous feed and cancels its pending page", async () => {
+  const stalePage = defer();
+  const requests = [];
+  const render = forumFeedHarness((url, { params: { page }, signal }) => {
+    requests.push({ url, page, signal });
+    if (page === 2) return stalePage.promise;
+    return Promise.resolve(forumPage([{ id: url.endsWith("/1") ? 1 : 3 }], 2));
+  });
+  const firstTeam = { league: "nba", teamId: "1" };
+  const secondTeam = { league: "nba", teamId: "2" };
+  await render(firstTeam).fetchPosts();
+  const previousFeed = render(firstTeam);
+  assert.equal(previousFeed.posts[0].id, 1);
+  previousFeed.loadMore();
+
+  const newFeed = render(secondTeam);
+  assert.deepEqual(Array.from(newFeed.posts), []);
+  assert.equal(newFeed.loading, true);
+  assert.equal(newFeed.hasMore, false);
+  assert.equal(requests[1].signal.aborted, true);
+  stalePage.resolve(forumPage([{ id: 2 }], 2));
+  await flush();
+
+  assert.deepEqual(Array.from(render(secondTeam).posts), []);
+  await previousFeed.fetchPosts();
+  previousFeed.loadMore();
+  render(secondTeam).loadMore();
+  assert.equal(requests.length, 2);
+
+  await render(secondTeam).fetchPosts();
+  assert.equal(requests[2].url, "/api/forum/team/nba/2");
+  assert.equal(requests[2].page, 1);
+  assert.equal(render(secondTeam).posts[0].id, 3);
+});
+
+test("an older forum error is ignored after changing leagues", async () => {
+  const oldRequest = defer();
+  const activeRequest = defer();
+  const render = forumFeedHarness((url) =>
+    url.endsWith("/nba") ? oldRequest.promise : activeRequest.promise,
+  );
+  const oldFetch = render().fetchPosts();
+  const activeLeague = { league: "wnba" };
+  render(activeLeague);
+  oldRequest.reject(new Error("old forum error"));
+  await oldFetch;
+  assert.equal(render(activeLeague).error, null);
+  assert.equal(render(activeLeague).loading, true);
+
+  const activeFetch = render(activeLeague).fetchPosts();
+  assert.equal(render(activeLeague).loading, true);
+  activeRequest.resolve(forumPage([{ id: 2 }], 1));
+  await activeFetch;
+  const result = render(activeLeague);
+  assert.equal(result.error, null);
+  assert.equal(result.loading, false);
+  assert.equal(result.posts[0].id, 2);
+});
+
+test("forum posts render without waiting for separate poll requests", async () => {
+  const stalledPolls = defer();
+  let pollRequests = 0;
+  const posts = [
+    { id: "legacy" },
+    { id: "plain", poll: null },
+    { id: "poll", poll },
+  ];
+  const render = forumFeedHarness(
+    async () => forumPage(posts, 1),
+    () => {
+      pollRequests++;
+      return stalledPolls.promise;
+    },
+  );
+
+  const fetch = render().fetchPosts();
+  await flush();
+  let result;
+  try {
+    result = render();
+    assert.equal(result.loading, false);
+    assert.deepEqual(Array.from(result.posts), posts);
+    assert.equal(pollRequests, 0);
+  } finally {
+    stalledPolls.resolve(posts);
+    await fetch;
+  }
+});
+
 const poll = {
   question: "Winner?",
   expires_at: null,
@@ -87,6 +335,119 @@ const poll = {
     { id: 1, text: "Home", vote_count: 3, voted_by_current_user: false },
   ],
 };
+
+function editPostHarness(patch, userId = "42") {
+  const isAxiosError = (error) => !!error?.response;
+  const errorMessage = hookHarness(
+    "utils/common/getErrorMessage.ts",
+    "getErrorMessage",
+    {
+      axios: { isAxiosError },
+    },
+  );
+  const update = hookHarness("services/forumApi.ts", "updateForumPostText", {
+    axios: { isAxiosError },
+    "services/forumBookmarkUpdates": {},
+    "utils/apiClient": { apiClient: { patch } },
+  });
+
+  return hookHarness("hooks/ForumHooks/useEditPost.ts", "useEditPost", {
+    "@react-native-async-storage/async-storage": {
+      getItem: async () => userId,
+    },
+    "services/forumApi": {
+      getForumPost: async () => ({
+        id: "post-1",
+        text: "Original",
+        user_id: 42,
+      }),
+      updateForumPostText: update.render,
+    },
+    "utils/common/getErrorMessage": { getErrorMessage: errorMessage.render },
+    "store/forumPostEdits": { recordForumPostEdit },
+  });
+}
+
+test("post editing preserves the draft after a rejected save and can retry", async () => {
+  const firstSave = defer();
+  const requests = [];
+  const hook = editPostHarness((url, body) => {
+    requests.push({ url, body: { ...body } });
+    return requests.length === 1
+      ? firstSave.promise
+      : Promise.resolve({ data: { post: { id: "post-1", text: body.text } } });
+  });
+  assert.equal(hook.render("post-1").loading, true);
+  await flush();
+  const loaded = hook.render("post-1");
+  assert.equal(loaded.text, "Original");
+  assert.equal(await loaded.save(), false);
+  loaded.setText("  Edited post  ");
+
+  const editor = hook.render("post-1");
+  const pending = editor.save();
+  assert.equal(await editor.save(), false);
+  assert.equal(hook.render("post-1").saving, true);
+  assert.equal(requests.length, 1);
+  firstSave.reject({ response: { data: { error: "Try saving again." } } });
+  assert.equal(await pending, false);
+
+  const failed = hook.render("post-1");
+  assert.equal(failed.text, "  Edited post  ");
+  assert.equal(failed.saveError, "Try saving again.");
+  assert.equal(await failed.save(), true);
+  assert.deepEqual(requests, [
+    { url: "/api/forum/post/post-1", body: { text: "Edited post" } },
+    { url: "/api/forum/post/post-1", body: { text: "Edited post" } },
+  ]);
+});
+
+test("post editing blocks a non-author and requires a confirmed update", async () => {
+  const otherUser = editPostHarness(
+    () => assert.fail("Unexpected update"),
+    "7",
+  );
+  otherUser.render("post-1");
+  await flush();
+  const denied = otherUser.render("post-1");
+  assert.equal(denied.loadError, "Only the author can edit this post.");
+  assert.equal(denied.canSave, false);
+
+  const author = editPostHarness(async () => ({ data: {} }));
+  author.render("post-1");
+  await flush();
+  author.render("post-1").setText("Edited post");
+  assert.equal(await author.render("post-1").save(), false);
+  assert.equal(
+    author.render("post-1").saveError,
+    "Could not confirm that the post was saved.",
+  );
+});
+
+test("post cards keep a saved edit through older feed responses", () => {
+  const original = { id: "pending-post", text: "Original", likes: 4 };
+  const older = { text: "Previous edit", edited_at: "2026-11-30T10:00:00Z" };
+  const saved = { text: "Saved edit", edited_at: "2026-11-30T11:00:00Z" };
+
+  recordForumPostEdit({ ...original, ...saved, likes: 9 });
+  recordForumPostEdit({ ...original, ...older });
+  const edit = useForumPostEdits.getState()[original.id];
+  assert.deepEqual(applyForumPostEdit(original, edit), {
+    ...original,
+    ...saved,
+  });
+  assert.deepEqual(applyForumPostEdit({ ...original, ...older }, edit), {
+    ...original,
+    ...saved,
+  });
+
+  const latest = {
+    ...original,
+    text: "Newer edit",
+    edited_at: "2026-11-30T12:00:00Z",
+  };
+  assert.equal(applyForumPostEdit(latest, edit), latest);
+});
 
 function sharedPreviewHarness(getForumPost) {
   return hookHarness(
@@ -164,6 +525,23 @@ test("shared post previews cancel obsolete requests and ignore their responses",
   assert.equal(preview.text, "preview:");
   assert.equal(preview.image, null);
   hook.unmount();
+});
+
+test("a poll object or explicit null from the feed skips the poll request", async () => {
+  let fetches = 0;
+  const hook = hookHarness("hooks/ForumHooks/useForumPoll.ts", "useForumPoll", {
+    "services/forumApi": {
+      getPostPoll: async () => {
+        fetches++;
+        return poll;
+      },
+    },
+  });
+  assert.equal(hook.render("has-poll", poll).poll, poll);
+  assert.equal(hook.render("no-poll", null).poll, null);
+  await flush();
+  assert.equal(hook.render("no-poll", null).loading, false);
+  assert.equal(fetches, 0);
 });
 
 test("a successful poll vote survives a failed reconciliation fetch", async () => {

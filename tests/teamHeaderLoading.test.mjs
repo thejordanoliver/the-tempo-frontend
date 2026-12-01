@@ -50,7 +50,7 @@ test("the team hook keeps its header hidden while loading and restores actions a
       },
       "contexts/NotificationContext": {
         useNotifications: () => ({
-          isNotified: () => true,
+          isNotified: (league, teamId) => league === "nba" && teamId === 3,
           toggleNotifications: (...args) => actions.push(["notify", ...args]),
         }),
       },
@@ -114,7 +114,7 @@ test("the team hook keeps its header hidden while loading and restores actions a
     assert.deepEqual(actions, [
       ["back"],
       ["favorite", "nba", 3],
-      ["notify", "nba", 2],
+      ["notify", "nba", 3],
     ]);
   }
 });

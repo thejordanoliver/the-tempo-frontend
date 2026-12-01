@@ -1,8 +1,8 @@
 // components/Forum/PostContent.tsx
-import { activeOpacity, Colors } from "constants/styles";
+import { activeOpacity } from "constants/styles";
 import { useScopedRouter } from "hooks/useScopedRouter";
 import { memo, useMemo } from "react";
-import { Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { PostItemStyles } from "styles/ForumStyles/PostItemStyles";
 import type { ForumDisplayMediaItem, ForumPost } from "types/forum";
 import PollBlock from "../PollBlock";
@@ -13,9 +13,6 @@ type PostContentProps = {
   isDark: boolean;
   currentUserId: number | null;
 
-  isEditing: boolean;
-  editText: string;
-  onChangeEditText: (text: string) => void;
   showFullText?: boolean;
 };
 
@@ -23,9 +20,6 @@ export const PostContent = memo(function PostContent({
   item,
   isDark,
   currentUserId,
-  isEditing,
-  editText,
-  onChangeEditText,
   showFullText = false,
 }: PostContentProps) {
   const styles = PostItemStyles(isDark);
@@ -58,25 +52,6 @@ export const PostContent = memo(function PostContent({
     ],
     [item.id, item.images, item.videos, item.video_thumbnails],
   );
-
-  /* -------------------------------------------------------------------------- */
-  /*                                   Editing                                  */
-  /* -------------------------------------------------------------------------- */
-
-  if (isEditing) {
-    return (
-      <TextInput
-        accessibilityLabel="Edit your post..."
-        style={styles.editPostText}
-        multiline
-        value={editText}
-        onChangeText={onChangeEditText}
-        placeholder="Edit your post..."
-        placeholderTextColor={isDark ? Colors.lightGray : Colors.darkGray}
-        textAlignVertical="top"
-      />
-    );
-  }
 
   /* -------------------------------------------------------------------------- */
   /*                                   Display                                  */

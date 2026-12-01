@@ -5,6 +5,7 @@ import type {
   ForumPollResponse,
   ForumPost,
   ForumPostResponse,
+  ForumPostUpdateResponse,
   ForumShareMutationResponse,
 } from "types/forum";
 import { apiClient } from "utils/apiClient";
@@ -20,6 +21,21 @@ export async function getForumPost(postId: string, signal?: AbortSignal) {
   return response.data.post ?? null;
 }
 
+export async function updateForumPostText(
+  postId: string,
+  text: string,
+  signal?: AbortSignal,
+) {
+  const { data } = await apiClient.patch<ForumPostUpdateResponse>(
+    postPath(postId),
+    { text },
+    { signal },
+  );
+  if (!data?.post)
+    throw new Error("Could not confirm that the post was saved.");
+  return data.post;
+}
+
 export async function getPostPoll(postId: string, signal?: AbortSignal) {
   const response = await apiClient.get<ForumPollResponse>(
     `${postPath(postId)}/poll`,
@@ -28,7 +44,7 @@ export async function getPostPoll(postId: string, signal?: AbortSignal) {
   return response.data.poll ?? null;
 }
 
-// Resolve polls before publishing posts to the UI to avoid a second layout jump.
+// Hydrate standalone posts. Feed responses include poll data directly.
 export async function loadPostPolls<T extends ForumPost>(
   posts: T[],
 ): Promise<T[]> {

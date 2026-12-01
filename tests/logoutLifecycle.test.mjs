@@ -100,7 +100,6 @@ test("the profile keeps its outgoing content visible during logout and drops it 
       View: "View",
       useWindowDimensions: () => ({ width: 400 }),
     },
-    "@react-native-async-storage/async-storage": {},
     "expo-router": { useFocusEffect() {}, useNavigation: () => navigation },
     "components/CustomHeader": { CustomHeader: "CustomHeader" },
     "components/Skeletons/SkeletonProfileScreen": {
@@ -110,7 +109,12 @@ test("the profile keeps its outgoing content visible during logout and drops it 
       usePreferences: () => ({ resolvedColorScheme: "light" }),
     },
     "contexts/FavoriteTeamsContext": {
-      useFavoriteTeamsContext: () => ({ allTeams: [], favorites: [] }),
+      useFavoriteTeamsContext: () => ({
+        allTeams: [],
+        favorites: [],
+        ready: true,
+        favoriteSportsReady: true,
+      }),
     },
     "hooks/useNavigationBarContentStyle": {
       useNavigationBarContentStyle: () => (style) => style,

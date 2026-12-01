@@ -166,7 +166,6 @@ export default function ForYouFeed({
               isDark={isDark}
               currentUserId={currentUserId}
               deletePost={ignorePostMutation}
-              editPost={ignorePostMutation}
             />
           </View>
         );

@@ -91,7 +91,7 @@ export const ConfirmModalStyles = (isDark: boolean) => {
       minHeight: 48,
       paddingVertical: 13,
       paddingHorizontal: 16,
-      borderRadius: 12,
+      borderRadius: 8,
     },
     cancelButton: {
       borderWidth: StyleSheet.hairlineWidth,

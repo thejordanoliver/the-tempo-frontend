@@ -8,6 +8,7 @@ import {
 import { BlurTargetView, BlurView } from "expo-blur";
 import { useReducedMotion } from "hooks/useReducedMotion";
 import {
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -17,6 +18,7 @@ import {
 } from "react";
 import {
   Animated,
+  Easing,
   Modal,
   Platform,
   Pressable,
@@ -85,6 +87,7 @@ export default function Dropdown({
   >(null);
   const hasContent = children != null;
   const useOverlay = overlay && !hasContent;
+  const overlayReady = useOverlay && visible && overlayPosition !== null;
   const useAndroidBlur = hasContent && Platform.OS === "android";
   const selectedIndex = options.findIndex(
     (option) => option.value === selectedValue,
@@ -100,9 +103,9 @@ export default function Dropdown({
     () =>
       anim.interpolate({
         inputRange: [0, 1],
-        outputRange: [-10, 0],
+        outputRange: [overlayPosition?.bottom === undefined ? -6 : 6, 0],
       }),
-    [anim],
+    [anim, overlayPosition?.bottom],
   );
 
   const rotate = useMemo(
@@ -114,8 +117,20 @@ export default function Dropdown({
     [anim],
   );
 
+  useEffect(() => {
+    if (!overlayReady) return;
+
+    Animated.timing(anim, {
+      toValue: 1,
+      duration: reduceMotion ? 0 : 200,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [anim, overlayReady, reduceMotion]);
+
   const openDropdown = () => {
     anim.stopAnimation();
+    if (useOverlay) anim.setValue(0);
 
     setOverlayPosition(null);
     setVisibleOptionCount(
@@ -124,6 +139,7 @@ export default function Dropdown({
         : OPTION_BATCH_SIZE,
     );
     setVisible(true);
+    if (useOverlay) return;
 
     Animated.timing(anim, {
       toValue: 1,
@@ -137,7 +153,8 @@ export default function Dropdown({
 
     Animated.timing(anim, {
       toValue: 0,
-      duration: reduceMotion ? 0 : 180,
+      duration: reduceMotion ? 0 : 145,
+      easing: Easing.in(Easing.quad),
       useNativeDriver: true,
     }).start(({ finished }) => {
       if (finished) {
@@ -336,6 +353,7 @@ export default function Dropdown({
               top: anchor.y + anchor.height,
             },
           {
+            opacity: useOverlay ? anim : undefined,
             transform: [{ translateY }],
           },
         ]}

@@ -1,7 +1,11 @@
 import { Recruit } from "@/types/recruiting/recruits";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiClient } from "utils/apiClient";
-import { normalizeRecruit } from "utils/recruiting/recruits";
+import {
+  filterRecruitCommitments,
+  normalizeRecruit,
+  type RecruitingTeamIdentity,
+} from "utils/recruiting/recruits";
 
 interface useRecruitsResult {
   data: Recruit[];
@@ -15,7 +19,9 @@ interface useRecruitsResult {
 export function useAllRecruits(
   year: number,
   league: "mcbb" | "cfb",
+  team?: RecruitingTeamIdentity,
 ): useRecruitsResult {
+  const { id, name, shortName, fullName } = team ?? {};
   const requestId = useRef(0);
   const [data, setData] = useState<Recruit[]>([]);
   const [loading, setLoading] = useState(false);
@@ -48,12 +54,18 @@ export function useAllRecruits(
           { signal },
         );
 
-        const recruits = Array.isArray(res.data)
-          ? res.data.map(normalizeRecruit)
-          : [];
-
         if (signal?.aborted || currentRequest !== requestId.current) return;
-        setData(recruits);
+        const recruits = Array.isArray(res.data) ? res.data : [];
+        const matchingRecruits =
+          id == null
+            ? recruits
+            : filterRecruitCommitments(recruits, {
+                id,
+                name,
+                shortName,
+                fullName,
+              });
+        setData(matchingRecruits.map(normalizeRecruit));
       } catch (err: any) {
         if (
           err?.name === "CanceledError" ||
@@ -80,7 +92,7 @@ export function useAllRecruits(
         }
       }
     },
-    [year, league],
+    [year, league, id, name, shortName, fullName],
   );
 
   const refresh = useCallback(() => {

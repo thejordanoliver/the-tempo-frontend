@@ -1,7 +1,7 @@
 import { Colors, Fonts } from "@/constants/styles";
 import { StyleSheet } from "react-native";
 
-export const NotificationsCenterStyles = (isDark: boolean) =>
+const createNotificationCenterStyles = (isDark: boolean) =>
   StyleSheet.create({
     screen: {
       flex: 1,
@@ -248,3 +248,9 @@ export const NotificationsCenterStyles = (isDark: boolean) =>
       color: Colors.white,
     },
   });
+
+const lightStyles = createNotificationCenterStyles(false);
+const darkStyles = createNotificationCenterStyles(true);
+
+export const NotificationsCenterStyles = (isDark: boolean) =>
+  isDark ? darkStyles : lightStyles;

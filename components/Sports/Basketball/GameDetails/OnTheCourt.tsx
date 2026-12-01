@@ -100,6 +100,13 @@ export default function OnTheCourt({
         {activePlayers.map((player, index) => {
           const playerId = player.id;
           const teamId = team?.id;
+          const { position } = player;
+          const positionLabel =
+            typeof position === "string"
+              ? position
+              : position?.abbreviation ||
+                position?.displayName ||
+                position?.name;
           // Some live-game rows have no ID. Use roster details as a fallback,
           // and distinguish repeated identities without dropping any rows.
           const identity = JSON.stringify(
@@ -155,8 +162,8 @@ export default function OnTheCourt({
                       {player.shortName ?? "Unknown Player"}
                     </Text>
 
-                    {player.position && (
-                      <Text style={styles.posistion}>{player.position}</Text>
+                    {positionLabel && (
+                      <Text style={styles.posistion}>{positionLabel}</Text>
                     )}
                   </View>
                 </View>

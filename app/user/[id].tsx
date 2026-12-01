@@ -145,7 +145,6 @@ function UserProfileContent() {
     loadMore: loadMorePosts,
     updatePost,
     deletePost,
-    editPost,
   } = useUserPosts({
     userId,
     enabled: selectedTab === "posts" && Boolean(userId),
@@ -423,7 +422,6 @@ function UserProfileContent() {
               onLoadMore={loadMorePosts}
               onBookmarkChange={handlePostBookmarkChange}
               onDeletePost={deletePost}
-              onEditPost={editPost}
               showCreateButton={false}
               emptyTitle="No posts yet"
               emptyMessage="Posts from this user will appear here."

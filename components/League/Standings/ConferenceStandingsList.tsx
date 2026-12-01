@@ -3,15 +3,15 @@ import { Colors, globalStyles } from "constants/styles";
 import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
 import { useScopedRouter } from "hooks/useScopedRouter";
 import { useMemo } from "react";
-
 import { StandingsSkeleton } from "@/components/Skeletons/StandingsSkeleton";
-import Dropdown, { type DropdownOption } from "components/Dropdown";
+import Dropdown from "components/Dropdown";
 import {
   StandingConference,
   StandingTeam,
 } from "@/hooks/BasketballHooks/useConferenceStandings";
 import { useFavoriteTeamsContext } from "contexts/FavoriteTeamsContext";
 import { usePreferences } from "contexts/PreferencesContext";
+import type { Season } from "hooks/LeagueHooks/useLeagueStandings";
 import {
   FlatList,
   Image,
@@ -22,6 +22,7 @@ import {
   View,
 } from "react-native";
 import { StandingsStyles } from "styles/LeagueStyles/StandingsStyles";
+import { getFootballSeason, getMCBBSeason } from "utils/common/dateUtils";
 
 type Props = {
   league: "cfb" | "mcbb" | "wcbb" | "cb" | "sb" | "mch" | "wch";
@@ -33,18 +34,62 @@ type Props = {
   onRefresh: () => void | Promise<void>;
   onlyTeamConference?: boolean;
   seasonPicker?: {
-    options: DropdownOption[];
-    selectedValue?: string;
+    availableSeasons: Season[];
+    selectedSeason?: string | number | null;
     onSelect: (season: string) => void;
   };
 };
 
 type ConferenceTeam = StandingTeam;
 type ConferenceStanding = StandingConference;
+const SEASON_DROPDOWN_WIDTH = 120;
+
+function getSeasonOptions(league: Props["league"], availableSeasons: Season[]) {
+  if (availableSeasons.length > 0) {
+    return availableSeasons
+      .filter((season) =>
+        season.types.some(
+          (type) => String(type.id) === "2" && type.hasStandings,
+        ),
+      )
+      .map((season) => ({
+        label: season.displayName,
+        value: String(season.year),
+      }));
+  }
+
+  const isFootball = league === "cfb";
+  if (!isFootball && league !== "mcbb" && league !== "wcbb") return [];
+
+  // Older API responses omit the available seasons but accept a season query.
+  const firstYear = isFootball ? 2002 : 2003;
+  const currentYear = isFootball
+    ? getFootballSeason(undefined, league)
+    : getMCBBSeason();
+  return Array.from({ length: currentYear - firstYear + 1 }, (_, index) => {
+    const year = currentYear - index;
+    const value = String(year);
+    return {
+      label: isFootball ? value : `${year - 1}-${value.slice(-2)}`,
+      value,
+    };
+  });
+}
 
 function getStandingRankValue(rank: ConferenceTeam["rank"]) {
   const value = Number(rank);
-  return Number.isFinite(value) ? value : 999;
+  return Number.isFinite(value) && value > 0 ? value : 999;
+}
+
+function getRecordWinPercentage(record?: string | null) {
+  const match =
+    typeof record === "string" &&
+    /^(\d+)-(\d+)(?:-(\d+))?$/.exec(record.trim());
+  if (!match) return -1;
+
+  const [, wins, losses, ties = "0"] = match;
+  const games = Number(wins) + Number(losses) + Number(ties);
+  return games > 0 ? (Number(wins) + Number(ties) / 2) / games : -1;
 }
 
 function getStreakText(streak: ConferenceTeam["streak"]) {
@@ -79,9 +124,11 @@ export const ConferenceStandingsList = ({
   const global = useMemo(() => globalStyles(isDark), [isDark]);
   const router = useScopedRouter();
   const { isFavorite } = useFavoriteTeamsContext();
+  const isCollegeFootball = league === "cfb";
 
   const renderLeftItem = ({
     item,
+    index,
     isLastRow,
   }: {
     item: ConferenceTeam;
@@ -117,7 +164,9 @@ export const ConferenceStandingsList = ({
         ]}
       >
         <View style={styles.rankContainer}>
-          <Text style={styles.rankText}>{item.rank ?? "-"}</Text>
+          <Text style={styles.rankText}>
+            {isCollegeFootball ? index + 1 : (item.rank ?? "-")}
+          </Text>
         </View>
 
         <TouchableOpacity
@@ -278,12 +327,20 @@ export const ConferenceStandingsList = ({
         </View>
 
         {validDivisions.map((division) => {
-          const sortedTeams = division.teams
-            .slice()
-            .sort(
-              (a, b) =>
-                getStandingRankValue(a.rank) - getStandingRankValue(b.rank),
+          const sortedTeams = division.teams.slice().sort((a, b) => {
+            const seedOrder =
+              getStandingRankValue(a.rank) - getStandingRankValue(b.rank);
+            if (!isCollegeFootball) return seedOrder;
+
+            // Historical football seeds can be repeated or span several divisions.
+            return (
+              getRecordWinPercentage(b.confOverall) -
+                getRecordWinPercentage(a.confOverall) ||
+              seedOrder ||
+              getRecordWinPercentage(b.divisionOverall) -
+                getRecordWinPercentage(a.divisionOverall)
             );
+          });
 
           return (
             <View key={`${conference.id}-${division.name}`}>
@@ -337,8 +394,28 @@ export const ConferenceStandingsList = ({
     );
   }
 
+  const seasonOptions = seasonPicker
+    ? getSeasonOptions(league, seasonPicker.availableSeasons)
+    : [];
+  const showSeasonPicker = seasonPicker && seasonOptions.length > 0;
+
   if (loading) {
-    return <StandingsSkeleton variant="conference" />;
+    return (
+      <StandingsSkeleton
+        variant="conference"
+        dropdownWidth={showSeasonPicker ? SEASON_DROPDOWN_WIDTH : undefined}
+      />
+    );
+  }
+
+  const selectedYear =
+    seasonPicker?.selectedSeason?.toString() ?? seasonOptions[0]?.value;
+  if (
+    showSeasonPicker &&
+    selectedYear &&
+    !seasonOptions.some((option) => option.value === selectedYear)
+  ) {
+    seasonOptions.unshift({ label: selectedYear, value: selectedYear });
   }
 
   const hasStandings = conferences.some((conference) =>
@@ -354,7 +431,7 @@ export const ConferenceStandingsList = ({
     <ScrollView
       alwaysBounceVertical
       contentContainerStyle={navigationContentStyle(
-        status && !seasonPicker
+        status && !showSeasonPicker
           ? global.emptyContainer
           : styles.contentContainer,
       )}
@@ -362,20 +439,22 @@ export const ConferenceStandingsList = ({
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
       }
     >
-      {seasonPicker && (
+      {showSeasonPicker && (
         <View style={styles.dropdownRow}>
           <Dropdown
-            {...seasonPicker}
+            options={seasonOptions}
+            selectedValue={selectedYear}
+            onSelect={seasonPicker.onSelect}
             accessibilityLabel="Select standings season"
             isDark={isDark}
-            width={120}
+            width={SEASON_DROPDOWN_WIDTH}
             scrollToSelected
             overlay
           />
         </View>
       )}
       {status ? (
-        <View style={seasonPicker && global.emptyContainer}>
+        <View style={showSeasonPicker && global.emptyContainer}>
           <Text style={error ? global.errorText : global.emptyText}>
             {status}
           </Text>

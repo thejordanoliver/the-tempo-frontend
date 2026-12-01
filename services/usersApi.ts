@@ -3,6 +3,7 @@ import {
   normalizeFavoriteTeamKeys,
   type FavoriteTeamKey,
 } from "types/favorites";
+import type { TeamNotificationSubscription } from "types/notifications";
 import { apiClient } from "utils/apiClient";
 
 export type UserSearchResult = {
@@ -130,6 +131,7 @@ export async function updateActivityStatusPreference(
 
 type FavoriteTeamsResponse = {
   favoriteTeamIds?: unknown;
+  teamNotificationSubscriptions?: TeamNotificationSubscription[];
 };
 
 export async function getFavoriteTeams(): Promise<FavoriteTeamKey[]> {
@@ -142,14 +144,17 @@ export async function getFavoriteTeams(): Promise<FavoriteTeamKey[]> {
 
 export async function updateFavoriteTeams(
   favoriteTeams: readonly FavoriteTeamKey[],
-): Promise<FavoriteTeamKey[]> {
+) {
   const normalizedFavoriteTeams = normalizeFavoriteTeamKeys(favoriteTeams);
   const res = await apiClient.patch<FavoriteTeamsResponse>(
     "/api/users/me/favorites",
     { favoriteTeams: normalizedFavoriteTeams },
   );
 
-  return normalizeFavoriteTeamKeys(res.data?.favoriteTeamIds);
+  return {
+    favoriteTeamIds: normalizeFavoriteTeamKeys(res.data?.favoriteTeamIds),
+    teamNotificationSubscriptions: res.data?.teamNotificationSubscriptions,
+  };
 }
 
 type FavoriteSportsResponse = {

@@ -8,6 +8,7 @@ import { NotificationsCenterStyles } from "@/styles/NotificationCenterStyles";
 import type { AppNotification } from "@/types/notifications";
 import { getNotificationCenterHref } from "@/utils/notifications/notificationCenter";
 import { Ionicons } from "@expo/vector-icons";
+import { formatDistance } from "date-fns/formatDistance";
 import { NavigationBarInsetContext } from "contexts/NavigationBarInsetContext";
 import { Href, useNavigation } from "expo-router";
 import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
@@ -36,6 +37,10 @@ import Animated, {
   SlideOutLeft,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+const rowExit = SlideOutLeft.duration(220);
+const rowLayout = LinearTransition.duration(220);
+const notificationKey = (notification: AppNotification) => notification.id;
 
 export default function NotificationsCenter() {
   const navigationContentStyle = useNavigationBarContentStyle();
@@ -143,22 +148,28 @@ export default function NotificationsCenter() {
   );
 
   const renderNotificationItem = useCallback<ListRenderItem<AppNotification>>(
-    ({ item }) => (
-      <Animated.View
-        exiting={SlideOutLeft.duration(220)}
-        layout={LinearTransition.duration(220)}
-      >
-        <NotificationRow
-          notification={item}
-          isDark={isDark}
-          now={relativeTimeNow}
-          onPress={handleNotificationPress}
-          isEditing={isSelectionMode}
-          isSelected={isAllSelected || selectedIds.has(item.id)}
-          onToggleSelection={handleToggleSelection}
-        />
-      </Animated.View>
-    ),
+    ({ item }) => {
+      const createdAt = Date.parse(item.createdAt);
+      const timeAgo = Number.isNaN(createdAt)
+        ? null
+        : formatDistance(createdAt, relativeTimeNow, {
+            addSuffix: true,
+          }).replace(/^about /, "");
+
+      return (
+        <Animated.View exiting={rowExit} layout={rowLayout}>
+          <NotificationRow
+            notification={item}
+            isDark={isDark}
+            timeAgo={timeAgo}
+            onPress={handleNotificationPress}
+            isEditing={isSelectionMode}
+            isSelected={isAllSelected || selectedIds.has(item.id)}
+            onToggleSelection={handleToggleSelection}
+          />
+        </Animated.View>
+      );
+    },
     [
       handleNotificationPress,
       handleToggleSelection,
@@ -184,14 +195,9 @@ export default function NotificationsCenter() {
       <FlatList
         style={styles.list}
         data={visibleNotifications}
-        extraData={{
-          relativeTimeNow,
-          isSelectionMode,
-          isAllSelected,
-          selectedIds,
-        }}
-        keyExtractor={(item) => item.id}
+        keyExtractor={notificationKey}
         renderItem={renderNotificationItem}
+        windowSize={9}
         ListHeaderComponent={
           isSelectionMode ? (
             <View style={styles.selectionHeader}>

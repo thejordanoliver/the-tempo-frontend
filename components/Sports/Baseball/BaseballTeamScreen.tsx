@@ -1,6 +1,6 @@
 import ForumFeed from "@/components/Forum/ForumFeed";
+import Rankings from "@/components/League/Standings/Rankings";
 import GamesList from "@/components/Sports/Baseball/Games/GamesList";
-import { CBStandingsList } from "@/components/Sports/Baseball/Standings/CBStandingsList";
 import RosterStats from "@/components/Team/BaseballRosterStats";
 import { Colors } from "@/constants/styles";
 import { useRosterStats } from "@/hooks/BaseballHooks/useRosterStats";
@@ -216,7 +216,7 @@ export default function BaseballTeamScreen({
             league={league}
           />
         ) : (
-          <CBStandingsList league={league} />
+          <Rankings league={league} />
         )}
       </View>
 

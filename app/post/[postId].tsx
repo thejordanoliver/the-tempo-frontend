@@ -11,8 +11,9 @@ import MessageAttachmentMenu from "components/Messages/MessageAttachmentMenu";
 import { activeOpacity, Colors, Fonts, globalStyles } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import * as ImagePicker from "expo-image-picker";
-import { router, useLocalSearchParams, useNavigation } from "expo-router";
+import { useLocalSearchParams, useNavigation } from "expo-router";
 import { useCommentThread } from "hooks/ForumHooks/useCommentThread";
+import { useScopedRouter } from "hooks/useScopedRouter";
 import {
   useCallback,
   useContext,
@@ -53,6 +54,7 @@ export default function CommentThreadScreen() {
   const global = useMemo(() => globalStyles(isDark), [isDark]);
 
   const navigation = useNavigation();
+  const router = useScopedRouter();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
 
@@ -141,7 +143,7 @@ export default function CommentThreadScreen() {
 
       router.back();
     });
-  }, [navigation]);
+  }, [navigation, router]);
 
   const closeAlert = useCallback(() => {
     setAlertConfig(null);
@@ -438,7 +440,7 @@ export default function CommentThreadScreen() {
         <CustomHeader title="Comments" onBack={() => router.back()} />
       ),
     });
-  }, [navigation]);
+  }, [navigation, router]);
 
   if (!postId) {
     return (
@@ -470,7 +472,6 @@ export default function CommentThreadScreen() {
               isDark={isDark}
               currentUserId={currentUserId}
               deletePost={handleDeletePostFromThread}
-              editPost={() => {}}
               onBookmarkChange={updatePost}
               onImagePress={() => {}}
               disableCommentNavigation

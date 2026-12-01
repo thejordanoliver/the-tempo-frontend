@@ -101,3 +101,13 @@ test("college soccer search routes preserve league and omit the roster tab", () 
   }
   assert.equal(TEAM_TABS.socc.includes("roster"), true);
 });
+
+test("college hockey team tabs omit the roster while NHL team tabs include it", () => {
+  for (const league of ["mch", "wch"] as const) {
+    assert.equal(
+      (TEAM_TABS[league] as readonly string[]).includes("roster"),
+      false,
+    );
+  }
+  assert.equal(TEAM_TABS.nhl.includes("roster"), true);
+});

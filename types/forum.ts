@@ -26,6 +26,7 @@ export type ForumPost = UserFollowCounts & {
   shares: number;
   comments_count: number;
   created_at: string;
+  edited_at?: string | null;
   user_id: number;
   liked_by_current_user: boolean;
   bookmarked_by_current_user?: boolean;
@@ -33,6 +34,7 @@ export type ForumPost = UserFollowCounts & {
   images?: string[];
   videos?: string[];
   video_thumbnails?: (string | null)[];
+  // null means there is no poll. An omitted field requires a lookup.
   poll?: ForumPollState | null;
 };
 
@@ -268,7 +270,6 @@ export type ForumProps = {
   onRetry?: () => void;
   onLoadMore?: () => void;
   onDeletePost: (postId: string) => void | Promise<void>;
-  onEditPost: (postId: string, newText: string) => void | Promise<void>;
   onBookmarkChange?: (post: ForumPost, bookmarked: boolean) => void;
   onImagePress?: (uri: string, caption?: string) => void;
   showCreateButton?: boolean;
@@ -286,7 +287,6 @@ export type ForumPostItemProps = {
   isDark: boolean;
   currentUserId: number | null;
   deletePost: (postId: string) => void | Promise<void>;
-  editPost: (postId: string, newText: string) => void | Promise<void>;
   onImagePress?: (uri: string, caption?: string) => void;
   onBookmarkChange?: (post: ForumPost, bookmarked: boolean) => void;
   disableCommentNavigation?: boolean;

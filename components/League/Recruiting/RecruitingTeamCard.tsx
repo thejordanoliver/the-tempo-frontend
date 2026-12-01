@@ -10,8 +10,21 @@ import { Image, Text, View } from "react-native";
 import { getSportsCardGradient } from "styles/SportsCardBackgroundStyles";
 import RecruitingCardLogo from "./RecruitingCardLogo";
 
+export type RecruitingTeamCardData = Pick<
+  RecruitTeamRanking,
+  | "team_id"
+  | "team_name"
+  | "previous_rank"
+  | "points"
+  | "total_commits"
+  | "five_stars"
+  | "four_stars"
+  | "three_stars"
+  | "average_rating"
+> & { rank: number | null };
+
 type Props = {
-  item: RecruitTeamRanking;
+  item: RecruitingTeamCardData;
   league: "mcbb" | "cfb";
   isDark: boolean;
   animationIndex?: number;
@@ -71,15 +84,17 @@ const RecruitingTeamCard = memo(function RecruitingTeamCard({
 
       <View style={styles.cardContent}>
         <View style={styles.topRow}>
-          <Text style={styles.rank}>#{item.rank}</Text>
+          {item.rank != null && <Text style={styles.rank}>#{item.rank}</Text>}
           <View style={styles.teamBlock}>
             <Text numberOfLines={1} style={styles.teamName}>
               {item.team_name}
             </Text>
 
-            <Text style={styles.points}>
-              {formatDecimal(item.points)} points
-            </Text>
+            {(item.rank != null || item.points != null) && (
+              <Text style={styles.points}>
+                {formatDecimal(item.points)} points
+              </Text>
+            )}
           </View>
           {(movedUp || movedDown) && (
             <View

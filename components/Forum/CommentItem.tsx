@@ -214,6 +214,7 @@ export const CommentItem = ({
     userId: comment.user_id,
     username: comment.username,
     targetType: "forum_comment",
+    reportSubject: isReply ? "reply" : "comment",
     targetId: comment.id,
     onBlocked: () => setHidden(true),
   });
@@ -522,7 +523,9 @@ export const CommentItem = ({
               style={styles.menuButton}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel="Comment safety actions"
+              accessibilityLabel={
+                isReply ? "Reply safety actions" : "Comment safety actions"
+              }
             >
               <Ionicons
                 name="ellipsis-horizontal"

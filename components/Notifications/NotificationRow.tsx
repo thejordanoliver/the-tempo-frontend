@@ -11,8 +11,6 @@ import {
   shouldShowNotificationActorProfileImage,
 } from "@/utils/notifications/notificationCenter";
 import { Ionicons } from "@expo/vector-icons";
-import { formatDistance } from "date-fns/formatDistance";
-
 import { memo } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 
@@ -55,7 +53,7 @@ const getNotificationIcon = (
 type NotificationRowProps = {
   notification: AppNotification;
   isDark: boolean;
-  now: number;
+  timeAgo: string | null;
   onPress: (notification: AppNotification) => void;
   isEditing: boolean;
   isSelected: boolean;
@@ -65,7 +63,7 @@ type NotificationRowProps = {
 export const NotificationRow = memo(function NotificationRow({
   notification,
   isDark,
-  now,
+  timeAgo,
   onPress,
   isEditing,
   isSelected,
@@ -91,13 +89,6 @@ export const NotificationRow = memo(function NotificationRow({
     : null;
   const isPressable = href !== null;
   const isUnread = !readAt;
-  const createdAt = new Date(notification.createdAt);
-  const timeAgo = Number.isNaN(createdAt.getTime())
-    ? null
-    : formatDistance(createdAt, now, { addSuffix: true }).replace(
-        /^about /,
-        "",
-      );
   const accessibilityLabel = [
     leagueLabel,
     title,

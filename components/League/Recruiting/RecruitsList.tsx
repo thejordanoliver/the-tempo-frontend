@@ -13,6 +13,11 @@ import { Colors } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import { useRecruitingTeams } from "hooks/RecruitHooks/useRecruitingTeams";
 import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
+import { getRecruitYear } from "utils/common/dateUtils";
+import {
+  filterRecruitCommitments,
+  type RecruitingTeamIdentity,
+} from "utils/recruiting/recruits";
 import React, {
   memo,
   useCallback,
@@ -31,17 +36,32 @@ import {
 import RecruitCardSkeleton from "../../Skeletons/RecruitCardSkeleton";
 import TeamRankCardSkeleton from "../../Skeletons/TeamRankCardSkeleton";
 import RecruitCard from "./RecruitCard";
-import RecruitingTeamCard from "./RecruitingTeamCard";
+import RecruitingTeamCard, {
+  type RecruitingTeamCardData,
+} from "./RecruitingTeamCard";
 
+type RecruitingLeague = "mcbb" | "cfb";
+type RecruitingView = "recruits" | "teams";
 type Props = {
   year: string;
-  team: string;
-  league: "mcbb" | "cfb";
-  view: "recruits" | "teams";
-  onYearChange: (y: string) => void;
-  onTeamChange: (t: string) => void;
-  onViewChange: (v: "recruits" | "teams") => void;
-};
+  league: RecruitingLeague;
+  onYearChange: (year: string) => void;
+} & (
+  | {
+      fixedTeam?: never;
+      team: string;
+      view: RecruitingView;
+      onTeamChange: (team: string) => void;
+      onViewChange: (view: RecruitingView) => void;
+    }
+  | {
+      fixedTeam: RecruitingTeamIdentity;
+      team?: never;
+      view?: never;
+      onTeamChange?: never;
+      onViewChange?: never;
+    }
+);
 
 type DropdownOption = {
   label: string;
@@ -53,21 +73,22 @@ type RecruitsHeaderProps = {
   styles: ReturnType<typeof RecruitListStyles>;
   year: string;
   team: string;
-  view: "recruits" | "teams";
+  view: RecruitingView;
   search: string;
   searchOpen: boolean;
   yearOptions: DropdownOption[];
   teamOptions: DropdownOption[];
-  viewOptions: PillTabOption<"recruits" | "teams">[];
+  viewOptions: PillTabOption<RecruitingView>[];
   onYearChange: (y: string) => void;
-  onTeamChange: (t: string) => void;
-  onViewChange: (v: "recruits" | "teams") => void;
+  onTeamChange?: (t: string) => void;
+  onViewChange?: (view: RecruitingView) => void;
   onSearchChange: (value: string) => void;
   onToggleSearch: () => void;
 };
 
-const ANIMATED_ROW_COUNT = 9;
-const LIST_WINDOW_SIZE = 9;
+const INITIAL_ROW_COUNT = 6;
+const ANIMATED_ROW_COUNT = 4;
+const LIST_WINDOW_SIZE = 7;
 
 function getTeamRankingKey(item: RecruitTeamRanking, index: number) {
   return `team-ranking-${item.year}-${item.team_id ?? item.id ?? index}`;
@@ -104,11 +125,13 @@ const RecruitsHeader = memo(function RecruitsHeader({
 }: RecruitsHeaderProps) {
   return (
     <View style={styles.headerContainer}>
-      <PillTabs
-        tabs={viewOptions}
-        selectedValue={view}
-        onChange={onViewChange}
-      />
+      {onViewChange && (
+        <PillTabs
+          tabs={viewOptions}
+          selectedValue={view}
+          onChange={onViewChange}
+        />
+      )}
       <View style={styles.filterRow}>
         <TouchableOpacity onPress={onToggleSearch} hitSlop={10}>
           <Ionicons
@@ -128,7 +151,7 @@ const RecruitsHeader = memo(function RecruitsHeader({
             width={100}
           />
 
-          {view === "recruits" && (
+          {view === "recruits" && onTeamChange && (
             <Dropdown
               accessibilityLabel="Recruiting team"
               options={teamOptions}
@@ -153,15 +176,38 @@ const RecruitsHeader = memo(function RecruitsHeader({
   );
 });
 
+export function TeamRecruitingList({
+  league,
+  team,
+}: {
+  league: RecruitingLeague;
+  team: RecruitingTeamIdentity;
+}) {
+  const [year, setYear] = useState(() => String(getRecruitYear()));
+
+  return (
+    <RecruitsList
+      fixedTeam={team}
+      league={league}
+      year={year}
+      onYearChange={setYear}
+    />
+  );
+}
+
 export default function RecruitsList({
   year,
-  team,
-  view,
+  team: selectedTeamId,
+  fixedTeam,
+  view = "recruits",
   onYearChange,
   onTeamChange,
   onViewChange,
   league,
 }: Props) {
+  const team = fixedTeam ? String(fixedTeam.id) : (selectedTeamId ?? "all");
+  const classYear = Number(year);
+  const isTeamPage = Boolean(fixedTeam);
   const navigationContentStyle = useNavigationBarContentStyle();
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
@@ -196,7 +242,7 @@ export default function RecruitsList({
     });
   }, []);
 
-  const viewOptions = useMemo<PillTabOption<"recruits" | "teams">[]>(
+  const viewOptions = useMemo<PillTabOption<RecruitingView>[]>(
     () => [
       { label: "Recruits", value: "recruits" },
       { label: "Teams", value: "teams" },
@@ -210,36 +256,121 @@ export default function RecruitsList({
     error: errorPlayers,
     refreshing: refreshingPlayers = false,
     refresh: refreshPlayers,
-  } = useAllRecruits(Number(year), league);
+  } = useAllRecruits(classYear, league, fixedTeam);
 
   const {
     rankings: teamRankings,
     loading: loadingTeams,
     error: errorTeams,
     refetch: refetchTeamRankings,
-  } = useTeamRecruitingRankings(Number(year), league);
+    getRankingByTeamId,
+    getRankingByTeamName,
+  } = useTeamRecruitingRankings(classYear, league);
 
-  const { teams: recruitingTeams, error: teamFilterError } =
-    useRecruitingTeams(league);
+  const teamSummary = useMemo<RecruitingTeamCardData | undefined>(() => {
+    if (!fixedTeam) return;
+
+    const { id, name, shortName, fullName } = fixedTeam;
+    const ranking =
+      getRankingByTeamId(id) ??
+      [shortName, name, fullName]
+        .map(getRankingByTeamName)
+        .find((entry) => entry && entry.team_id == null);
+    const teamId = Number(id);
+    if (ranking && Number(ranking.year) === classYear) {
+      return { ...ranking, team_id: teamId };
+    }
+
+    const teamName = shortName || name || fullName;
+    if (loadingTeams || !teamName) return;
+
+    const commitments = playerData.filter(
+      (recruit) => Number(recruit.year) === classYear,
+    );
+    if (!commitments.length) return;
+
+    const starCounts = [0, 0, 0, 0, 0, 0];
+    let ratingTotal = 0;
+    let ratedRecruits = 0;
+    for (const { industry_stars, industry_rating } of commitments) {
+      if (
+        industry_stars === 3 ||
+        industry_stars === 4 ||
+        industry_stars === 5
+      ) {
+        starCounts[industry_stars] += 1;
+      }
+      if (industry_rating == null || !String(industry_rating).trim()) continue;
+      const rating = Number(industry_rating);
+      if (Number.isFinite(rating)) {
+        ratingTotal += rating;
+        ratedRecruits += 1;
+      }
+    }
+
+    return {
+      team_id: teamId,
+      team_name: teamName,
+      rank: null,
+      previous_rank: null,
+      points: null,
+      total_commits: commitments.length,
+      five_stars: starCounts[5],
+      four_stars: starCounts[4],
+      three_stars: starCounts[3],
+      average_rating: ratedRecruits ? ratingTotal / ratedRecruits : null,
+    };
+  }, [
+    classYear,
+    fixedTeam,
+    getRankingByTeamId,
+    getRankingByTeamName,
+    loadingTeams,
+    playerData,
+  ]);
+
+  const teamSummaryHeader = useMemo(() => {
+    if (teamSummary) {
+      return (
+        <RecruitingTeamCard
+          item={teamSummary}
+          league={league}
+          isDark={isDark}
+        />
+      );
+    }
+    if (isTeamPage && loadingTeams) return <TeamRankCardSkeleton />;
+    return undefined;
+  }, [isDark, isTeamPage, league, loadingTeams, teamSummary]);
+
+  const { teams: recruitingTeams, error: teamFilterError } = useRecruitingTeams(
+    league,
+    !fixedTeam,
+  );
 
   const loading = view === "recruits" ? loadingPlayers : loadingTeams;
   const refreshing =
-    view === "recruits" ? refreshingPlayers : refreshingTeamRankings;
+    view === "recruits"
+      ? refreshingPlayers || (isTeamPage && refreshingTeamRankings)
+      : refreshingTeamRankings;
   const error = view === "recruits" ? errorPlayers : errorTeams;
 
   const onRefresh = useCallback(async () => {
-    if (view === "recruits") {
-      refreshPlayers?.();
+    if (view === "recruits" && !isTeamPage) {
+      await refreshPlayers();
       return;
     }
 
     try {
       setRefreshingTeamRankings(true);
-      await refetchTeamRankings();
+      await Promise.all([
+        refetchTeamRankings(),
+        view === "recruits" ? refreshPlayers() : undefined,
+      ]);
     } finally {
       setRefreshingTeamRankings(false);
     }
-  }, [refetchTeamRankings, refreshPlayers, view]);
+  }, [isTeamPage, refetchTeamRankings, refreshPlayers, view]);
 
   const teamOptions = useMemo(() => {
     return [
@@ -261,62 +392,44 @@ export default function RecruitsList({
     setSearch(value);
   }, []);
 
-  const rankedPlayers = useMemo(
-    () =>
-      [...playerData].sort(
-        (a, b) =>
-          (a.industry_national_rank ?? Infinity) -
-            (b.industry_national_rank ?? Infinity) ||
-          a.name.localeCompare(b.name) ||
-          a.id - b.id,
-      ),
-    [playerData],
-  );
+  const rankedPlayers = useMemo(() => {
+    if (view !== "recruits") return [];
+
+    const recruits =
+      fixedTeam || team === "all"
+        ? [...playerData]
+        : filterRecruitCommitments(playerData, {
+            ...recruitingTeams.find((option) => String(option.id) === team),
+            id: team,
+          });
+    return recruits.sort(
+      (a, b) =>
+        (a.industry_national_rank ?? Infinity) -
+          (b.industry_national_rank ?? Infinity) ||
+        a.name.localeCompare(b.name) ||
+        a.id - b.id,
+    );
+  }, [fixedTeam, playerData, recruitingTeams, team, view]);
 
   const playerQuery = view === "recruits" ? query : "";
   const teamQuery = view === "teams" ? query : "";
 
   const filteredPlayers = useMemo(() => {
-    let list = rankedPlayers;
+    if (!playerQuery) return rankedPlayers;
 
-    if (team !== "all") {
-      const selectedTeam = recruitingTeams.find(
-        (option) => String(option.id) === team,
-      );
-      const teamNames = [selectedTeam?.name, selectedTeam?.shortName]
-        .map(normalizeSearchValue)
-        .filter(Boolean);
-      list = list.filter((recruit) => {
-        if (!recruit.is_committed && !recruit.is_signed && !recruit.is_enrolled)
-          return false;
-        if (recruit.committed_team_id != null)
-          return String(recruit.committed_team_id) === team;
-        return teamNames.includes(
-          normalizeSearchValue(recruit.committed_team_name),
-        );
-      });
-    }
-
-    if (playerQuery) {
-      list = list.filter((p: Recruit) => {
-        const predictionMatches = p.predicted_schools?.some((prediction) =>
+    return rankedPlayers.filter(
+      (recruit) =>
+        recruit.name?.toLowerCase().includes(playerQuery) ||
+        recruit.position?.toLowerCase().includes(playerQuery) ||
+        recruit.predicted_team_name?.toLowerCase().includes(playerQuery) ||
+        recruit.committed_team_name?.toLowerCase().includes(playerQuery) ||
+        recruit.high_school?.toLowerCase().includes(playerQuery) ||
+        recruit.hometown?.toLowerCase().includes(playerQuery) ||
+        recruit.predicted_schools?.some((prediction) =>
           prediction.team_name?.toLowerCase().includes(playerQuery),
-        );
-
-        return (
-          p.name?.toLowerCase().includes(playerQuery) ||
-          p.position?.toLowerCase().includes(playerQuery) ||
-          p.predicted_team_name?.toLowerCase().includes(playerQuery) ||
-          p.committed_team_name?.toLowerCase().includes(playerQuery) ||
-          p.high_school?.toLowerCase().includes(playerQuery) ||
-          p.hometown?.toLowerCase().includes(playerQuery) ||
-          predictionMatches
-        );
-      });
-    }
-
-    return list;
-  }, [rankedPlayers, team, playerQuery, recruitingTeams]);
+        ),
+    );
+  }, [rankedPlayers, playerQuery]);
 
   const filteredTeamRankings = useMemo(() => {
     if (!teamQuery) return teamRankings;
@@ -417,10 +530,12 @@ export default function RecruitsList({
         : "No teams match your search";
     }
 
+    if (fixedTeam) return `No commitments found for ${year}`;
+
     return view === "recruits"
       ? `No recruits found for ${year}`
       : `No team rankings found for ${year}`;
-  }, [search, view, year]);
+  }, [fixedTeam, search, view, year]);
 
   if (loading && !refreshing) {
     return (
@@ -428,7 +543,7 @@ export default function RecruitsList({
         <View style={styles.headerLayer}>{listHeaderComponent}</View>
 
         <FlatList
-          data={Array.from({ length: 10 })}
+          data={Array.from({ length: INITIAL_ROW_COUNT })}
           keyExtractor={(_, i) => `skel-${i}`}
           renderItem={() =>
             view === "recruits" ? (
@@ -437,6 +552,7 @@ export default function RecruitsList({
               <TeamRankCardSkeleton />
             )
           }
+          ListHeaderComponent={teamSummaryHeader}
           refreshing={refreshing}
           onRefresh={onRefresh}
           contentContainerStyle={contentContainerStyle}
@@ -455,7 +571,8 @@ export default function RecruitsList({
         <FlatList
           data={[]}
           keyExtractor={(_, i) => `error-${i}`}
-          ListHeaderComponent={
+          ListHeaderComponent={teamSummaryHeader}
+          ListEmptyComponent={
             <View style={styles.center}>
               <Text style={styles.errorText}>
                 Error: {getErrorMessage(error)}
@@ -484,7 +601,8 @@ export default function RecruitsList({
         <FlatList
           data={[]}
           keyExtractor={(_, i) => `empty-${i}`}
-          ListHeaderComponent={
+          ListHeaderComponent={teamSummaryHeader}
+          ListEmptyComponent={
             <View style={styles.center}>
               <Text style={styles.emptyText}>{emptyTitle}</Text>
               <Text style={styles.helperText}>Pull down to refresh.</Text>
@@ -512,6 +630,9 @@ export default function RecruitsList({
           data={filteredPlayers}
           keyExtractor={getRecruitKey}
           renderItem={renderRecruit}
+          ListHeaderComponent={teamSummaryHeader}
+          initialNumToRender={INITIAL_ROW_COUNT}
+          maxToRenderPerBatch={INITIAL_ROW_COUNT}
           windowSize={LIST_WINDOW_SIZE}
           refreshing={refreshing}
           onRefresh={onRefresh}
@@ -528,6 +649,8 @@ export default function RecruitsList({
           data={filteredTeamRankings}
           keyExtractor={getTeamRankingKey}
           renderItem={renderTeamRanking}
+          initialNumToRender={INITIAL_ROW_COUNT}
+          maxToRenderPerBatch={INITIAL_ROW_COUNT}
           windowSize={LIST_WINDOW_SIZE}
           refreshing={refreshing}
           onRefresh={onRefresh}

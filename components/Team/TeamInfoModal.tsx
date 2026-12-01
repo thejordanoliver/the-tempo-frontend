@@ -86,8 +86,8 @@ export default function TeamInfoModal({
   return (
     <BottomSheetModal
       ref={sheetRef}
-      snapPoints={snapPoints}
-      index={1}
+      index={0}
+      snapPoints={[snapPoints[2]]}
       onDismiss={handleDismiss}
       enablePanDownToClose
       enableDynamicSizing={false}

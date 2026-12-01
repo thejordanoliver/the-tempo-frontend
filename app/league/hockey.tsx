@@ -1,5 +1,7 @@
+import { ConferenceStandings } from "@/components/League/Standings/ConferenceStandings";
 import { useHockeyGames } from "@/hooks/HockeyHooks/useHockeyGames";
 import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceholder";
+import ConferenceListModal from "components/League/ConferenceListModal";
 import { LeagueLoadingScreen } from "components/League/LeagueLoadingScreen";
 import LeaguePlayoffs from "components/League/Playoffs/LeaguePlayoffs";
 import PagerView from "components/PagerView";
@@ -7,8 +9,6 @@ import dayjs from "dayjs";
 import timezone from "dayjs/plugin/timezone";
 import utc from "dayjs/plugin/utc";
 import { useLocalSearchParams, useNavigation } from "expo-router";
-import ConferenceListModal from "components/League/ConferenceListModal";
-import { CollegeConferenceStandings } from "components/League/Standings/CollegeConferenceStandings";
 import { useCollegeConferenceSelector } from "hooks/LeagueHooks/useCollegeConferenceSelector";
 import { useLeagueEntryLoading } from "hooks/LeagueHooks/useLeagueEntryLoading";
 import { useScoreboardCalendar } from "hooks/LeagueHooks/useScoreboardCalendar";
@@ -548,10 +548,7 @@ function MCHLeagueScreen() {
   const standingsPage = (
     <View key="standings" style={styles.contentArea}>
       {hasVisitedTab("standings") ? (
-        <CollegeConferenceStandings
-          league={league}
-          groupId={conferenceGroupId}
-        />
+        <ConferenceStandings league={league} groupId={conferenceGroupId} />
       ) : null}
     </View>
   );
@@ -811,10 +808,7 @@ function WCHLeagueScreen() {
   const standingsPage = (
     <View key="standings" style={styles.contentArea}>
       {hasVisitedTab("standings") ? (
-        <CollegeConferenceStandings
-          league={league}
-          groupId={conferenceGroupId}
-        />
+        <ConferenceStandings league={league} groupId={conferenceGroupId} />
       ) : null}
     </View>
   );

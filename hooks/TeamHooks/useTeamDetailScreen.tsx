@@ -109,8 +109,11 @@ export function useTeamDetailScreen({
     header.favorite?.lookupId ??
     (storedTeam?.isActive ? storedTeam.id : undefined);
   const favoriteToggleId = header.favorite?.toggleId ?? favoriteLookupId;
-  const notificationTeamId = header.notificationTeamId ?? header.teamId;
+  const notificationTeamId =
+    favoriteToggleId ?? header.notificationTeamId ?? header.teamId;
   const favoriteLeague = header.favoriteLeague ?? header.league;
+  const notificationLeague =
+    favoriteLeague === "socc" ? favoriteLeague : header.league;
   const favorited =
     favoriteLookupId !== undefined
       ? isFavorite(favoriteLeague, favoriteLookupId)
@@ -142,11 +145,14 @@ export function useTeamDetailScreen({
             header.notificationsEnabled === false
               ? undefined
               : () =>
-                  void toggleNotifications(header.league, notificationTeamId)
+                  void toggleNotifications(
+                    notificationLeague,
+                    notificationTeamId,
+                  )
           }
           isNotified={
             header.notificationsEnabled !== false &&
-            isNotified(header.league, notificationTeamId)
+            isNotified(notificationLeague, notificationTeamId)
           }
           onOpenInfo={
             header.infoEnabled ? () => setModalVisible(true) : undefined
@@ -164,6 +170,7 @@ export function useTeamDetailScreen({
     header.title,
     header.teamId,
     notificationTeamId,
+    notificationLeague,
     logo,
     teamName,
     teamColor,

@@ -35,7 +35,6 @@ export default function Forum({
   onRetry,
   onLoadMore,
   onDeletePost,
-  onEditPost,
   onBookmarkChange,
   onImagePress,
   showCreateButton = false,
@@ -69,19 +68,11 @@ export default function Forum({
         isDark={isDark}
         currentUserId={currentUserId}
         deletePost={onDeletePost}
-        editPost={onEditPost}
         onBookmarkChange={onBookmarkChange}
         onImagePress={onImagePress}
       />
     ),
-    [
-      currentUserId,
-      isDark,
-      onBookmarkChange,
-      onDeletePost,
-      onEditPost,
-      onImagePress,
-    ],
+    [currentUserId, isDark, onBookmarkChange, onDeletePost, onImagePress],
   );
 
   const handleEndReached = useCallback(() => {

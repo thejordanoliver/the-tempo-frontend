@@ -132,7 +132,7 @@ const ConferenceListModal = forwardRef<ConferenceListModalRef, Props>(
     }, [isCFB, isMCBB, isWCBB, league]);
 
     const conferences = useMemo<ConferenceOption[]>(() => {
-      if (isCollegeConferenceLeague(league)) {
+      if (!isCFB && !isMCBB && !isWCBB && isCollegeConferenceLeague(league)) {
         return [
           { label: "Rankings", value: "top25", logo: defaultLeagueLogo },
           ...COLLEGE_CONFERENCES[league].map((conference) => {

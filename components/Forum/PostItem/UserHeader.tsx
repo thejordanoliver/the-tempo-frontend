@@ -119,6 +119,7 @@ const PostSubmenu = ({
       {/* Edit */}
       <TouchableOpacity
         accessibilityRole="button"
+        accessibilityLabel="Edit post"
         activeOpacity={activeOpacity}
         style={styles.submenuItem}
         onPress={onEdit}
@@ -198,6 +199,7 @@ export const UserHeader = memo(function UserHeader({
     userId: item.user_id,
     username: item.username,
     targetType: "forum_post",
+    reportSubject: "post",
     targetId: item.id,
     onBlocked,
   });
@@ -251,7 +253,7 @@ export const UserHeader = memo(function UserHeader({
 
   return (
     <>
-      <View style={styles.userRow}>
+      <View style={[styles.userRow, submenuVisible && styles.userRowMenuOpen]}>
         {/* User */}
         <View style={styles.leftSide}>
           <TouchableOpacity

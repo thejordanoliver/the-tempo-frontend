@@ -325,6 +325,94 @@ for (const [league, type, conference] of [
   });
 }
 
+for (const [league, apiType, normalizedType] of [
+  ["cb", "D1BaseballPoll", "d1baseball"],
+  ["sb", "SoftballPoll", "d1softball"],
+]) {
+  test(`${league} loads its primary poll from the shared rankings endpoint`, async () => {
+    const h = setup(league);
+    try {
+      const rank = {
+        current: "1",
+        team: { id: "57", name: "Florida", conference: { shortName: "SEC" } },
+      };
+      const poll = {
+        type: apiType,
+        name: "Published poll",
+        ranks: [rank],
+        droppedOut: [{ ...rank, previous: "25" }],
+      };
+      const tournament = {
+        type: "tournament",
+        ranks: [{ ...rank, current: 2 }],
+      };
+      const response = {
+        rankings: {
+          d1BaseballPoll: poll,
+          ...(league === "cb" ? { cbTournamentPoll: tournament } : {}),
+        },
+      };
+      await flush();
+      assert.equal(h.requests[0].url, `/api/standings/${league}/rankings`);
+      h.requests[0].resolve(response);
+      await flush();
+      assert.deepEqual(
+        Array.from(h.state.rankings, ({ type }) => type),
+        league === "cb" ? [normalizedType, "tournament"] : [normalizedType],
+      );
+      assert.equal(h.state.rankings[0].name, "Published poll");
+      assert.equal(h.state.rankings[0].ranks[0].current, 1);
+      assert.equal(
+        h.state.rankings[0].ranks[0].team.conference.shortName,
+        "SEC",
+      );
+      assert.equal(h.state.rankings[0].droppedOut[0].previous, 25);
+      assert.deepEqual([...h.state.rankedTeamIds], ["57"]);
+      assert.deepEqual(
+        JSON.parse(h.cache.get(`rankings_cache_${league}_v2`)).data,
+        response,
+      );
+
+      const pending = h.state.refresh();
+      await flush();
+      h.requests[1].resolve({ available: false, rankings: { all: [] } });
+      await pending;
+      await flush();
+      assert.equal(h.state.rankings.length, 0);
+      assert.equal(h.state.error, null);
+    } finally {
+      h.stop();
+    }
+  });
+}
+
+test("the shared hook reads cached softball polls and legacy seedings", async () => {
+  const rank = { current: 1, team: { id: 57, name: "Florida" } };
+  const h = setup("sb", [
+    [
+      "rankings_cache_sb_v2",
+      cacheEntry({
+        rankings: {
+          d1SoftballPoll: { ranks: [rank] },
+          softballTournamentPoll: { ranks: [rank] },
+        },
+      }),
+    ],
+    ["rankings_last_refresh_sb_v2", String(Date.now())],
+  ]);
+  try {
+    await flush();
+    assert.equal(h.state.loading, false);
+    assert.equal(h.requests.length, 0);
+    assert.deepEqual(
+      Array.from(h.state.rankings, ({ type }) => type),
+      ["d1softball", "tournament"],
+    );
+  } finally {
+    h.stop();
+  }
+});
+
 test("a league change aborts and ignores the previous league's late response", async () => {
   const h = setup("mcbb");
   try {

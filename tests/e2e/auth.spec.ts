@@ -1,4 +1,116 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+const profileId = 7;
+const loginUser = {
+  id: profileId,
+  username: "tempo-fan",
+  fullName: "Cached Tempo Fan",
+};
+const profilePath = `/api/users/id/${profileId}`;
+const teamFavoritesPath = "/api/users/me/favorites";
+const sportFavoritesPath = "/api/users/me/favorite-sports";
+
+type ProfileFixture = { json: unknown; status?: number };
+
+async function prepareProfileLogin(
+  page: Page,
+  responses: Record<string, ProfileFixture | Promise<ProfileFixture>>,
+) {
+  await page.routeWebSocket(/.*/, (socket) => socket.close());
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin === "http://127.0.0.1:4173") {
+      await route.continue();
+      return;
+    }
+    if (url.pathname === "/api/login") {
+      await route.fulfill({
+        json: {
+          accessToken: "tempo-e2e-access",
+          refreshToken: "tempo-e2e-refresh",
+          user: loginUser,
+        },
+      });
+      return;
+    }
+
+    await route.fulfill(await (responses[url.pathname] ?? { json: {} }));
+  });
+
+  await page.goto("/login");
+  await page
+    .getByRole("textbox", { name: "Username", exact: true })
+    .fill(loginUser.username);
+  await page.getByLabel("Password", { exact: true }).fill("test-password");
+}
+
+test("sign-in waits to reveal the profile until its data and favorites are ready", async ({
+  page,
+}) => {
+  const profile = Promise.withResolvers<ProfileFixture>();
+  const teams = Promise.withResolvers<ProfileFixture>();
+  const sports = Promise.withResolvers<ProfileFixture>();
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(new URL(request.url()).pathname),
+  );
+  await prepareProfileLogin(page, {
+    [profilePath]: profile.promise,
+    [teamFavoritesPath]: teams.promise,
+    [sportFavoritesPath]: sports.promise,
+  });
+
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  const skeleton = page.getByTestId("skeleton-profile-screen");
+  const actions = page.getByRole("button", { name: "Profile actions" });
+  await expect(skeleton).toBeVisible();
+  await expect(actions).toHaveCount(0);
+
+  profile.resolve({
+    json: { ...loginUser, fullName: "Tempo Fan", followersCount: 12 },
+  });
+  await page.waitForFunction(
+    () => localStorage.getItem("fullName") === "Tempo Fan",
+  );
+  teams.resolve({ json: { favoriteTeamIds: ["nba:2"] } });
+  await page.waitForFunction(
+    () => localStorage.getItem("favoriteTeams:v6:7") === '["nba:2"]',
+  );
+  await expect(skeleton).toBeVisible();
+  await expect(actions).toHaveCount(0);
+
+  sports.resolve({ json: { favoriteSports: ["nba"] } });
+  await expect(skeleton).toHaveCount(0);
+  await expect(actions).toBeVisible();
+  await expect(page.getByText("Tempo Fan", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "12 Followers" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open NBA" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Celtics" })).toBeVisible();
+  expect(requests.filter((path) => path === profilePath)).toHaveLength(1);
+  expect(requests.filter((path) => path === teamFavoritesPath)).toHaveLength(1);
+});
+
+test("sign-in can display the cached profile when its requests fail", async ({
+  page,
+}) => {
+  const unavailable = { status: 503, json: { error: "Unavailable" } };
+  await prepareProfileLogin(page, {
+    [profilePath]: unavailable,
+    [teamFavoritesPath]: unavailable,
+    [sportFavoritesPath]: unavailable,
+  });
+
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  await expect(
+    page.getByText(loginUser.fullName, { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByTestId("skeleton-profile-screen")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Profile actions" }),
+  ).toBeVisible();
+});
 
 test("wrong-password alert keeps its error text while closing", async ({
   page,

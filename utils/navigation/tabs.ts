@@ -114,7 +114,15 @@ export const TEAM_TABS = {
     "forum",
   ],
   gleague: ["schedule", "news", "roster", "forum"],
-  mcbb: ["schedule", "news", "roster", "stats", "standings", "forum"],
+  mcbb: [
+    "schedule",
+    "news",
+    "roster",
+    "recruiting",
+    "stats",
+    "standings",
+    "forum",
+  ],
   wnba: ["schedule", "news", "roster", "stats", "standings", "forum"],
   wcbb: ["schedule", "news", "roster", "stats", "standings", "forum"],
 
@@ -128,7 +136,15 @@ export const TEAM_TABS = {
     "transactions",
     "forum",
   ],
-  cfb: ["schedule", "news", "roster", "stats", "standings", "forum"],
+  cfb: [
+    "schedule",
+    "news",
+    "roster",
+    "recruiting",
+    "stats",
+    "standings",
+    "forum",
+  ],
   ufl: ["schedule", "news", "standings", "forum"],
 
   // Baseball
@@ -146,8 +162,8 @@ export const TEAM_TABS = {
 
   // Hockey
   nhl: ["schedule", "news", "roster", "stats", "standings", "forum"],
-  mch: ["schedule", "news", "roster", "standings", "forum"],
-  wch: ["schedule", "news", "roster", "standings", "forum"],
+  mch: ["schedule", "news", "standings", "forum"],
+  wch: ["schedule", "news", "standings", "forum"],
 
   // Soccer
   socc: ["schedule", "news", "roster", "forum"],
