@@ -2,7 +2,6 @@ import { GameNotificationTeamLogos } from "@/components/Notifications/GameNotifi
 import { Colors, PLACEHOLDER_AVATAR } from "@/constants/styles";
 import { NotificationsCenterStyles } from "@/styles/NotificationCenterStyles";
 import type { AppNotification, NotificationType } from "@/types/notifications";
-import { parseImageUrl } from "@/utils/ui/imageUtils";
 import { getNotificationGameTeams } from "@/utils/notifications/notification-team-presentation";
 import {
   getNotificationActorProfileImage,
@@ -10,9 +9,14 @@ import {
   getNotificationLeagueLabel,
   shouldShowNotificationActorProfileImage,
 } from "@/utils/notifications/notificationCenter";
+import { parseImageUrl } from "@/utils/ui/imageUtils";
 import { Ionicons } from "@expo/vector-icons";
-import { memo } from "react";
+import { memo, useRef, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
+
+import ReanimatedSwipeable, {
+  type SwipeableMethods,
+} from "react-native-gesture-handler/ReanimatedSwipeable";
 
 const getNotificationIcon = (
   type: NotificationType,
@@ -24,7 +28,7 @@ const getNotificationIcon = (
     case "game_halftime":
     case "game_close":
     case "game_final":
-      return "alert";
+      return "trophy-outline";
 
     case "post_like":
       return "heart-outline";
@@ -50,7 +54,7 @@ const getNotificationIcon = (
   }
 };
 
-type NotificationRowProps = {
+type NotificationItemProps = {
   notification: AppNotification;
   isDark: boolean;
   timeAgo: string | null;
@@ -58,9 +62,11 @@ type NotificationRowProps = {
   isEditing: boolean;
   isSelected: boolean;
   onToggleSelection: (id: string) => void;
+  onDelete: (id: string) => void;
+  onSwipeableOpen: (id: string, close: () => void) => void;
 };
 
-export const NotificationRow = memo(function NotificationRow({
+export const NotificationItem = memo(function NotificationItem({
   notification,
   isDark,
   timeAgo,
@@ -68,7 +74,11 @@ export const NotificationRow = memo(function NotificationRow({
   isEditing,
   isSelected,
   onToggleSelection,
-}: NotificationRowProps) {
+  onDelete,
+  onSwipeableOpen,
+}: NotificationItemProps) {
+  const swipeable = useRef<SwipeableMethods>(null);
+  const [isSwipeOpen, setIsSwipeOpen] = useState(false);
   const styles = NotificationsCenterStyles(isDark);
 
   const { title, body, type, readAt } = notification;
@@ -90,24 +100,37 @@ export const NotificationRow = memo(function NotificationRow({
   const isPressable = href !== null;
   const isUnread = !readAt;
   const accessibilityLabel = [
+    isUnread ? "Unread" : null,
     leagueLabel,
     title,
-    gameTeams?.matchup,
+    gameTeams?.matchup === body ? null : gameTeams?.matchup,
     body,
     timeAgo,
   ]
     .filter(Boolean)
     .join(". ");
 
-  return (
+  const row = (
     <Pressable
       disabled={!isEditing && !isPressable}
       onPress={() =>
         isEditing ? onToggleSelection(notification.id) : onPress(notification)
       }
-      accessibilityRole={isEditing || isPressable ? "button" : undefined}
+      accessibilityRole={
+        isEditing ? "checkbox" : isPressable ? "button" : undefined
+      }
+      accessible
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={isEditing ? { selected: isSelected } : undefined}
+      accessibilityActions={
+        isEditing
+          ? undefined
+          : [{ name: "delete", label: "Delete notification" }]
+      }
+      onAccessibilityAction={({ nativeEvent }) => {
+        if (!isEditing && nativeEvent.actionName === "delete")
+          onDelete(notification.id);
+      }}
+      aria-checked={isEditing ? isSelected : undefined}
       accessibilityHint={
         isEditing
           ? isSelected
@@ -120,6 +143,7 @@ export const NotificationRow = memo(function NotificationRow({
       style={({ pressed }) => [
         styles.notificationRow,
         isUnread && styles.notificationRowUnread,
+        isEditing && isSelected && styles.notificationRowSelected,
         pressed && (isEditing || isPressable) && styles.notificationRowPressed,
       ]}
     >
@@ -140,7 +164,11 @@ export const NotificationRow = memo(function NotificationRow({
         style={[styles.iconWrapper, gameTeams && styles.gameTeamLogoWrapper]}
       >
         {gameTeams ? (
-          <GameNotificationTeamLogos teams={gameTeams} isDark={isDark} />
+          <GameNotificationTeamLogos
+            teams={gameTeams}
+            isDark={isDark}
+            size={25}
+          />
         ) : actorProfileImage ? (
           <Image
             source={{ uri: actorProfileImage }}
@@ -155,40 +183,71 @@ export const NotificationRow = memo(function NotificationRow({
             color={isDark ? Colors.white : Colors.black}
           />
         )}
-
         {isUnread && <View style={styles.unreadDot} />}
       </View>
 
       <View style={styles.textContainer}>
-        <View style={styles.titleRow}>
-          {leagueLabel && <Text style={styles.leagueLabel}>{leagueLabel}</Text>}
-
-          <Text style={styles.notificationHeader} numberOfLines={2}>
-            {title}
-          </Text>
-        </View>
-
-        {gameTeams?.matchup && (
-          <Text style={styles.teamNames} numberOfLines={1}>
-            {gameTeams.matchup}
-          </Text>
-        )}
-
-        <Text style={styles.notificationText} numberOfLines={gameTeams ? 2 : 3}>
-          {body}
-        </Text>
-
-        {timeAgo && <Text style={styles.notificationTime}>{timeAgo}</Text>}
+        {!!title && <Text style={styles.notificationHeader}>{title}</Text>}
+        {!!body && <Text style={styles.notificationText}>{body}</Text>}
       </View>
 
-      {isPressable && !isEditing && (
-        <Ionicons
-          name="chevron-forward"
-          size={18}
-          color={isDark ? Colors.lightGray : Colors.darkGray}
-          style={styles.chevron}
-        />
+      {(leagueLabel || timeAgo) && (
+        <View style={styles.rowDetails}>
+          {leagueLabel && (
+            <View style={[styles.leagueBadge]}>
+              <Text style={[styles.leagueLabel]} numberOfLines={1}>
+                {leagueLabel}
+              </Text>
+            </View>
+          )}
+          {timeAgo && (
+            <View style={styles.timestampContainer}>
+              <Text style={styles.notificationTime}>{timeAgo}</Text>
+            </View>
+          )}
+        </View>
       )}
     </Pressable>
+  );
+
+  return (
+    <ReanimatedSwipeable
+      ref={swipeable}
+      enabled={!isEditing}
+      containerStyle={[
+        styles.swipeContainer,
+
+      ]}
+      overshootRight={false}
+      friction={2}
+      rightThreshold={42}
+      onSwipeableWillOpen={() => {
+        setIsSwipeOpen(true);
+        onSwipeableOpen(notification.id, () => swipeable.current?.close());
+      }}
+      onSwipeableWillClose={() => setIsSwipeOpen(false)}
+      renderRightActions={() => (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Delete notification"
+          aria-hidden={!isSwipeOpen}
+          importantForAccessibility={
+            isSwipeOpen ? "auto" : "no-hide-descendants"
+          }
+          tabIndex={isSwipeOpen ? 0 : -1}
+          disabled={!isSwipeOpen}
+          onPress={() => onDelete(notification.id)}
+          style={({ pressed }) => [
+            styles.swipeDelete,
+            pressed && styles.swipeActionPressed,
+          ]}
+        >
+          <Ionicons name="trash-outline" size={22} color={Colors.white} />
+          <Text style={styles.swipeActionText}>Delete</Text>
+        </Pressable>
+      )}
+    >
+      {row}
+    </ReanimatedSwipeable>
   );
 });

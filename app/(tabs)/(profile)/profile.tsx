@@ -1,3 +1,4 @@
+import { useFavoritesDragScroll } from "hooks/useFavoritesDragScroll";
 import { getPredictionGameHref } from "utils/navigation/predictionGameNavigation";
 import BadgePreviewSection from "@/components/Badges/ProfileBadgeSection";
 import ProfilePredictions from "@/components/FanPrediction/ProfilePredictions";
@@ -67,6 +68,7 @@ export type ProfileTab =
 export default function ProfileScreen() {
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
+  const { scrollProps, dragScroll } = useFavoritesDragScroll();
   const navigationContentStyle = useNavigationBarContentStyle();
   const styles = useMemo(() => profileStyles(isDark), [isDark]);
   const {
@@ -404,6 +406,7 @@ export default function ProfileScreen() {
 
   const content = logoutPreview?.content ?? (
     <ScrollView
+      {...scrollProps}
       contentContainerStyle={navigationContentStyle(styles.container)}
       contentInsetAdjustmentBehavior="never"
       keyboardShouldPersistTaps="handled"
@@ -458,6 +461,7 @@ export default function ProfileScreen() {
         <View style={styles.contentContainer}>
           <ProfileFavoritesSection
             favoriteTeams={favoriteTeamsWithLeague}
+            dragScroll={dragScroll}
             favoriteSports={favoriteSports}
             favoriteSportsLoading={favoriteSportsLoading}
             favoriteSportsReady={favoriteSportsReady}

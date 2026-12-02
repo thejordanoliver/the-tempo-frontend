@@ -202,3 +202,101 @@ test("password recovery opens from sign in without an account", async ({
   await expect(page.getByPlaceholder("Email", { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("profile drag-to-reorder saves teams and sports independently", async ({
+  page,
+}) => {
+  let teams = ["nba:1", "nba:2"];
+  let sports = ["nba", "mlb", "nfl", "nhl"];
+  let teamSaves = 0;
+  let sportSaves = 0;
+  await prepareProfileLogin(page, {
+    [profilePath]: { json: loginUser },
+    "/api/notification-subscriptions/teams": { json: { subscriptions: [] } },
+  });
+  await page.route("**/api/users/me/favorites", async (route) => {
+    if (route.request().method() === "PATCH") {
+      teamSaves += 1;
+      teams = route.request().postDataJSON().favoriteTeams;
+    }
+    await route.fulfill({
+      json: { favoriteTeamIds: teams, teamNotificationSubscriptions: [] },
+    });
+  });
+  await page.route("**/api/users/me/favorite-sports", async (route) => {
+    if (route.request().method() === "PUT") {
+      sportSaves += 1;
+      sports = route.request().postDataJSON().favoriteSports;
+    }
+    await route.fulfill({ json: { favoriteSports: sports } });
+  });
+
+  const touch = await page.context().newCDPSession(page);
+  async function dragFavorite(from: string, to: string) {
+    const source = page.getByText(from, { exact: true });
+    const target = page.getByText(to, { exact: true });
+    await target.scrollIntoViewIfNeeded();
+    await source.scrollIntoViewIfNeeded();
+    const start = await source.boundingBox();
+    const end = await target.boundingBox();
+    if (!start || !end) throw new Error("Expected visible favorite cards");
+
+    const origin = {
+      x: start.x + start.width / 2,
+      y: start.y + start.height / 2,
+    };
+    const destination = { x: end.x + end.width / 2, y: end.y + end.height / 2 };
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [origin],
+    });
+    // Wait for the long-press gesture to lift the card before moving it.
+    await expect(source.locator("../..").locator("..")).toHaveCSS(
+      "z-index",
+      "1000",
+    );
+    for (let step = 1; step <= 12; step += 1) {
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [
+          {
+            x: origin.x + ((destination.x - origin.x) * step) / 12,
+            y: origin.y + ((destination.y - origin.y) * step) / 12,
+          },
+        ],
+      });
+    }
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+  }
+
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  const editOrder = page.getByRole("button", { name: "Reorder favorites" });
+  await expect(editOrder).toHaveCount(1);
+  await editOrder.click();
+  const finish = page.getByRole("button", {
+    name: "Finish reordering favorites",
+  });
+
+  await dragFavorite("NHL", "NFL");
+  await dragFavorite("Celtics", "Hawks");
+  expect(teamSaves).toBe(0);
+  expect(sportSaves).toBe(0);
+  await finish.click();
+  await expect(editOrder).toBeVisible();
+  expect(teamSaves).toBe(1);
+  expect(sportSaves).toBe(1);
+  expect(teams).toEqual(["nba:2", "nba:1"]);
+  expect(sports).toEqual(["nba", "mlb", "nhl", "nfl"]);
+
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Celtics" })).toBeVisible();
+  const teamsOnScreen = page.getByRole("button", { name: /^(Celtics|Hawks)$/ });
+  const sportsOnScreen = page.getByRole("button", {
+    name: /^Open (NBA|MLB|NHL|NFL)$/,
+  });
+  await expect(teamsOnScreen).toHaveText(["Celtics", "Hawks"]);
+  await expect(sportsOnScreen).toHaveText(["NBA", "MLB", "NHL", "NFL"]);
+});

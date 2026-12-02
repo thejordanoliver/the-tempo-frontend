@@ -1,256 +1,272 @@
-import { Colors, Fonts } from "@/constants/styles";
+import { Colors, Fonts, MIN_TOUCH_TARGET } from "@/constants/styles";
 import { StyleSheet } from "react-native";
 
-const createNotificationCenterStyles = (isDark: boolean) =>
-  StyleSheet.create({
+const rowPaddingVertical = 12;
+const rowPaddingHorizontal = 11;
+
+export const NotificationsCenterStyles = (isDark: boolean) => {
+  const theme = isDark ? Colors.dark : Colors.light;
+  const action = isDark ? theme.text : Colors.light.actionBackground;
+  const pressedBackground = isDark ? Colors.darkGray : Colors.lightGray;
+
+  return StyleSheet.create({
     screen: {
       flex: 1,
-      backgroundColor: isDark
-        ? Colors.dark.background
-        : Colors.light.background,
+      backgroundColor: theme.background,
     },
-
     list: {
       flex: 1,
     },
-
     container: {
       flexGrow: 1,
       paddingHorizontal: 12,
       paddingTop: 8,
       paddingBottom: 20,
+      width: "100%",
+      maxWidth: 680,
+      alignSelf: "center",
     },
-
     emptyContainer: {
       justifyContent: "center",
     },
-
+    groupLabel: {
+      marginTop: 14,
+      marginBottom: 8,
+      marginHorizontal: 4,
+    },
     selectionHeader: {
       flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
       alignItems: "center",
       justifyContent: "space-between",
-      paddingHorizontal: 12,
-      paddingVertical: 12,
+      paddingHorizontal: 4,
+      marginBottom: 6,
     },
-
     selectionCount: {
-      fontFamily: Fonts.BOLD,
-      fontSize: 13,
-      color: isDark ? Colors.lightGray : Colors.darkGray,
+      flexShrink: 1,
+      fontFamily: Fonts.MEDIUM,
+      fontSize: 14,
+      color: theme.secondaryText,
       fontVariant: ["tabular-nums"],
     },
-
     markAllButton: {
-      paddingHorizontal: 4,
-      paddingVertical: 4,
-    },
-
-    markAllButtonPressed: {
-      opacity: 0.55,
-    },
-
-    selectAllText: {
-      fontFamily: Fonts.BOLD,
-      fontSize: 13,
-      color: isDark ? Colors.dark.blue : Colors.light.blue,
-    },
-
-    notificationRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
-      paddingVertical: 14,
+      gap: 6,
+      minHeight: MIN_TOUCH_TARGET,
       paddingHorizontal: 12,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: Colors.midTone,
+      paddingVertical: 6,
+      borderRadius: 12,
+      backgroundColor: theme.itemBackground,
+    },
+    markAllButtonPressed: {
+      opacity: 0.7,
+    },
+    selectAllText: {
+      flexShrink: 1,
+      fontFamily: Fonts.MEDIUM,
+      fontSize: 14,
+      color: action,
+    },
+    swipeContainer: {
+      marginBottom: 8,
+      borderRadius: 8,
+      overflow: "hidden",
     },
 
-    notificationRowUnread: {},
-
+    swipeDelete: {
+      alignItems: "center",
+      justifyContent: "center",
+      width: 92,
+      height: "100%",
+      backgroundColor: isDark ? Colors.dark.lightRed : Colors.light.red,
+    },
+    swipeActionText: {
+      marginTop: 4,
+      fontFamily: Fonts.BOLD,
+      fontSize: 12,
+      color: Colors.white,
+    },
+    swipeActionPressed: {
+      backgroundColor: pressedBackground,
+    },
+    notificationRow: {
+      overflow: "hidden",
+      backgroundColor: theme.background,
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 10,
+      paddingVertical: rowPaddingVertical,
+      paddingHorizontal: rowPaddingHorizontal,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.transparentGray,
+    },
+    notificationRowUnread: {
+      backgroundColor: theme.itemBackground,
+      borderColor: "transparent",
+    },
+    notificationRowSelected: {
+      borderColor: theme.blue,
+    },
     notificationRowPressed: {
-      opacity: 0.55,
+      backgroundColor: pressedBackground,
     },
-
     selectionCircle: {
       width: 23,
       height: 23,
       flexShrink: 0,
-      marginTop: 9,
+      marginTop: 10,
       alignItems: "center",
       justifyContent: "center",
       borderWidth: 1.5,
-      borderColor: isDark ? Colors.lightGray : Colors.darkGray,
+      borderColor: theme.icon,
       borderRadius: 999,
     },
-
     selectionCircleSelected: {
-      borderColor: isDark ? Colors.dark.blue : Colors.light.blue,
-      backgroundColor: isDark ? Colors.dark.blue : Colors.light.blue,
+      borderColor: Colors.light.actionBackground,
+      backgroundColor: Colors.light.actionBackground,
     },
-
     iconWrapper: {
-      position: "relative",
-      width: 42,
-      height: 42,
+      width: 44,
+      height: 44,
       flexShrink: 0,
       alignItems: "center",
       justifyContent: "center",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: isDark ? Colors.darkGray : Colors.lightGray,
-      borderRadius: 21,
-      marginHorizontal: 5,
+      borderRadius: 22,
+      backgroundColor: theme.transparentGray,
     },
-
     gameTeamLogoWrapper: {
-      width: 52,
-      marginHorizontal: 0,
-      borderWidth: 0,
-      borderRadius: 0,
+      backgroundColor: "transparent",
     },
-
     profileImage: {
       width: "100%",
       height: "100%",
-      borderRadius: 21,
+      borderRadius: 22,
     },
-
     unreadDot: {
       position: "absolute",
-      top: 2,
-      right: 2,
-      width: 8,
-      height: 8,
+      top: 1,
+      right: 1,
+      width: 7,
+      height: 7,
       borderRadius: 4,
-      backgroundColor: isDark ? Colors.dark.blue : Colors.light.blue,
+      backgroundColor: isDark ? theme.blue : Colors.light.actionBackground,
     },
-
     textContainer: {
       flex: 1,
       minWidth: 0,
+      gap: 2,
+    },
+    rowDetails: {
+      alignSelf: "stretch",
+      maxWidth: "25%",
       gap: 4,
-      paddingTop: 1,
     },
-
-    titleRow: {
-      flexDirection: "row",
-      alignItems: "flex-start",
-      flexWrap: "wrap",
-      gap: 7,
-    },
-
-    leagueLabel: {
-      flexShrink: 0,
-      overflow: "hidden",
-      paddingHorizontal: 7,
+    leagueBadge: {
+      alignSelf: "flex-end",
+      maxWidth: "100%",
+      marginTop: -rowPaddingVertical - StyleSheet.hairlineWidth,
+      transform: [
+        { translateX: rowPaddingHorizontal + StyleSheet.hairlineWidth },
+      ],
+      paddingHorizontal: 8,
       paddingVertical: 2,
-      borderRadius: 999,
-      backgroundColor: isDark ? Colors.dark.blue : Colors.light.blue,
-      color: Colors.white,
-      fontFamily: Fonts.BOLD,
-      fontSize: 10,
-      lineHeight: 13,
-      letterSpacing: 0.4,
+      borderBottomLeftRadius: 8,
+      overflow: "hidden",
+      backgroundColor: theme.gray,
     },
-
+    leagueLabel: {
+      color: theme.text,
+      fontFamily: Fonts.BOLD,
+      fontSize: 12,
+    },
     notificationHeader: {
-      flexShrink: 1,
-      fontFamily: Fonts.BOLD,
+      fontFamily: Fonts.SEMIBOLD,
       fontSize: 16,
-      lineHeight: 20,
-      color: isDark ? Colors.white : Colors.black,
+      lineHeight: 22,
+      color: theme.text,
     },
-
     notificationText: {
-      flexShrink: 1,
       fontFamily: Fonts.REGULAR,
       fontSize: 14,
       lineHeight: 20,
-      color: isDark ? Colors.lightGray : Colors.darkGray,
+      color: theme.secondaryText,
     },
-
+    timestampContainer: {
+      flexGrow: 1,
+      justifyContent: "center",
+    },
     notificationTime: {
+      textAlign: "center",
       fontFamily: Fonts.REGULAR,
       fontSize: 12,
       lineHeight: 16,
-      color: isDark ? Colors.lightGray : Colors.darkGray,
+      color: theme.secondaryText,
     },
-
-    teamNames: {
-      flexShrink: 1,
-      fontFamily: Fonts.BOLD,
-      fontSize: 12,
-      lineHeight: 16,
-      color: isDark ? Colors.white : Colors.black,
-    },
-
-    chevron: {
-      flexShrink: 0,
-      marginTop: 12,
-    },
-
     emptyState: {
       alignItems: "center",
-      justifyContent: "center",
       gap: 8,
-      paddingHorizontal: 32,
-      paddingVertical: 40,
+      alignSelf: "center",
+      maxWidth: 340,
+      padding: 24,
     },
-
-    emptyTitle: {
-      marginTop: 4,
-      fontFamily: Fonts.BOLD,
-      fontSize: 18,
-      textAlign: "center",
-      color: isDark ? Colors.white : Colors.black,
+    emptyIcon: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: theme.itemBackground,
+      marginBottom: 4,
     },
-
-    emptyText: {
-      maxWidth: 320,
-      textAlign: "center",
-      fontFamily: Fonts.REGULAR,
-      fontSize: 14,
-      lineHeight: 20,
-      color: isDark ? Colors.lightGray : Colors.darkGray,
+    skeletonHeading: {
+      width: 52,
+      marginTop: 16,
+      marginBottom: 12,
     },
-
+    skeletonText: {
+      flex: 1,
+      gap: 8,
+    },
+    skeletonTitle: {
+      width: "62%",
+      height: 16,
+    },
+    skeletonBody: {
+      width: "86%",
+    },
     selectionToolbar: {
-      paddingHorizontal: 16,
+      paddingHorizontal: 12,
       paddingTop: 12,
-      paddingBottom: 12,
-      backgroundColor: isDark
-        ? Colors.dark.background
-        : Colors.light.background,
+      backgroundColor: theme.background,
       borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: isDark ? Colors.darkGray : Colors.lightGray,
+      borderTopColor: theme.gray,
     },
-
     deleteButton: {
+      width: "100%",
+      maxWidth: 656,
+      alignSelf: "center",
       minHeight: 48,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
+      padding: 8,
       gap: 8,
-      borderRadius: 14,
-      backgroundColor: isDark ? Colors.dark.lightRed : Colors.light.red,
+      borderRadius: 12,
+      backgroundColor: isDark ? Colors.dark.errorBackground : Colors.light.red,
     },
-
     deleteButtonDisabled: {
       opacity: 0.4,
     },
-
     deleteButtonPressed: {
       opacity: 0.7,
     },
-
     deleteButtonText: {
-      fontFamily: Fonts.BOLD,
+      flexShrink: 1,
+      fontFamily: Fonts.MEDIUM,
       fontSize: 16,
       color: Colors.white,
     },
   });
-
-const lightStyles = createNotificationCenterStyles(false);
-const darkStyles = createNotificationCenterStyles(true);
-
-export const NotificationsCenterStyles = (isDark: boolean) =>
-  isDark ? darkStyles : lightStyles;
+};

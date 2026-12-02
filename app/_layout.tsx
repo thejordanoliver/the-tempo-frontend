@@ -35,11 +35,13 @@ import {
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useEffect, useState } from "react";
+import { Image } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import BadgeUnlockedModal from "../components/Badges/BadgeUnlockedModal";
 import { CustomHeader } from "../components/CustomHeader";
 import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceholder";
+import { ProfileTabAvatarContext } from "contexts/ProfileTabAvatarContext";
 import ForegroundNotificationBanner from "../components/Notifications/ForegroundNotificationBanner";
 import { Colors } from "../constants/styles";
 import { ExploreWidgetsProvider } from "../contexts/ExploreWidgetsContext";
@@ -58,6 +60,7 @@ import { useAuth } from "../hooks/UserHooks/useAuth";
 import { useBadgeNotificationStore } from "../store/badgeNotificationStore";
 import { clearAuthSession, getAccessToken } from "../utils/apiClient";
 import { initializeCrashReporting } from "utils/observability/crashReporting";
+import { parseImageUrl } from "utils/ui/imageUtils";
 
 export { RootErrorBoundary as ErrorBoundary } from "components/RootErrorBoundary";
 
@@ -130,6 +133,16 @@ function AppLayout() {
   const router = useScopedRouter();
 
   const { user, token, loadingUser } = useAuth();
+  const profileImageUri = parseImageUrl(
+    (user?.profile_image ?? user?.profileImage)?.trim(),
+  );
+
+  useEffect(() => {
+    if (profileImageUri) {
+      // Warm the image cache while the app restores its navigation state.
+      void Image.prefetch(profileImageUri).catch(() => {});
+    }
+  }, [profileImageUri]);
 
   const [checkingStoredSession, setCheckingStoredSession] = useState(true);
 
@@ -235,7 +248,7 @@ function AppLayout() {
     return null;
   }
 
-  return (
+  const navigation = (
     <ThemeProvider value={isDark ? CustomDarkTheme : CustomLightTheme}>
       <MessagesProvider
         enabled={!isPublicRoute && Boolean(user && token)}
@@ -330,6 +343,12 @@ function AppLayout() {
         )}
       </MessagesProvider>
     </ThemeProvider>
+  );
+
+  return (
+    <ProfileTabAvatarContext value={profileImageUri}>
+      {navigation}
+    </ProfileTabAvatarContext>
   );
 }
 

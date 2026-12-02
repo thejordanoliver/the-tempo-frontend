@@ -76,21 +76,23 @@ function SelectionCard({
       : Colors.light.text;
 
   const sportTagColor =
-    item.league === "mcvb" || item.league === "wcvb"
+    item.league === "mcvb"
       ? "#009CDE"
-      : item.league === "cfb"
-        ? "#009CDE"
-        : item.league === "wcbb"
-          ? "#C2185B"
-          : item.league === "cb"
-            ? "#009CDE"
-            : item.league === "sb"
-              ? "#C2185B"
-              : item.league === "mch"
-                ? "#009CDE"
-                : item.league === "wch"
-                  ? "#C2185B"
-                  : "#009CDE";
+      : item.league === "wcvb"
+        ? "#C2185B"
+        : item.league === "cfb"
+          ? "#009CDE"
+          : item.league === "wcbb"
+            ? "#C2185B"
+            : item.league === "cb"
+              ? "#009CDE"
+              : item.league === "sb"
+                ? "#C2185B"
+                : item.league === "mch"
+                  ? "#009CDE"
+                  : item.league === "wch"
+                    ? "#C2185B"
+                    : "#009CDE";
 
   return (
     <Pressable

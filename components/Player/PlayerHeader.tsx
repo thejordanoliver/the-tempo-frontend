@@ -161,6 +161,7 @@ export default function PlayerHeader(props: Props) {
         </View>
         <View style={styles.identityContent}>
           <View style={styles.nameContainer}>
+            <View style={styles.name}></View>
             <Text
               style={styles.name}
               numberOfLines={1}

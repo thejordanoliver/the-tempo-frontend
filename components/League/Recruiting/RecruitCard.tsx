@@ -294,7 +294,16 @@ const RecruitCard = memo(function RecruitCard({
             </View>
             <View style={styles.rankingBadge}>
               <Text style={styles.rankingText}>#{nationalRankValue}</Text>
-              <Text style={styles.rankLabel}>NATIONAL</Text>
+              <Text
+                style={[
+                  styles.rankLabel,
+                  isCommittedOrSigned && styles.commitText,
+                ]}
+              >
+                {isCommittedOrSigned
+                  ? getRecruitStatus(recruit).toUpperCase()
+                  : "NATIONAL"}
+              </Text>
             </View>
           </View>
 
@@ -358,16 +367,11 @@ const RecruitCard = memo(function RecruitCard({
             <Text style={styles.subText}>{weightValue}</Text>
           </View>
 
-          <Text
-            style={
-              isCommittedOrSigned ? styles.commitText : styles.uncommittedText
-            }
-          >
-            {getRecruitStatus(recruit)}
-            {isCommittedOrSigned
-              ? ` to ${recruit.committed_team_name ?? "School unavailable"}`
-              : ""}
-          </Text>
+          {!isCommittedOrSigned && (
+            <Text style={styles.uncommittedText}>
+              {getRecruitStatus(recruit)}
+            </Text>
+          )}
         </View>
       </TouchableOpacity>
     </View>
@@ -512,15 +516,14 @@ export const RecruitCardStyles = (isDark: boolean) =>
     },
 
     commitText: {
-      marginTop: 6,
-      paddingTop: 8,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderColor: isDark
-        ? Colors.dark.transparentGray
-        : Colors.light.transparentGray,
-      fontFamily: Fonts.MEDIUM,
-      fontSize: 14,
-      color: isDark ? Colors.dark.leafGreen : Colors.light.green,
+      fontFamily: Fonts.BOLD,
+      fontSize: 12,
+      paddingHorizontal: 7,
+      paddingVertical: 2,
+      borderRadius: 4,
+      overflow: "hidden",
+      color: isDark ? Colors.black : Colors.white,
+      backgroundColor: isDark ? Colors.dark.leafGreen : Colors.light.green,
     },
 
     uncommittedText: {

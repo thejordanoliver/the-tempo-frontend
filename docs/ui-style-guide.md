@@ -78,6 +78,11 @@ when an approved redesign changes a shared pattern.
   `GamePreview` for existing sheets, pickers, and game previews.
   [ConfirmModal](../components/ConfirmModal.tsx) ·
   [ModalsStyles](../styles/ModalsStyles)
+- **Settings sheets.** Reuse the shared sheet, card rows, and switches for
+  widget and notification settings.
+  [SettingsSheet](../components/Settings/SettingsSheet.tsx) ·
+  [SettingsSheetStyles](../styles/ModalsStyles/SettingsSheetStyles.ts) ·
+  [SettingsSwitch](../components/Settings/SettingsSwitch.tsx)
 - **Loading, empty, and error states.** Match the loaded layout with the
   existing screen or card skeleton. Use `globalStyles` empty and error styles
   where the feature has no established equivalent. [Skeletons](../components/Skeletons)

@@ -1,51 +1,14 @@
-import CustomActivityIndicator from "@/components/CustomActivityIndicator";
 import { CustomHeader } from "@/components/CustomHeader";
-import { NotificationRow } from "@/components/Notifications/NotificationRow";
-import { Colors, globalStyles } from "@/constants/styles";
+import { NotificationsList } from "@/components/Notifications/NotificationsList";
 import { useNotifications } from "@/contexts/NotificationContext";
-import { usePreferences } from "@/contexts/PreferencesContext";
-import { NotificationsCenterStyles } from "@/styles/NotificationCenterStyles";
 import type { AppNotification } from "@/types/notifications";
 import { getNotificationCenterHref } from "@/utils/notifications/notificationCenter";
-import { Ionicons } from "@expo/vector-icons";
-import { formatDistance } from "date-fns/formatDistance";
-import { NavigationBarInsetContext } from "contexts/NavigationBarInsetContext";
 import { Href, useNavigation } from "expo-router";
-import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
 import { useNotificationSelection } from "hooks/useNotificationSelection";
 import { useScopedRouter } from "hooks/useScopedRouter";
-import {
-  useCallback,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useState,
-} from "react";
-import {
-  FlatList,
-  type ListRenderItem,
-  Pressable,
-  RefreshControl,
-  Text,
-  View,
-} from "react-native";
-import Animated, {
-  FadeInDown,
-  FadeOutDown,
-  LinearTransition,
-  SlideOutLeft,
-} from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-
-const rowExit = SlideOutLeft.duration(220);
-const rowLayout = LinearTransition.duration(220);
-const notificationKey = (notification: AppNotification) => notification.id;
+import { useCallback, useLayoutEffect, useRef } from "react";
 
 export default function NotificationsCenter() {
-  const navigationContentStyle = useNavigationBarContentStyle();
-  const { resolvedColorScheme } = usePreferences();
-
   const {
     centerNotifications,
     markCenterNotificationRead,
@@ -60,9 +23,6 @@ export default function NotificationsCenter() {
     hasMore,
     error,
   } = useNotifications();
-
-  const isDark = resolvedColorScheme === "dark";
-  const [relativeTimeNow, setRelativeTimeNow] = useState(() => Date.now());
 
   const {
     visibleNotifications,
@@ -81,12 +41,6 @@ export default function NotificationsCenter() {
     removeAllCenterNotifications,
   });
 
-  const styles = NotificationsCenterStyles(isDark);
-  const global = useMemo(() => globalStyles(isDark), [isDark]);
-
-  const insets = useSafeAreaInsets();
-  const navigationBarInset = useContext(NavigationBarInsetContext);
-  const bottomInset = navigationBarInset > 0 ? 0 : insets.bottom;
   const navigation = useNavigation();
   const router = useScopedRouter();
 
@@ -98,6 +52,17 @@ export default function NotificationsCenter() {
     void markAllCenterNotificationsRead();
   }, [markAllCenterNotificationsRead]);
 
+  const openSwipeable = useRef<{ id: string; close: () => void } | null>(null);
+  const closeOpenSwipeable = useCallback(() => {
+    openSwipeable.current?.close();
+    openSwipeable.current = null;
+  }, []);
+
+  const handleToggleEditing = useCallback(() => {
+    closeOpenSwipeable();
+    toggleSelectionMode();
+  }, [closeOpenSwipeable, toggleSelectionMode]);
+
   useLayoutEffect(() => {
     navigation.setOptions({
       header: () => (
@@ -105,7 +70,7 @@ export default function NotificationsCenter() {
           tabName="Notifications"
           onBack={() => router.back()}
           onMarkAllNotificationsRead={handleMarkAllRead}
-          onToggleNotificationEditing={toggleSelectionMode}
+          onToggleNotificationEditing={handleToggleEditing}
           isNotificationEditing={isSelectionMode}
           hasNotifications={visibleNotifications.length > 0}
           hasUnreadNotifications={hasUnreadNotifications}
@@ -114,24 +79,39 @@ export default function NotificationsCenter() {
     });
   }, [
     handleMarkAllRead,
+    handleToggleEditing,
     hasUnreadNotifications,
     isSelectionMode,
     navigation,
     router,
-    toggleSelectionMode,
     visibleNotifications.length,
   ]);
 
-  useEffect(() => {
-    const intervalId = setInterval(() => {
-      setRelativeTimeNow(Date.now());
-    }, 60_000);
+  const handleSwipeableOpen = useCallback(
+    (id: string, close: () => void) => {
+      if (openSwipeable.current?.id !== id) {
+        closeOpenSwipeable();
+      }
+      openSwipeable.current = { id, close };
+    },
+    [closeOpenSwipeable],
+  );
 
-    return () => clearInterval(intervalId);
-  }, []);
+  const handleDeleteNotification = useCallback(
+    (id: string) => {
+      if (openSwipeable.current?.id === id) {
+        openSwipeable.current = null;
+      } else {
+        closeOpenSwipeable();
+      }
+      void removeCenterNotification(id);
+    },
+    [closeOpenSwipeable, removeCenterNotification],
+  );
 
   const handleNotificationPress = useCallback(
     (notification: AppNotification) => {
+      closeOpenSwipeable();
       if (!notification.readAt) {
         markCenterNotificationRead(notification.id);
       }
@@ -144,183 +124,29 @@ export default function NotificationsCenter() {
 
       router.push(href as Href);
     },
-    [markCenterNotificationRead, router],
+    [closeOpenSwipeable, markCenterNotificationRead, router],
   );
-
-  const renderNotificationItem = useCallback<ListRenderItem<AppNotification>>(
-    ({ item }) => {
-      const createdAt = Date.parse(item.createdAt);
-      const timeAgo = Number.isNaN(createdAt)
-        ? null
-        : formatDistance(createdAt, relativeTimeNow, {
-            addSuffix: true,
-          }).replace(/^about /, "");
-
-      return (
-        <Animated.View exiting={rowExit} layout={rowLayout}>
-          <NotificationRow
-            notification={item}
-            isDark={isDark}
-            timeAgo={timeAgo}
-            onPress={handleNotificationPress}
-            isEditing={isSelectionMode}
-            isSelected={isAllSelected || selectedIds.has(item.id)}
-            onToggleSelection={handleToggleSelection}
-          />
-        </Animated.View>
-      );
-    },
-    [
-      handleNotificationPress,
-      handleToggleSelection,
-      isDark,
-      isAllSelected,
-      isSelectionMode,
-      relativeTimeNow,
-      selectedIds,
-    ],
-  );
-
-  if (loading)
-    return (
-      <View style={styles.screen}>
-        <View style={global.emptyContainer}>
-          <CustomActivityIndicator />
-        </View>
-      </View>
-    );
 
   return (
-    <View style={styles.screen}>
-      <FlatList
-        style={styles.list}
-        data={visibleNotifications}
-        keyExtractor={notificationKey}
-        renderItem={renderNotificationItem}
-        windowSize={9}
-        ListHeaderComponent={
-          isSelectionMode ? (
-            <View style={styles.selectionHeader}>
-              <Text style={styles.selectionCount}>
-                {isAllSelected
-                  ? "All notifications selected"
-                  : `${selectedCount} selected`}
-              </Text>
-
-              <Pressable
-                onPress={handleToggleSelectAll}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  isAllSelected
-                    ? "Deselect all notifications"
-                    : "Select all notifications"
-                }
-                hitSlop={8}
-                style={({ pressed }) => [
-                  styles.markAllButton,
-                  pressed && styles.markAllButtonPressed,
-                ]}
-              >
-                <Text style={styles.selectAllText}>
-                  {isAllSelected ? "Deselect All" : "Select All"}
-                </Text>
-              </Pressable>
-            </View>
-          ) : undefined
-        }
-        ListEmptyComponent={
-          suppressEmptyState ? undefined : (
-            <View style={styles.emptyState}>
-              <>
-                <Ionicons
-                  name="notifications-outline"
-                  size={34}
-                  color={isDark ? Colors.lightGray : Colors.darkGray}
-                />
-
-                <Text style={styles.emptyTitle}>
-                  {error ? "Notifications unavailable" : "No notifications yet"}
-                </Text>
-                <Text style={styles.emptyText}>
-                  {error
-                    ? "Couldn’t load notifications. Pull down to retry."
-                    : "Your activity will appear here."}
-                </Text>
-              </>
-            </View>
-          )
-        }
-        ListFooterComponent={
-          loadingMore ? (
-            <View style={global.emptyContainer}>
-              <CustomActivityIndicator />
-            </View>
-          ) : undefined
-        }
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => void refreshNotifications()}
-            tintColor={isDark ? Colors.white : Colors.black}
-          />
-        }
-        onEndReached={() => {
-          if (hasMore && !loadingMore) void loadMoreNotifications();
-        }}
-        onEndReachedThreshold={0.35}
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={
-          isSelectionMode
-            ? [
-                styles.container,
-                visibleNotifications.length === 0 && styles.emptyContainer,
-              ]
-            : navigationContentStyle([
-                styles.container,
-                visibleNotifications.length === 0 && styles.emptyContainer,
-                { paddingBottom: 20 + bottomInset },
-              ])
-        }
-        showsVerticalScrollIndicator={false}
-      />
-
-      {isSelectionMode && (
-        <Animated.View
-          entering={FadeInDown.duration(180)}
-          exiting={FadeOutDown.duration(140)}
-          style={[
-            styles.selectionToolbar,
-            {
-              paddingBottom: 12 + bottomInset,
-              marginBottom: navigationBarInset,
-            },
-          ]}
-        >
-          <Pressable
-            disabled={selectedCount === 0}
-            onPress={handleDeleteSelected}
-            accessibilityRole="button"
-            accessibilityLabel={
-              isAllSelected
-                ? "Delete all notifications"
-                : `Delete ${selectedCount} selected notifications`
-            }
-            accessibilityState={{ disabled: selectedCount === 0 }}
-            style={({ pressed }) => [
-              styles.deleteButton,
-              selectedCount === 0 && styles.deleteButtonDisabled,
-              pressed && selectedCount > 0 && styles.deleteButtonPressed,
-            ]}
-          >
-            <Ionicons name="trash-outline" size={20} color={Colors.white} />
-            <Text style={styles.deleteButtonText}>
-              {isAllSelected
-                ? "Delete All"
-                : `Delete${selectedCount > 0 ? ` (${selectedCount})` : ""}`}
-            </Text>
-          </Pressable>
-        </Animated.View>
-      )}
-    </View>
+    <NotificationsList
+      notifications={visibleNotifications}
+      loading={loading}
+      refreshing={refreshing}
+      loadingMore={loadingMore}
+      error={error}
+      isSelectionMode={isSelectionMode}
+      isAllSelected={isAllSelected}
+      selectedIds={selectedIds}
+      selectedCount={selectedCount}
+      suppressEmptyState={suppressEmptyState}
+      onNotificationPress={handleNotificationPress}
+      onDeleteNotification={handleDeleteNotification}
+      onSwipeableOpen={handleSwipeableOpen}
+      onToggleSelection={handleToggleSelection}
+      onToggleSelectAll={handleToggleSelectAll}
+      onDeleteSelected={handleDeleteSelected}
+      onRefresh={refreshNotifications}
+      onLoadMore={hasMore && !loadingMore ? loadMoreNotifications : undefined}
+    />
   );
 }

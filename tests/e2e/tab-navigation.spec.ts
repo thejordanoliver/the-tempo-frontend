@@ -4,14 +4,22 @@ test("Home preserves its stack across tab switches and returns to its root on re
   page,
 }) => {
   // Synthetic session and API fixtures; no real account or backend is used.
-  await page.addInitScript(() => {
+  const profileImage = "https://tempo-avatar.invalid/profile.png";
+  await page.addInitScript((imageUri) => {
     localStorage.setItem("accessToken", "tempo-e2e-token");
     localStorage.setItem("userId", "1");
     localStorage.setItem("username", "tempo-e2e");
-  });
+    localStorage.setItem("profileImage", imageUri);
+  }, profileImage);
   await page.routeWebSocket(/.*/, (socket) => socket.close());
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
+    if (url.href === profileImage) {
+      await route.fulfill({
+        path: "assets/Placeholders/ProfilePlaceholder.png",
+      });
+      return;
+    }
     if (url.origin === "http://127.0.0.1:4173") {
       await route.continue();
       return;
@@ -32,7 +40,7 @@ test("Home preserves its stack across tab switches and returns to its root on re
       standings: [],
     };
     if (url.pathname === "/api/users/id/1") {
-      body = { id: 1, username: "tempo-e2e" };
+      body = { id: 1, username: "tempo-e2e", profileImage };
     }
     await route.fulfill({ json: body });
   });
@@ -47,6 +55,8 @@ test("Home preserves its stack across tab switches and returns to its root on re
     exact: true,
   });
   await expect(homeTab).toBeVisible();
+  const avatar = profileTab.locator(`img[src="${profileImage}"]`);
+  await expect(avatar.locator("..")).toHaveCSS("opacity", "1");
   const homeUrl = page.url();
   await page
     .getByRole("button", { name: "Open W. College Volleyball", exact: true })
@@ -68,6 +78,7 @@ test("Home preserves its stack across tab switches and returns to its root on re
     await homeTab.click();
     await expect(page).toHaveURL(leagueUrl);
     await expect(standings).toBeVisible();
+    await expect(avatar.locator("..")).toHaveCSS("opacity", "1");
   }
 
   await homeTab.click();

@@ -199,6 +199,12 @@ for (const group of ["home", "league", "explore", "profile"]) {
 test("tab navigation and its bar respond to theme changes without remounting", () => {
   const h = sportsHookHarness();
   let scheme = "light";
+  const profileImageUri = "https://tempo-api.invalid/profile.png";
+  const avatarContext = {};
+  h.react.useContext = (context) => {
+    assert.equal(context, avatarContext);
+    return profileImageUri;
+  };
   const jsx = (type, props) => ({ type, props });
   Object.assign(h.modules, {
     "react/jsx-runtime": { jsx, jsxs: jsx },
@@ -213,10 +219,9 @@ test("tab navigation and its bar respond to theme changes without remounting", (
       useNavigationBarRowHeight: () => 70,
       NavigationBarInsetContext: { Provider: "InsetProvider" },
     },
-    "hooks/UserHooks/useAuth": {
-      useAuth: () => ({ user: { profile_image: "/profile.png" } }),
+    "contexts/ProfileTabAvatarContext": {
+      ProfileTabAvatarContext: avatarContext,
     },
-    "utils/apiClient": { BASE_URL: "https://tempo-api.invalid" },
     "../../components/NavigationBar": { default: "NavigationBar" },
     "../../contexts/PreferencesContext": {
       usePreferences: () => ({ resolvedColorScheme: scheme }),
@@ -228,10 +233,7 @@ test("tab navigation and its bar respond to theme changes without remounting", (
   assert.equal(tabs.props.screenOptions.freezeOnBlur, false);
   const lightBar = tabs.props.tabBar({}).props;
   assert.equal(lightBar.isDark, false);
-  assert.equal(
-    lightBar.profileImageUri,
-    "https://tempo-api.invalid/profile.png",
-  );
+  assert.equal(lightBar.profileImageUri, profileImageUri);
   scheme = "dark";
   h.update();
   const darkTabs = h.state.props.children;

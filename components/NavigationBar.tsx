@@ -2,8 +2,15 @@ import { activeOpacity, Colors, Fonts } from "constants/styles";
 import { useNavigationBarRowHeight } from "contexts/NavigationBarInsetContext";
 import { BlurView } from "expo-blur";
 import { Tabs } from "expo-router";
-import { useMemo, useState, type ComponentProps } from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useEffect, useMemo, useState, type ComponentProps } from "react";
+import {
+  AppState,
+  Image,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { Balls, Compass, Home, User } from "reicon-react-native";
 
 type TabBarRenderer = NonNullable<ComponentProps<typeof Tabs>["tabBar"]>;
@@ -13,6 +20,7 @@ type NavigationBarProps = Parameters<TabBarRenderer>[0] & {
 };
 
 const TAB_ICON_SIZE = 24;
+const AVATAR_RETRY_DELAY_MS = 1500;
 
 const TAB_DETAILS = {
   "(home)": { label: "Home", Icon: Home },
@@ -30,37 +38,64 @@ function ProfileTabIcon({
   color: string;
   focused: boolean;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [status, setStatus] = useState<"loading" | "loaded" | "failed">(
+    "loading",
+  );
+  const [attempt, setAttempt] = useState(0);
 
-  if (!uri || failed) {
-    return (
-      <User
-        size={TAB_ICON_SIZE}
-        color={color}
-        weight={focused ? "Filled" : "Outline"}
-      />
-    );
-  }
+  useEffect(() => {
+    if (status !== "failed") return;
+
+    const retry = () => {
+      setStatus("loading");
+      setAttempt(attempt + 1);
+    };
+    const timer =
+      attempt === 0 ? setTimeout(retry, AVATAR_RETRY_DELAY_MS) : undefined;
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") retry();
+    });
+
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, [attempt, status]);
 
   return (
-    <Image
-      source={{ uri }}
-      accessible={false}
-      resizeMode="cover"
-      onError={() => setFailed(true)}
-      style={[
-        profileImageStyle,
-        focused && { borderWidth: 2, borderColor: color },
-      ]}
-    />
+    <View style={avatarStyles.container}>
+      {status !== "loaded" && (
+        <User
+          size={TAB_ICON_SIZE}
+          color={color}
+          weight={focused ? "Filled" : "Outline"}
+        />
+      )}
+      {uri && status !== "failed" && (
+        <Image
+          key={attempt}
+          source={{ uri }}
+          accessible={false}
+          resizeMode="cover"
+          fadeDuration={0}
+          onLoad={() => setStatus("loaded")}
+          onError={() => setStatus("failed")}
+          style={[
+            avatarStyles.image,
+            status !== "loaded" && avatarStyles.loading,
+            focused && { borderWidth: 2, borderColor: color },
+          ]}
+        />
+      )}
+    </View>
   );
 }
 
-const profileImageStyle = {
-  width: TAB_ICON_SIZE,
-  height: TAB_ICON_SIZE,
-  borderRadius: TAB_ICON_SIZE / 2,
-};
+const avatarStyles = StyleSheet.create({
+  container: { width: TAB_ICON_SIZE, height: TAB_ICON_SIZE },
+  image: { ...StyleSheet.absoluteFill, borderRadius: TAB_ICON_SIZE / 2 },
+  loading: { opacity: 0 },
+});
 
 export default function NavigationBar({
   state,
