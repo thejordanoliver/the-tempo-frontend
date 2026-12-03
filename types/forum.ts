@@ -16,6 +16,7 @@ export type ForumPost = UserFollowCounts & {
   id: string;
   username: string;
   full_name: string | null;
+  bio?: string | null;
   profile_image: string | null;
   isFollowing?: boolean;
   followers_count?: number;
@@ -54,6 +55,7 @@ export type ForumComment = UserFollowCounts & {
   parent_comment_id: number | null;
   username: string;
   full_name?: string | null;
+  bio?: string | null;
   profile_image?: string | null;
   isFollowing?: boolean;
   followers_count?: number;

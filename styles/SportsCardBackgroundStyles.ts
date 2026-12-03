@@ -2,7 +2,7 @@ import { Colors } from "constants/styles";
 import type { LinearGradientProps } from "expo-linear-gradient";
 import { StyleSheet } from "react-native";
 
-export const sportsCardBackgroundStyles = StyleSheet.create({
+export const SportsCardBackgroundStyles = StyleSheet.create({
   logoContainer: {
     position: "absolute",
     top: 0,

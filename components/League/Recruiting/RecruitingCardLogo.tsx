@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Animated, Easing, View } from "react-native";
-import { sportsCardBackgroundStyles } from "styles/SportsCardBackgroundStyles";
+import { SportsCardBackgroundStyles } from "styles/SportsCardBackgroundStyles";
 
 function AnimatedLogo({
   index,
@@ -38,7 +38,7 @@ function AnimatedLogo({
   return (
     <Animated.View
       style={[
-        sportsCardBackgroundStyles.logoContainer,
+        SportsCardBackgroundStyles.logoContainer,
         { opacity: fade, transform: [{ translateX: slideX }] },
       ]}
     >
@@ -56,7 +56,7 @@ export default function RecruitingCardLogo({
 }) {
   if (animationIndex === undefined) {
     return (
-      <View style={sportsCardBackgroundStyles.logoContainer}>{children}</View>
+      <View style={SportsCardBackgroundStyles.logoContainer}>{children}</View>
     );
   }
 

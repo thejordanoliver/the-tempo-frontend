@@ -5,7 +5,6 @@ import PinnedConversations from "components/Messages/PinnedConversations";
 import SearchBar from "components/SearchBars/SearchBar";
 import { Colors, activeOpacity, globalStyles } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
-import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
 import { useCallback, useMemo } from "react";
 import {
   FlatList,
@@ -58,7 +57,6 @@ export default function MessageList({
   hasMore,
   onRetry,
 }: Props) {
-  const navigationContentStyle = useNavigationBarContentStyle();
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
   const styles = useMemo(() => MessageListStyles(isDark), [isDark]);
@@ -210,10 +208,10 @@ export default function MessageList({
         onRefresh={onRefresh}
         onEndReached={hasMore ? onLoadMore : undefined}
         onEndReachedThreshold={0.45}
-        contentContainerStyle={navigationContentStyle([
+        contentContainerStyle={[
           styles.contentContainer,
           shouldShowEmptyState && styles.emptyContentContainer,
-        ])}
+        ]}
       />
     </View>
   );

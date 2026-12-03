@@ -8,7 +8,7 @@ export const MessageListStyles = (isDark: boolean) =>
     },
 
     contentContainer: {
-      flexGrow: 1,
+      flex: 1,
       paddingHorizontal: 12,
       paddingBottom: 100,
     },

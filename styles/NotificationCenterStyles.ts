@@ -93,18 +93,12 @@ export const NotificationsCenterStyles = (isDark: boolean) => {
     },
     notificationRow: {
       overflow: "hidden",
-      backgroundColor: theme.background,
+      backgroundColor: theme.itemBackground,
       flexDirection: "row",
       alignItems: "flex-start",
       gap: 10,
       paddingVertical: rowPaddingVertical,
       paddingHorizontal: rowPaddingHorizontal,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.transparentGray,
-    },
-    notificationRowUnread: {
-      backgroundColor: theme.itemBackground,
-      borderColor: "transparent",
     },
     notificationRowSelected: {
       borderColor: theme.blue,
@@ -254,7 +248,7 @@ export const NotificationsCenterStyles = (isDark: boolean) => {
       padding: 8,
       gap: 8,
       borderRadius: 12,
-      backgroundColor: isDark ? Colors.dark.errorBackground : Colors.light.red,
+      backgroundColor: isDark ? Colors.dark.lightRed : Colors.light.red,
     },
     deleteButtonDisabled: {
       opacity: 0.4,

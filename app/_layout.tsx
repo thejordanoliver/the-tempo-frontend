@@ -59,6 +59,8 @@ import { useBadgeRealtimeNotifications } from "../hooks/ForumHooks/useBadgeRealt
 import { useAuth } from "../hooks/UserHooks/useAuth";
 import { useBadgeNotificationStore } from "../store/badgeNotificationStore";
 import { clearAuthSession, getAccessToken } from "../utils/apiClient";
+import { preloadFollowing } from "services/followsApi";
+import { getAuthSessionVersion } from "utils/auth/authSessionLifecycle";
 import { initializeCrashReporting } from "utils/observability/crashReporting";
 import { parseImageUrl } from "utils/ui/imageUtils";
 
@@ -133,9 +135,17 @@ function AppLayout() {
   const router = useScopedRouter();
 
   const { user, token, loadingUser } = useAuth();
+  const viewerId = user?.id == null ? null : String(user.id);
+  const sessionVersion = getAuthSessionVersion();
   const profileImageUri = parseImageUrl(
     (user?.profile_image ?? user?.profileImage)?.trim(),
   );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void preloadFollowing(viewerId, sessionVersion, controller.signal);
+    return () => controller.abort();
+  }, [sessionVersion, viewerId]);
 
   useEffect(() => {
     if (profileImageUri) {

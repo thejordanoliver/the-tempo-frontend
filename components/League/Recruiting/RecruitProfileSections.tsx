@@ -209,6 +209,8 @@ export function RecruitSchoolsPanel({
   const styles = RecruitProfileStyles(isDark);
   const global = globalStyles(isDark);
   const header = PlayerHeaderStyles(isDark);
+  const hasCommitment =
+    recruit.is_committed || recruit.is_signed || recruit.is_enrolled;
   const predictions = [...(recruit.predicted_schools ?? [])].sort(
     (a, b) => (b.percentage ?? -1) - (a.percentage ?? -1),
   );
@@ -233,12 +235,14 @@ export function RecruitSchoolsPanel({
               style={[styles.row, index % 2 === 1 && styles.altRow]}
             >
               <View style={styles.school}>
-                <SchoolLogo
-                  teamId={school.team_id}
-                  remoteUrl={school.image_url}
-                  league={league}
-                  isDark={isDark}
-                />
+                {hasCommitment && (
+                  <SchoolLogo
+                    teamId={school.team_id}
+                    remoteUrl={school.image_url}
+                    league={league}
+                    isDark={isDark}
+                  />
+                )}
                 <Text style={styles.schoolName}>{school.team_name}</Text>
               </View>
               <Text style={styles.value}>

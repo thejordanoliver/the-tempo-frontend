@@ -1,6 +1,6 @@
 import { Colors, Fonts } from "constants/styles";
 import { StyleSheet } from "react-native";
-import { sportsCardBackgroundStyles } from "../SportsCardBackgroundStyles";
+import { SportsCardBackgroundStyles } from "../SportsCardBackgroundStyles";
 
 export const RecruitListStyles = (isDark: boolean) =>
   StyleSheet.create({
@@ -89,8 +89,8 @@ export const RecruitingTeamCardStyles = (isDark: boolean) => {
       overflow: "hidden",
     },
 
-    backgroundLogo: sportsCardBackgroundStyles.backgroundLogo,
-    cardGradient: sportsCardBackgroundStyles.cardGradient,
+    backgroundLogo: SportsCardBackgroundStyles.backgroundLogo,
+    cardGradient: SportsCardBackgroundStyles.cardGradient,
 
     cardContent: {
       gap: 12,

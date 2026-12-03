@@ -35,10 +35,12 @@ import { useWeather } from "@/hooks/useWeather";
 import type { BasketballGameCardProps } from "@/types/basketball/basketball";
 import CustomActivityIndicator from "components/CustomActivityIndicator";
 import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceholder";
+import GameTicketsLink from "components/Sports/Basketball/GameDetails/GameTicketsLink";
 import { Colors } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import { useLocalSearchParams, useNavigation } from "expo-router";
 import { useBasketballSummary } from "hooks/BasketballHooks/useBasketballSummary";
+import { useNbaGameTickets } from "hooks/BasketballHooks/useNbaGameTickets";
 import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
 import { useScrollFade } from "hooks/useScrollFade";
 import React, { useLayoutEffect, useMemo } from "react";
@@ -274,6 +276,15 @@ export default function GameDetailsScreen(
   const isForfeited = gameStatusDescription === "Forfeit";
   const dontShowDetails =
     isCanceled || isPostponed || isSuspended || isForfeited;
+  const canFindTickets =
+    LEAGUE === "nba" &&
+    state === "pre" &&
+    score?.status.name === "STATUS_SCHEDULED" &&
+    !dontShowDetails;
+  const tickets = useNbaGameTickets(
+    canFindTickets ? gameId : null,
+    score?.date,
+  );
   const homeRank = home?.rank ?? null;
   const awayRank = away?.rank ?? null;
   const plays = score?.plays ?? [];
@@ -444,6 +455,7 @@ export default function GameDetailsScreen(
         />
 
         <View style={styles.innerContainer}>
+          {tickets && <GameTicketsLink url={tickets.url} isDark={isDark} />}
           {!dontShowDetails && (
             <>
               <BasketballPlayByPlay

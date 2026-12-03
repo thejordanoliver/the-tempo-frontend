@@ -52,13 +52,13 @@ export default function ProfileHeader({
             color={isDark ? Colors.black : Colors.white}
           />
         </Pressable>
-      ) : (
+      ) : onToggleFollow ? (
         <FollowButton
           isFollowing={isFollowing ?? null}
           loading={!!loading}
-          onToggle={onToggleFollow ?? (() => {})}
+          onToggle={onToggleFollow}
         />
-      )}
+      ) : null}
     </View>
   );
 }

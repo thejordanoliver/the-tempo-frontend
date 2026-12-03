@@ -142,7 +142,6 @@ export const NotificationItem = memo(function NotificationItem({
       }
       style={({ pressed }) => [
         styles.notificationRow,
-        isUnread && styles.notificationRowUnread,
         isEditing && isSelected && styles.notificationRowSelected,
         pressed && (isEditing || isPressable) && styles.notificationRowPressed,
       ]}
@@ -214,10 +213,7 @@ export const NotificationItem = memo(function NotificationItem({
     <ReanimatedSwipeable
       ref={swipeable}
       enabled={!isEditing}
-      containerStyle={[
-        styles.swipeContainer,
-
-      ]}
+      containerStyle={[styles.swipeContainer]}
       overshootRight={false}
       friction={2}
       rightThreshold={42}

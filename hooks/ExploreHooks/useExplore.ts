@@ -7,15 +7,6 @@ import type {
   TeamResult,
   UserResult,
 } from "types/explore";
-import {
-  buildExploreSearchSelectionEvent,
-  buildExploreSearchSettledEvent,
-  createExploreSearchAnalyticsId,
-  sendExploreSearchEvent,
-  sendExploreSearchEvents,
-  type ExploreSearchMetadata,
-  type ExploreSearchSettledEvent,
-} from "services/exploreSearchAnalytics";
 import { getVisibleUserIds } from "services/usersApi";
 import { apiClient } from "utils/apiClient";
 import {
@@ -33,7 +24,6 @@ const RECENT_SEARCHES_LIMIT = 10;
 const SEARCH_DEBOUNCE_MS = 400;
 const COLLAPSED_SEARCH_LIMIT = 5;
 const EXPANDED_SEARCH_LIMIT = 25;
-const SEARCH_SETTLED_DELAY_MS = 750;
 
 export type ExploreSearchScope = "all" | "players" | "teams" | "users";
 
@@ -42,7 +32,6 @@ type ExploreSearchResponse = {
   players: PlayerResult[];
   teams: TeamResult[];
   users: UserResult[];
-  searchMetadata: ExploreSearchMetadata;
 };
 
 const getRecentSearchesKey = (userId: string | number) =>
@@ -103,12 +92,6 @@ export function useExplore() {
   const requestIdRef = useRef(0);
   const recentSearchLoadRequestIdRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
-  const searchSessionIdRef = useRef<string | null>(null);
-  const settledAnalyticsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
-  const pendingSettledEventRef = useRef<ExploreSearchSettledEvent | null>(null);
-  const latestSettledEventRef = useRef<ExploreSearchSettledEvent | null>(null);
 
   const normalizedQuery = normalizeExploreSearchQuery(query);
   const normalizedDebouncedQuery = normalizeExploreSearchQuery(debouncedQuery);
@@ -124,65 +107,22 @@ export function useExplore() {
     );
   }, [loading, normalizedQuery, normalizedDebouncedQuery]);
 
-  const clearPendingSettledEvent = useCallback(() => {
-    if (settledAnalyticsTimerRef.current) {
-      clearTimeout(settledAnalyticsTimerRef.current);
-      settledAnalyticsTimerRef.current = null;
-    }
-    pendingSettledEventRef.current = null;
+  const setSearchQuery = useCallback((nextQuery: string) => {
+    setQuery(nextQuery);
+    if (canSearchExploreQuery(nextQuery)) return;
+
+    const nextQueryLength = normalizeExploreSearchQuery(nextQuery).length;
+    requestIdRef.current += 1;
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    setResults([]);
+    setError(
+      nextQueryLength > EXPLORE_SEARCH_MAX_QUERY_LENGTH
+        ? "Search query is too long"
+        : null,
+    );
+    setLoading(false);
   }, []);
-
-  const startSearchSession = useCallback(() => {
-    if (!searchSessionIdRef.current) {
-      searchSessionIdRef.current = createExploreSearchAnalyticsId();
-    }
-    return searchSessionIdRef.current;
-  }, []);
-
-  const finishSearchSession = useCallback(() => {
-    clearPendingSettledEvent();
-    latestSettledEventRef.current = null;
-    searchSessionIdRef.current = null;
-  }, [clearPendingSettledEvent]);
-
-  const flushPendingSettledEvent = useCallback(() => {
-    if (settledAnalyticsTimerRef.current) {
-      clearTimeout(settledAnalyticsTimerRef.current);
-      settledAnalyticsTimerRef.current = null;
-    }
-
-    const event = pendingSettledEventRef.current;
-    pendingSettledEventRef.current = null;
-    if (event) sendExploreSearchEvent(event);
-  }, []);
-
-  const setSearchQuery = useCallback(
-    (nextQuery: string) => {
-      clearPendingSettledEvent();
-      latestSettledEventRef.current = null;
-      setQuery(nextQuery);
-      const nextQueryLength = normalizeExploreSearchQuery(nextQuery).length;
-
-      if (canSearchExploreQuery(nextQuery)) {
-        startSearchSession();
-        return;
-      }
-
-      if (nextQueryLength === 0) finishSearchSession();
-
-      requestIdRef.current += 1;
-      abortControllerRef.current?.abort();
-      abortControllerRef.current = null;
-      setResults([]);
-      setError(
-        nextQueryLength > EXPLORE_SEARCH_MAX_QUERY_LENGTH
-          ? "Search query is too long"
-          : null,
-      );
-      setLoading(false);
-    },
-    [clearPendingSettledEvent, finishSearchSession, startSearchSession],
-  );
 
   const loadRecentSearches = useCallback(async () => {
     const requestId = ++recentSearchLoadRequestIdRef.current;
@@ -277,7 +217,6 @@ export function useExplore() {
 
       setLoading(true);
       setError(null);
-      const requestStartedAt = Date.now();
 
       try {
         const res = await apiClient.get<ExploreSearchResponse>(
@@ -296,24 +235,6 @@ export function useExplore() {
 
         setResults(res.data.results);
         setError(null);
-
-        const searchSessionId = searchSessionIdRef.current;
-        if (searchSessionId) {
-          clearPendingSettledEvent();
-          const settledEvent = buildExploreSearchSettledEvent({
-            searchSessionId,
-            query: trimmedQuery,
-            scope: requestScope,
-            results: res.data.results,
-            durationMs: Date.now() - requestStartedAt,
-            searchMetadata: res.data.searchMetadata,
-          });
-          pendingSettledEventRef.current = settledEvent;
-          latestSettledEventRef.current = settledEvent;
-          settledAnalyticsTimerRef.current = setTimeout(() => {
-            flushPendingSettledEvent();
-          }, SEARCH_SETTLED_DELAY_MS);
-        }
       } catch (err: unknown) {
         if (isCanceledRequest(err)) return;
         if (requestId !== requestIdRef.current) return;
@@ -326,47 +247,7 @@ export function useExplore() {
         }
       }
     },
-    [
-      clearPendingSettledEvent,
-      flushPendingSettledEvent,
-      searchLimit,
-      searchScope,
-    ],
-  );
-
-  const recordResultSelection = useCallback(
-    (item: ResultItem) => {
-      const searchSessionId = searchSessionIdRef.current;
-      const normalizedSelectionQuery = normalizeExploreSearchQuery(query);
-      const attributedEvent = latestSettledEventRef.current;
-      if (
-        !searchSessionId ||
-        !canSearchExploreQuery(normalizedSelectionQuery) ||
-        !attributedEvent ||
-        attributedEvent.searchSessionId !== searchSessionId ||
-        attributedEvent.normalizedQuery !== normalizedSelectionQuery ||
-        attributedEvent.scope !== searchScope
-      ) {
-        return;
-      }
-
-      const position = results.findIndex(
-        (result) =>
-          getExploreResultIdentity(result) === getExploreResultIdentity(item),
-      );
-      if (position < 0) return;
-
-      flushPendingSettledEvent();
-      sendExploreSearchEvents([
-        attributedEvent,
-        buildExploreSearchSelectionEvent({
-          attributedEvent,
-          item,
-          position: position + 1,
-        }),
-      ]);
-    },
-    [flushPendingSettledEvent, query, results, searchScope],
+    [searchLimit, searchScope],
   );
 
   const saveToRecentSearches = useCallback(async (item: ResultItem) => {
@@ -441,11 +322,6 @@ export function useExplore() {
     );
   }, [debouncedQuery, search, searchLimit, searchScope]);
 
-  useEffect(() => {
-    clearPendingSettledEvent();
-    latestSettledEventRef.current = null;
-  }, [clearPendingSettledEvent, expandedSearch, searchScope]);
-
   useFocusEffect(
     useCallback(() => {
       loadRecentSearches();
@@ -455,11 +331,8 @@ export function useExplore() {
   useEffect(() => {
     return () => {
       abortControllerRef.current?.abort();
-      clearPendingSettledEvent();
-      latestSettledEventRef.current = null;
-      searchSessionIdRef.current = null;
     };
-  }, [clearPendingSettledEvent]);
+  }, []);
 
   return {
     query,
@@ -480,8 +353,5 @@ export function useExplore() {
     saveToRecentSearches,
     deleteRecentSearch,
     isSearching,
-    startSearchSession,
-    finishSearchSession,
-    recordResultSelection,
   };
 }

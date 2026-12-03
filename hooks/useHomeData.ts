@@ -31,6 +31,7 @@ dayjs.extend(utc);
 dayjs.extend(timezone);
 
 const getStartOfToday = () => dayjs().startOf("day").toDate();
+const getGeneralSampleSeed = () => Math.floor(Math.random() * 2 ** 32);
 
 export function useHomeData(selectedTab: "scores" | "for you") {
   const {
@@ -57,6 +58,8 @@ export function useHomeData(selectedTab: "scores" | "for you") {
     loading: boolean;
   } | null>(null);
   const [selectedDate, setSelectedDate] = useState(getStartOfToday);
+  const [generalSampleSeed, setGeneralSampleSeed] =
+    useState(getGeneralSampleSeed);
   const favoriteOrderReady =
     favoriteTeamsReady &&
     (userId === null || favoriteSportsReady || favoriteSportsError !== null);
@@ -703,8 +706,15 @@ export function useHomeData(selectedTab: "scores" | "for you") {
         favoriteTeams: favorites,
         favoriteSports,
         favoriteSportsReady: favoriteOrderReady,
+        generalSampleSeed,
       }),
-    [favoriteSports, favoriteOrderReady, favorites, homeLeagueSources],
+    [
+      favoriteSports,
+      favoriteOrderReady,
+      favorites,
+      generalSampleSeed,
+      homeLeagueSources,
+    ],
   );
 
   const handleRefresh = async () => {
@@ -745,6 +755,7 @@ export function useHomeData(selectedTab: "scores" | "for you") {
       }
 
       if (selectedTab === "scores") {
+        setGeneralSampleSeed(getGeneralSampleSeed());
         await Promise.allSettled([
           refreshFavorites(),
           loadFavoriteSports(true),

@@ -1,23 +1,15 @@
 import { getMCBBTeamLogo } from "@/constants/teamsMCBB";
-import type { RecruitPredictedSchool } from "@/types/recruiting/recruits";
 import { Recruit } from "@/types/recruiting/recruits";
 import { Ionicons } from "@expo/vector-icons";
-import { Colors, Fonts, activeOpacity } from "constants/styles";
+import { activeOpacity, Colors, Fonts } from "constants/styles";
 import { getCFBTeamLogo } from "constants/teamsCFB";
 import { LinearGradient } from "expo-linear-gradient";
 import { useScopedRouter } from "hooks/useScopedRouter";
-import { memo, useMemo } from "react";
-import {
-  Image,
-  ImageSourcePropType,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { memo } from "react";
+import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import {
   getSportsCardGradient,
-  sportsCardBackgroundStyles,
+  SportsCardBackgroundStyles,
 } from "styles/SportsCardBackgroundStyles";
 import {
   formatRecruitRating,
@@ -35,54 +27,6 @@ type Props = {
   rankingSource?: RecruitRankingSource;
 };
 
-type LogoDisplayItem = {
-  teamId: number | null;
-  teamName: string;
-  logo: ImageSourcePropType;
-};
-
-function getSortedPredictions(
-  predictions: RecruitPredictedSchool[] | undefined,
-) {
-  if (!Array.isArray(predictions)) {
-    return [];
-  }
-
-  return predictions
-    .filter((prediction) => prediction?.team_name)
-    .sort((a, b) => {
-      const percentageA = a.percentage ?? -1;
-      const percentageB = b.percentage ?? -1;
-
-      if (percentageB !== percentageA) {
-        return percentageB - percentageA;
-      }
-
-      const confidenceA = a.confidence_score ?? -1;
-      const confidenceB = b.confidence_score ?? -1;
-
-      return confidenceB - confidenceA;
-    });
-}
-
-function getTopTiedPredictions(
-  predictions: RecruitPredictedSchool[],
-): RecruitPredictedSchool[] {
-  if (!predictions.length) {
-    return [];
-  }
-
-  const topPercentage = predictions[0]?.percentage;
-
-  if (topPercentage === null || topPercentage === undefined) {
-    return [predictions[0]];
-  }
-
-  return predictions.filter(
-    (prediction) => prediction.percentage === topPercentage,
-  );
-}
-
 const RecruitCard = memo(function RecruitCard({
   recruit,
   league,
@@ -90,119 +34,24 @@ const RecruitCard = memo(function RecruitCard({
   animationIndex,
   rankingSource = "industry",
 }: Props) {
-  const styles = isDark ? darkStyles : lightStyles;
+  const styles = RecruitCardStyles(isDark);
   const router = useScopedRouter();
-
-  const sortedPredictions = useMemo(
-    () => getSortedPredictions(recruit.predicted_schools),
-    [recruit.predicted_schools],
-  );
-
-  const topTiedPredictions = useMemo(
-    () => getTopTiedPredictions(sortedPredictions),
-    [sortedPredictions],
-  );
 
   const isCommittedOrSigned =
     recruit.is_enrolled || recruit.is_signed || recruit.is_committed;
 
-  const isPredictionTie =
-    !isCommittedOrSigned &&
-    recruit.has_prediction &&
-    topTiedPredictions.length > 1;
-
-  const logoItems = useMemo<LogoDisplayItem[]>(() => {
-    const primaryPrediction = sortedPredictions[0];
-
-    if (isCommittedOrSigned) {
-      const committedTeamId = recruit.committed_team_id;
-
-      const localLogo = committedTeamId
-        ? league === "cfb"
-          ? getCFBTeamLogo(committedTeamId, isDark)
-          : getMCBBTeamLogo(committedTeamId, isDark)
-        : null;
-      const logo =
-        localLogo ??
-        (recruit.committed_school_logo_url
-          ? { uri: recruit.committed_school_logo_url }
-          : null);
-
-      if (!logo) {
-        return [];
-      }
-
-      return [
-        {
-          teamId: committedTeamId,
-          teamName: recruit.committed_team_name || "Team",
-          logo,
-        },
-      ];
-    }
-
-    if (isPredictionTie) {
-      return topTiedPredictions
-        .slice(0, 2)
-        .map((prediction) => {
-          if (!prediction.team_id) {
-            return null;
-          }
-
-          const logo =
-            league === "cfb"
-              ? getCFBTeamLogo(prediction.team_id, isDark)
-              : getMCBBTeamLogo(prediction.team_id, isDark);
-
-          if (!logo) {
-            return null;
-          }
-
-          return {
-            teamId: prediction.team_id,
-            teamName: prediction.team_name,
-            logo,
-          };
-        })
-        .filter((item): item is NonNullable<typeof item> => Boolean(item));
-    }
-
-    const teamId = primaryPrediction?.team_id || recruit.predicted_team_id;
-
-    if (!teamId) {
-      return [];
-    }
-
-    const logo =
-      league === "cfb"
-        ? getCFBTeamLogo(teamId, isDark)
-        : getMCBBTeamLogo(teamId, isDark);
-
-    if (!logo) {
-      return [];
-    }
-
-    return [
-      {
-        teamId: teamId,
-        teamName:
-          recruit.predicted_team_name || primaryPrediction?.team_name || "Team",
-        logo,
-      },
-    ];
-  }, [
-    isDark,
-    isCommittedOrSigned,
-    isPredictionTie,
-    recruit.committed_team_id,
-    recruit.committed_team_name,
-    recruit.committed_school_logo_url,
-    recruit.predicted_team_id,
-    recruit.predicted_team_name,
-    sortedPredictions,
-    topTiedPredictions,
-    league,
-  ]);
+  const committedTeamId = recruit.committed_team_id;
+  const localLogo =
+    isCommittedOrSigned && committedTeamId
+      ? league === "cfb"
+        ? getCFBTeamLogo(committedTeamId, isDark)
+        : getMCBBTeamLogo(committedTeamId, isDark)
+      : null;
+  const committedLogo =
+    localLogo ??
+    (isCommittedOrSigned && recruit.committed_school_logo_url
+      ? { uri: recruit.committed_school_logo_url }
+      : null);
 
   const ranking = getRecruitRanking(recruit, rankingSource);
   const starCount = ranking.stars ?? 0;
@@ -233,30 +82,13 @@ const RecruitCard = memo(function RecruitCard({
           })
         }
       >
-        {logoItems.length > 0 && (
+        {committedLogo && (
           <RecruitingCardLogo animationIndex={animationIndex}>
-            {logoItems.length > 1 ? (
-              <View style={styles.splitLogoStack}>
-                {logoItems.map((item, logoIndex) => (
-                  <View
-                    key={`${item.teamId}-${logoIndex}`}
-                    style={styles.splitLogoPane}
-                  >
-                    <Image
-                      source={item.logo}
-                      style={[styles.backgroundLogo]}
-                      resizeMode="contain"
-                    />
-                  </View>
-                ))}
-              </View>
-            ) : (
-              <Image
-                source={logoItems[0].logo}
-                style={styles.backgroundLogo}
-                resizeMode="contain"
-              />
-            )}
+            <Image
+              source={committedLogo}
+              style={styles.backgroundLogo}
+              resizeMode="contain"
+            />
           </RecruitingCardLogo>
         )}
 
@@ -393,22 +225,9 @@ export const RecruitCardStyles = (isDark: boolean) =>
         : Colors.light.itemBackground,
     },
 
-    splitLogoStack: {
-      width: "100%",
-      height: "100%",
-      overflow: "hidden",
-    },
+    backgroundLogo: SportsCardBackgroundStyles.backgroundLogo,
 
-    splitLogoPane: {
-      flex: 1,
-      alignItems: "flex-end",
-      justifyContent: "center",
-      overflow: "hidden",
-    },
-
-    backgroundLogo: sportsCardBackgroundStyles.backgroundLogo,
-
-    cardGradient: sportsCardBackgroundStyles.cardGradient,
+    cardGradient: SportsCardBackgroundStyles.cardGradient,
 
     cardContent: {
       paddingHorizontal: 12,
@@ -533,6 +352,3 @@ export const RecruitCardStyles = (isDark: boolean) =>
       color: isDark ? Colors.dark.secondaryText : Colors.light.secondaryText,
     },
   });
-
-const lightStyles = RecruitCardStyles(false);
-const darkStyles = RecruitCardStyles(true);

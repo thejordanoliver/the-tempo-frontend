@@ -112,6 +112,83 @@ test("sign-in can display the cached profile when its requests fail", async ({
   ).toBeVisible();
 });
 
+test("profiles show the known follow state and keep it across visits", async ({
+  page,
+}) => {
+  const user = {
+    id: 12,
+    username: "tempo-rival",
+    full_name: "Tempo Rival",
+    followers_count: 8,
+    profileImageUrl: null,
+    type: "user",
+  };
+  const profile = Promise.withResolvers<ProfileFixture>();
+  const preload = page.waitForResponse(`**/api/follows/${profileId}/following`);
+  await prepareProfileLogin(page, {
+    [`/api/follows/${profileId}/following`]: { json: [{ id: user.id }] },
+    "/api/explore/search": { json: { results: [user] } },
+    [`/api/users/id/${user.id}`]: profile.promise,
+  });
+
+  const failedUnfollow = Promise.withResolvers<ProfileFixture>();
+  let mutations = 0;
+  await page.route("**/api/follows/toggle", async (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      followeeId: String(user.id),
+      isFollowing: false,
+    });
+    mutations += 1;
+    await route.fulfill(
+      mutations === 1
+        ? await failedUnfollow.promise
+        : { json: { isFollowing: false } },
+    );
+  });
+
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  await preload;
+  await page.getByRole("tab", { name: "Go to Explore tab" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("textbox").fill(user.username);
+  const openProfile = page.getByRole("button", {
+    name: `Open ${user.username}`,
+  });
+  await openProfile.click();
+
+  const following = page.getByRole("button", { name: "Unfollow", exact: true });
+  const follow = page.getByRole("button", { name: "Follow", exact: true });
+  await expect(following).toBeEnabled();
+  await expect(following).toHaveText("Following");
+
+  await following.click();
+  await expect(page.getByRole("button", { name: "7 Followers" })).toBeVisible();
+  await expect(follow).toBeDisabled();
+  const fullName = "Updated Tempo Rival";
+  profile.resolve({
+    json: { ...user, fullName, followersCount: 8, isFollowing: true },
+  });
+  await expect(page.getByText(fullName, { exact: true })).toBeVisible();
+  await expect(follow).toBeDisabled();
+  failedUnfollow.resolve({ status: 503, json: { error: "Unavailable" } });
+  await expect(following).toBeEnabled();
+  await expect(page.getByRole("button", { name: "8 Followers" })).toBeVisible();
+
+  await following.click();
+  await expect(follow).toBeEnabled();
+  const reopenedProfile = Promise.withResolvers<ProfileFixture>();
+  await page.route(`**/api/users/id/${user.id}`, async (route) => {
+    await route.fulfill(await reopenedProfile.promise);
+  });
+  await page.goBack();
+  await openProfile.click();
+  await expect(follow).toBeEnabled();
+  reopenedProfile.resolve({
+    json: { ...user, followersCount: 7, isFollowing: false },
+  });
+  await expect(page.getByRole("button", { name: "7 Followers" })).toBeVisible();
+});
+
 test("wrong-password alert keeps its error text while closing", async ({
   page,
 }) => {

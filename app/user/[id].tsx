@@ -88,6 +88,7 @@ function UserProfileContent() {
 
   const {
     isLoading,
+    isRefreshing,
     hasCachedProfile,
     fullName,
     username,
@@ -334,7 +335,13 @@ function UserProfileContent() {
           isCurrentUser={isCurrentUser}
           isFollowing={isFollowing}
           loading={followLoading}
-          onToggleFollow={canInteract ? handleToggleFollow : undefined}
+          onToggleFollow={
+            canInteract &&
+            currentUserIdString &&
+            (isFollowing !== null || isLoading || isRefreshing)
+              ? handleToggleFollow
+              : undefined
+          }
           onEditPress={isCurrentUser ? handleEditPress : undefined}
         />
 

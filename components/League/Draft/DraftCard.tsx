@@ -1,6 +1,6 @@
 import {
   getSportsCardGradient,
-  sportsCardBackgroundStyles,
+  SportsCardBackgroundStyles,
 } from "styles/SportsCardBackgroundStyles";
 // components/NBA/DraftCard.tsx
 import playerPlaceholder from "assets/Placeholders/playerPlaceholder.png";
@@ -302,9 +302,9 @@ export const DraftCardStyles = (isDark: boolean) => {
       backgroundColor: theme.itemBackground,
       overflow: "hidden",
     },
-    logoContainer: sportsCardBackgroundStyles.logoContainer,
-    backgroundLogo: sportsCardBackgroundStyles.backgroundLogo,
-    cardGradient: sportsCardBackgroundStyles.cardGradient,
+    logoContainer: SportsCardBackgroundStyles.logoContainer,
+    backgroundLogo: SportsCardBackgroundStyles.backgroundLogo,
+    cardGradient: SportsCardBackgroundStyles.cardGradient,
     cardContent: { gap: 10, padding: 12 },
     row: {
       flexDirection: "row",

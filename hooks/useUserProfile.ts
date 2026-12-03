@@ -1,5 +1,4 @@
 import { useFavoriteTeamsContext } from "contexts/FavoriteTeamsContext";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { isFavoriteSportId, type FavoriteSportId } from "constants/leagues";
 import { teams } from "constants/teams";
 import { cbTeams } from "constants/teamsCB";
@@ -14,12 +13,15 @@ import { wnbaTeams } from "constants/teamsWNBA";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated } from "react-native";
+import { rememberFollowStatuses, toggleUserFollow } from "services/followsApi";
+import { useFollowStatusStore } from "store/followStatusStore";
 import { useFollowersStore } from "store/followersStore";
 import type { FavoriteLeague, FavoriteTeamKey } from "types/favorites";
 import { isFavoriteLeague, normalizeFavoriteTeamKeys } from "types/favorites";
 import type { Team as TeamConfig } from "types/team";
 import type { Team } from "types/types";
 import { apiClient } from "utils/apiClient";
+import { isAuthSessionCurrent } from "utils/auth/authSessionLifecycle";
 import {
   clearExpiredUserProfileCache,
   getCachedUserProfile,
@@ -91,13 +93,6 @@ function parseImageUrl(url: unknown): string | null {
   const parsed = parseString(url);
   if (!parsed?.startsWith("http")) return null;
   return parsed;
-}
-
-function parseStoredUserId(id: string | null): number | null {
-  if (!id) return null;
-
-  const parsed = Number(id);
-  return Number.isFinite(parsed) ? parsed : null;
 }
 
 function normalizeFavoriteTeams(value: unknown): FavoriteTeamKey[] {
@@ -184,10 +179,6 @@ function shouldPreferCachedDisplay(
   );
 }
 
-function getProfileKey(userId: string, currentUserId: number | null) {
-  return `${userId}:${currentUserId ?? "guest"}`;
-}
-
 export type UseUserProfileOptions = {
   initialProfile?: Partial<
     Pick<
@@ -205,15 +196,31 @@ export function useUserProfile(
   options: UseUserProfileOptions = {},
 ) {
   const [initialCounts] = useState(() => ({
-    followers: parseCount(options.initialFollowersCount),
+    followers: {
+      count: options.initialFollowersCount,
+      isFollowing: options.initialIsFollowing,
+    },
     following: parseCount(options.initialFollowingCount),
   }));
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [hasCachedProfile, setHasCachedProfile] = useState(false);
   const [cacheState, setCacheState] = useState<UserProfileCacheState>("none");
-  const [currentUserId, setCurrentUserId] = useState<number | null>(null);
-  const [hasLoadedCurrentUserId, setHasLoadedCurrentUserId] = useState(false);
+  const viewerId = useFollowStatusStore((state) => state.viewerId);
+  const sessionVersion = useFollowStatusStore((state) => state.sessionVersion);
+  const followStatus = useFollowStatusStore((state) =>
+    userId ? state.statuses.get(userId) : undefined,
+  );
+  const isInFollowingList = useFollowStatusStore((state) =>
+    userId ? state.followingIds?.has(userId) : undefined,
+  );
+  const currentUserId = viewerId ? Number(viewerId) : null;
+  const isFollowing = viewerId
+    ? (followStatus?.isFollowing ??
+      isInFollowingList ??
+      options.initialIsFollowing ??
+      null)
+    : null;
 
   const [initialProfile] = useState(() =>
     normalizeDisplayProfile(options.initialProfile ?? {}, userId ?? ""),
@@ -232,28 +239,29 @@ export function useUserProfile(
     initialProfile.bannerImage,
   );
 
-  const [followersCount, setFollowersCount] = useState(initialCounts.followers);
+  const [followerSnapshot, setFollowerSnapshot] = useState(
+    initialCounts.followers,
+  );
   const [followingCount, setFollowingCount] = useState(initialCounts.following);
   const [favoriteTeams, setFavoriteTeams] = useState<FavoriteTeamKey[]>([]);
   const [favoriteSports, setFavoriteSports] = useState<FavoriteSportId[]>([]);
 
-  const [initialFollowState] = useState(() => ({
-    userId,
-    isFollowing: options.initialIsFollowing ?? null,
-  }));
-  const [isFollowing, setIsFollowing] = useState<boolean | null>(
-    initialFollowState.isFollowing,
-  );
   const [isBlockedByViewer, setIsBlockedByViewer] = useState(false);
   const [hasBlockedViewer, setHasBlockedViewer] = useState(false);
-  const [followLoading, setFollowLoading] = useState(false);
+  const canInteract = !isBlockedByViewer && !hasBlockedViewer;
+  const followersCount = Math.max(
+    (followerSnapshot.count ?? 0) +
+      (followerSnapshot.isFollowing === undefined || isFollowing === null
+        ? 0
+        : Number(isFollowing) - Number(followerSnapshot.isFollowing)),
+    0,
+  );
 
   const [fadeAnim] = useState(() => new Animated.Value(1));
   const isMountedRef = useRef(true);
   const requestIdRef = useRef(0);
   const activeProfileKeyRef = useRef<string | null>(null);
   const lastLoadedProfileKeyRef = useRef<string | null>(null);
-  const followLoadingRef = useRef(false);
 
   const { shouldRestore, targetUserId, type, openModal, clearRestore } =
     useFollowersStore();
@@ -283,8 +291,8 @@ export function useUserProfile(
   );
 
   const activeProfileKey =
-    userId && hasLoadedCurrentUserId
-      ? getProfileKey(userId, currentUserId)
+    userId && sessionVersion !== null
+      ? `${sessionVersion}:${viewerId ?? "guest"}:${userId}`
       : null;
 
   useEffect(() => {
@@ -292,31 +300,22 @@ export function useUserProfile(
   }, [activeProfileKey]);
 
   const resetProfileState = useCallback(() => {
-    setUsername(
-      userId === initialFollowState.userId ? initialProfile.username : null,
-    );
-    setFullName(
-      userId === initialFollowState.userId ? initialProfile.fullName : null,
-    );
-    setBio(userId === initialFollowState.userId ? initialProfile.bio : null);
+    setUsername(userId === initialProfile.id ? initialProfile.username : null);
+    setFullName(userId === initialProfile.id ? initialProfile.fullName : null);
+    setBio(userId === initialProfile.id ? initialProfile.bio : null);
     setProfileImage(
-      userId === initialFollowState.userId ? initialProfile.profileImage : null,
+      userId === initialProfile.id ? initialProfile.profileImage : null,
     );
     setBannerImage(
-      userId === initialFollowState.userId ? initialProfile.bannerImage : null,
+      userId === initialProfile.id ? initialProfile.bannerImage : null,
     );
-    setFollowersCount(initialCounts.followers);
+    setFollowerSnapshot(initialCounts.followers);
     setFollowingCount(initialCounts.following);
     setFavoriteTeams([]);
     setFavoriteSports([]);
-    setIsFollowing(
-      userId === initialFollowState.userId
-        ? initialFollowState.isFollowing
-        : null,
-    );
     setIsBlockedByViewer(false);
     setHasBlockedViewer(false);
-  }, [initialCounts, initialFollowState, initialProfile, userId]);
+  }, [initialCounts, initialProfile, userId]);
 
   const applyDisplayProfile = useCallback(
     (profile: DisplayProfile | CachedUserProfilePayload) => {
@@ -344,34 +343,6 @@ export function useUserProfile(
     void clearExpiredUserProfileCache();
   }, []);
 
-  useEffect(() => {
-    let isActive = true;
-
-    const loadCurrentUserId = async () => {
-      try {
-        const storedUserId = await AsyncStorage.getItem("userId");
-        if (!isActive || !isMountedRef.current) return;
-
-        setCurrentUserId(parseStoredUserId(storedUserId));
-      } catch (error) {
-        console.warn("Failed to load current user id", error);
-        if (!isActive || !isMountedRef.current) return;
-
-        setCurrentUserId(null);
-      } finally {
-        if (isActive && isMountedRef.current) {
-          setHasLoadedCurrentUserId(true);
-        }
-      }
-    };
-
-    loadCurrentUserId();
-
-    return () => {
-      isActive = false;
-    };
-  }, []);
-
   const fetchUserData = useCallback(
     async (options?: { hydrateCache?: boolean }) => {
       if (!userId) {
@@ -385,10 +356,15 @@ export function useUserProfile(
         return;
       }
 
-      if (!hasLoadedCurrentUserId) return;
+      if (!activeProfileKey || sessionVersion === null) return;
 
       const requestId = ++requestIdRef.current;
-      const profileKey = getProfileKey(userId, currentUserId);
+      const profileKey = activeProfileKey;
+      const isCurrentRequest = () =>
+        isMountedRef.current &&
+        requestId === requestIdRef.current &&
+        activeProfileKeyRef.current === profileKey &&
+        isAuthSessionCurrent(sessionVersion);
       const shouldShowInitialLoading =
         lastLoadedProfileKeyRef.current !== profileKey;
       let cachedProfile: CachedUserProfilePayload | null = null;
@@ -407,13 +383,7 @@ export function useUserProfile(
       if (options?.hydrateCache !== false) {
         const cachedResult = await getCachedUserProfile(userId);
 
-        if (
-          !isMountedRef.current ||
-          requestId !== requestIdRef.current ||
-          activeProfileKeyRef.current !== profileKey
-        ) {
-          return;
-        }
+        if (!isCurrentRequest()) return;
 
         if (cachedResult) {
           cachedProfile = cachedResult.profile;
@@ -428,17 +398,12 @@ export function useUserProfile(
       }
 
       try {
+        const followSnapshot = useFollowStatusStore.getState();
         const { data } = await apiClient.get<UserProfileResponse>(
-          `api/users/id/${userId}`,
+          `/api/users/id/${encodeURIComponent(userId)}`,
         );
 
-        if (
-          !isMountedRef.current ||
-          requestId !== requestIdRef.current ||
-          activeProfileKeyRef.current !== profileKey
-        ) {
-          return;
-        }
+        if (!isCurrentRequest()) return;
 
         const freshProfile = normalizeDisplayProfile(data, userId);
         const displayProfile =
@@ -448,11 +413,14 @@ export function useUserProfile(
             : freshProfile;
 
         applyDisplayProfile(displayProfile);
-        setFollowersCount(parseCount(data.followersCount));
+        setFollowerSnapshot({
+          count: parseCount(data.followersCount),
+          isFollowing: data.isFollowing ?? undefined,
+        });
         setFollowingCount(parseCount(data.followingCount));
-        setIsFollowing(
-          typeof data.isFollowing === "boolean" ? data.isFollowing : null,
-        );
+        rememberFollowStatuses(followSnapshot, [
+          { id: userId, isFollowing: data.isFollowing },
+        ]);
         setIsBlockedByViewer(Boolean(data.isBlockedByViewer));
         setHasBlockedViewer(Boolean(data.hasBlockedViewer));
         setHasCachedProfile(true);
@@ -466,13 +434,7 @@ export function useUserProfile(
           buildCachedProfilePayload(freshProfile),
         );
       } catch (error) {
-        if (
-          !isMountedRef.current ||
-          requestId !== requestIdRef.current ||
-          activeProfileKeyRef.current !== profileKey
-        ) {
-          return;
-        }
+        if (!isCurrentRequest()) return;
 
         console.warn("Failed to load user profile", error);
 
@@ -483,21 +445,17 @@ export function useUserProfile(
           lastLoadedProfileKeyRef.current = null;
         }
       } finally {
-        if (
-          isMountedRef.current &&
-          requestId === requestIdRef.current &&
-          activeProfileKeyRef.current === profileKey
-        ) {
+        if (isCurrentRequest()) {
           setIsLoading(false);
           setIsRefreshing(false);
         }
       }
     },
     [
+      activeProfileKey,
       applyDisplayProfile,
-      currentUserId,
-      hasLoadedCurrentUserId,
       resetProfileState,
+      sessionVersion,
       userId,
     ],
   );
@@ -508,35 +466,18 @@ export function useUserProfile(
     void Promise.resolve().then(() => {
       if (cancelled) return;
 
-      if (!userId) {
-        requestIdRef.current += 1;
-        lastLoadedProfileKeyRef.current = null;
-        resetProfileState();
-        setHasCachedProfile(false);
-        setCacheState("none");
-        setIsRefreshing(false);
-        setIsLoading(false);
+      if (
+        activeProfileKey &&
+        lastLoadedProfileKeyRef.current === activeProfileKey
+      )
         return;
-      }
-
-      if (!hasLoadedCurrentUserId) return;
-
-      const profileKey = getProfileKey(userId, currentUserId);
-      if (lastLoadedProfileKeyRef.current === profileKey) return;
-
-      fetchUserData();
+      void fetchUserData();
     });
 
     return () => {
       cancelled = true;
     };
-  }, [
-    currentUserId,
-    fetchUserData,
-    hasLoadedCurrentUserId,
-    resetProfileState,
-    userId,
-  ]);
+  }, [activeProfileKey, fetchUserData]);
 
   useFocusEffect(
     useCallback(() => {
@@ -554,47 +495,16 @@ export function useUserProfile(
     ]),
   );
 
-  const toggleFollow = useCallback(async () => {
-    if (
-      !userId ||
-      currentUserId === null ||
-      String(currentUserId) === userId ||
-      followLoadingRef.current ||
-      isFollowing === null
-    ) {
-      return;
+  const toggleFollow = useCallback(() => {
+    if (viewerId && userId && isFollowing !== null && canInteract) {
+      setFollowerSnapshot((snapshot) =>
+        snapshot.count !== undefined && snapshot.isFollowing === undefined
+          ? { ...snapshot, isFollowing }
+          : snapshot,
+      );
+      void toggleUserFollow(viewerId, userId, isFollowing);
     }
-
-    const previousIsFollowing = isFollowing ?? false;
-    const previousFollowersCount = followersCount;
-    const optimisticIsFollowing = !previousIsFollowing;
-
-    setIsFollowing(optimisticIsFollowing);
-    setFollowersCount((count) =>
-      optimisticIsFollowing ? count + 1 : Math.max(count - 1, 0),
-    );
-    followLoadingRef.current = true;
-    setFollowLoading(true);
-
-    try {
-      await apiClient.post("api/follows/toggle", {
-        followeeId: userId,
-        isFollowing: optimisticIsFollowing,
-      });
-      await fetchUserData({ hydrateCache: false });
-    } catch (error) {
-      console.warn("Failed to toggle follow", error);
-      if (isMountedRef.current) {
-        setIsFollowing(previousIsFollowing);
-        setFollowersCount(previousFollowersCount);
-      }
-    } finally {
-      followLoadingRef.current = false;
-      if (isMountedRef.current) {
-        setFollowLoading(false);
-      }
-    }
-  }, [currentUserId, fetchUserData, followersCount, isFollowing, userId]);
+  }, [canInteract, isFollowing, userId, viewerId]);
 
   const favoriteTeamsWithLeague = useMemo<Team[]>(
     () =>
@@ -639,8 +549,8 @@ export function useUserProfile(
     isFollowing,
     isBlockedByViewer,
     hasBlockedViewer,
-    canInteract: !isBlockedByViewer && !hasBlockedViewer,
-    followLoading,
+    canInteract,
+    followLoading: followStatus?.pending ?? false,
     favoriteTeamsWithLeague,
     favoriteSports,
     favoriteSportsLoading: isLoading,
