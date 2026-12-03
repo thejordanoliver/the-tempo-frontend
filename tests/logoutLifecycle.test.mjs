@@ -116,6 +116,9 @@ test("the profile keeps its outgoing content visible during logout and drops it 
         favoriteSportsReady: true,
       }),
     },
+    "hooks/useFavoritesDragScroll": {
+      useFavoritesDragScroll: () => ({ scrollProps: {}, dragScroll: {} }),
+    },
     "hooks/useNavigationBarContentStyle": {
       useNavigationBarContentStyle: () => (style) => style,
     },
