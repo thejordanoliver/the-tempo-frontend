@@ -1,3 +1,4 @@
+import GameTicketAction from "components/Sports/Tickets/GameTicketAction";
 import {
   FanPrediction,
   GameLiveChatOverlay,
@@ -443,6 +444,14 @@ export default function GameDetailsScreen(
               awayGames={awayLastGames}
               league={"soccer"}
               state={state}
+              isDark={isDark}
+            />
+
+            <GameTicketAction
+              league={LEAGUE}
+              gameId={gameId}
+              startsAt={chatDate}
+              scheduled={state === "pre"}
               isDark={isDark}
             />
 

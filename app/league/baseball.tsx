@@ -1,3 +1,4 @@
+import LeagueTicketsPage from "components/League/Tickets/LeagueTicketsPage";
 import { ConferenceStandings } from "@/components/League/Standings/ConferenceStandings";
 import { useBaseballGames } from "@/hooks/BaseballHooks/useBaseballGames";
 import { useLeagueFavoriteHeader } from "@/hooks/UserHooks/useLeagueFavoriteHeader";
@@ -377,6 +378,16 @@ function MLBLeagueScreen() {
           }
         >
           {pagerPages}
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
+          </View>
         </PagerView>
       </View>
 
@@ -626,6 +637,16 @@ function CBLeagueScreen() {
           }
         >
           {pagerPages}
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
+          </View>
         </PagerView>
       </View>
 
@@ -878,6 +899,16 @@ function SBLeagueScreen() {
           }
         >
           {pagerPages}
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
+          </View>
         </PagerView>
       </View>
 

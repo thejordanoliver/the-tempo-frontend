@@ -1,3 +1,4 @@
+import GameTicketAction from "components/Sports/Tickets/GameTicketAction";
 import {
   getRouteGameId,
   getRouteLeague,
@@ -653,6 +654,14 @@ export default function GameDetailsScreen(
             />
 
             <Officials officials={officials} isDark={isDark} state={state} />
+
+            <GameTicketAction
+              league={LEAGUE}
+              gameId={gameId}
+              startsAt={chatDate}
+              scheduled={Boolean(score) && state === "pre"}
+              isDark={isDark}
+            />
 
             <Venue
               venueImage={venueImage}

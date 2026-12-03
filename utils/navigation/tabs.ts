@@ -174,7 +174,9 @@ export const TEAM_TABS = {
 export type League = keyof typeof LEAGUE_TABS;
 export type Team = keyof typeof TEAM_TABS;
 
-export type LeagueTab<L extends League> = (typeof LEAGUE_TABS)[L][number];
+export type LeagueTab<L extends League> =
+  | (typeof LEAGUE_TABS)[L][number]
+  | "tickets";
 
 export type TeamTab<T extends Team> = (typeof TEAM_TABS)[T][number];
 

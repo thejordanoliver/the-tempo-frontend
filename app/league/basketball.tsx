@@ -1,3 +1,4 @@
+import LeagueTicketsPage from "components/League/Tickets/LeagueTicketsPage";
 import { useBasketballGames } from "@/hooks/BasketballHooks/useBasketballGames";
 import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceholder";
 import { LeagueLoadingScreen } from "components/League/LeagueLoadingScreen";
@@ -564,6 +565,16 @@ function NBALeagueScreen() {
           <View key="forum" style={styles.contentArea}>
             {hasVisitedTab("forum") ? <ForumFeed league={league} /> : null}
           </View>
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
+          </View>
         </PagerView>
       </View>
 
@@ -915,6 +926,16 @@ function WNBALeagueScreen() {
           <View collapsable={false} key="forum" style={styles.pagerPage}>
             {hasVisitedTab("forum") ? <ForumFeed league={league} /> : null}
           </View>
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
+          </View>
         </PagerView>
       </View>
 
@@ -1189,6 +1210,16 @@ function GLeagueScreen() {
           {/* FORUM */}
           <View key="forum" style={styles.contentArea}>
             {hasVisitedTab("forum") ? <ForumFeed league={league} /> : null}
+          </View>
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
           </View>
         </PagerView>
       </View>
@@ -1551,6 +1582,16 @@ function MCBBLeagueScreen() {
           }
         >
           {pagerPages}
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
+          </View>
         </PagerView>
       </View>
 
@@ -1896,6 +1937,16 @@ function WCBBLeagueScreen() {
           }
         >
           {pagerPages}
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
+          </View>
         </PagerView>
       </View>
 

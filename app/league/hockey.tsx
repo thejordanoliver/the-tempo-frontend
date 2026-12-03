@@ -1,3 +1,4 @@
+import LeagueTicketsPage from "components/League/Tickets/LeagueTicketsPage";
 import { ConferenceStandings } from "@/components/League/Standings/ConferenceStandings";
 import { useHockeyGames } from "@/hooks/HockeyHooks/useHockeyGames";
 import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceholder";
@@ -339,6 +340,16 @@ function NHLLeagueScreen() {
           }
         >
           {pagerPages}
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
+          </View>
         </PagerView>
       </View>
 
@@ -601,6 +612,16 @@ function MCHLeagueScreen() {
           }
         >
           {pagerPages}
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
+          </View>
         </PagerView>
       </View>
 
@@ -861,6 +882,16 @@ function WCHLeagueScreen() {
           }
         >
           {pagerPages}
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
+          </View>
         </PagerView>
       </View>
 

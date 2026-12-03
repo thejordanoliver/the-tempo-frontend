@@ -1,3 +1,4 @@
+import GameTicketAction from "components/Sports/Tickets/GameTicketAction";
 import { CustomHeader } from "@/components/CustomHeader";
 import FanPrediction from "@/components/FanPrediction/FanPrediction";
 import {
@@ -543,6 +544,14 @@ export default function GameDetailsScreen(
             />
 
             <Officials officials={officials} isDark={isDark} state={state} />
+
+            <GameTicketAction
+              league={LEAGUE}
+              gameId={gameId}
+              startsAt={chatDate}
+              scheduled={state === "pre"}
+              isDark={isDark}
+            />
 
             <Venue
               venueImage={venueImage}

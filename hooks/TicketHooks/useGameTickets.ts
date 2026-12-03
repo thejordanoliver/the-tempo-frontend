@@ -1,29 +1,39 @@
 import { useScreenActivity } from "hooks/useScreenActivity";
 import { useEffect, useState } from "react";
+import type { TicketLink } from "types/tickets";
 import { apiClient } from "utils/apiClient";
 
-type NbaGameTicketsResponse = {
-  tickets: { url: string; startsAt: number } | null;
-};
+type GameTicketsResponse = { tickets: TicketLink | null };
 
-export function useNbaGameTickets(
-  gameId: number | null,
-  start: string | undefined,
+export function useGameTickets(
+  league: string,
+  gameId: string | number | null | undefined,
+  start: string | null | undefined,
+  enabled: boolean,
 ) {
   const { active, activeRef } = useScreenActivity();
   const [result, setResult] = useState<{
-    gameId: number;
-    tickets: NbaGameTicketsResponse["tickets"];
+    key: string;
+    tickets: GameTicketsResponse["tickets"];
   } | null>(null);
   const startsAt = Date.parse(start ?? "");
+  const leagueId = league.trim().toLowerCase();
+  const key = `${leagueId}:${gameId}`;
 
   useEffect(() => {
-    if (!active || !gameId || !Number.isFinite(startsAt)) return;
+    if (
+      !enabled ||
+      !active ||
+      !leagueId ||
+      !gameId ||
+      !Number.isFinite(startsAt)
+    )
+      return;
 
     const controller = new AbortController();
-    const updateTickets = (tickets: NbaGameTicketsResponse["tickets"]) => {
+    const updateTickets = (tickets: GameTicketsResponse["tickets"]) => {
       if (!controller.signal.aborted && activeRef.current) {
-        setResult({ gameId, tickets: startsAt > Date.now() ? tickets : null });
+        setResult({ key, tickets: startsAt > Date.now() ? tickets : null });
       }
     };
 
@@ -42,8 +52,8 @@ export function useNbaGameTickets(
 
     if (startsAt > Date.now()) {
       void apiClient
-        .get<NbaGameTicketsResponse>(
-          `api/basketball/details/tickets/${gameId}`,
+        .get<GameTicketsResponse>(
+          `api/tickets/${encodeURIComponent(leagueId)}/games/${encodeURIComponent(gameId)}`,
           {
             signal: controller.signal,
           },
@@ -56,10 +66,11 @@ export function useNbaGameTickets(
       controller.abort();
       clearTimeout(timer);
     };
-  }, [active, activeRef, gameId, startsAt]);
+  }, [active, activeRef, enabled, leagueId, gameId, key, startsAt]);
 
-  return active &&
-    result?.gameId === gameId &&
+  return enabled &&
+    active &&
+    result?.key === key &&
     result.tickets?.startsAt === startsAt
     ? result.tickets
     : null;
