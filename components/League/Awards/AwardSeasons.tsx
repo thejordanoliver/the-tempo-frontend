@@ -13,7 +13,7 @@ import { getWNBATeamLogo } from "constants/teamsWNBA";
 import { usePreferences } from "contexts/PreferencesContext";
 import { useAwardSchools } from "hooks/LeagueHooks/useAwardSchools";
 import { useAwardSeasons } from "hooks/LeagueHooks/useAwardSeasons";
-import { useChampionTeams } from "hooks/LeagueHooks/useChampionTeams";
+import { useChampions } from "hooks/LeagueHooks/useChampions";
 import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
 import { useMemo, useState } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
@@ -48,7 +48,6 @@ export default function AwardSeasons({ league }: Props) {
   const isDark = resolvedColorScheme === "dark";
   const styles = useMemo(() => AwardTableStyles(isDark), [isDark]);
   const [refreshing, setRefreshing] = useState(false);
-  const [refreshSignal, setRefreshSignal] = useState(0);
   const awards = AWARD_CONFIG[league] ?? [];
   const [selectedAwardValue, setSelectedAward] = useState<
     Exclude<AwardCategory, "all"> | undefined
@@ -136,13 +135,11 @@ export default function AwardSeasons({ league }: Props) {
     league === "nba" ||
     league === "nfl";
 
-  const championTeamsResult = useChampionTeams({
+  const championships = useChampions({
     league,
-    enabled: supportsChampionTeams && showChampionTopThree,
-    refreshToken: refreshSignal,
+    enabled: showChampionTopThree,
   });
-
-  const championTeams = supportsChampionTeams ? championTeamsResult.data : [];
+  const championTeams = supportsChampionTeams ? championships.topChampions : [];
   /* ------------------------------------------------ */
   /* Refresh                                          */
   /* ------------------------------------------------ */
@@ -150,11 +147,7 @@ export default function AwardSeasons({ league }: Props) {
     try {
       setRefreshing(true);
 
-      // This tells child hooks/tables to refresh
-      setRefreshSignal((prev) => prev + 1);
-
-      // This refreshes player awards
-      await Promise.all([refetch()]);
+      await (showChampionTopThree ? championships.refetch() : refetch());
     } finally {
       setRefreshing(false);
     }
@@ -261,7 +254,9 @@ export default function AwardSeasons({ league }: Props) {
           key={`${league}-champions`}
           title={LEAGUE_CHAMPIONS_TITLE[league] ?? "Champions"}
           league={league}
-          refreshSignal={refreshSignal}
+          data={championships.seasons}
+          loading={championships.loading}
+          error={championships.error}
         />
       )}
 

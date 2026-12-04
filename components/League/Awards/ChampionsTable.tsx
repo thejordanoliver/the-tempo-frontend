@@ -11,31 +11,30 @@ import { getWCBBTeamLogo } from "constants/teamsWCBB";
 import { getWCHTeamLogo } from "constants/teamsWCH";
 import { getWNBATeamLogo } from "constants/teamsWNBA";
 import { usePreferences } from "contexts/PreferencesContext";
-import { useChampions } from "hooks/LeagueHooks/useChampions";
+import type { ChampionSeason } from "hooks/LeagueHooks/useChampions";
 import { useMemo } from "react";
 import { FlatList, Image, Text, View } from "react-native";
 import { AwardTableStyles } from "styles/LeagueStyles/AwardTableSyles";
 
 type Props = {
   title: string;
-  refreshSignal?: number;
   league: string;
+  data: ChampionSeason[];
+  loading: boolean;
+  error: string | null;
 };
 
 export default function ChampionsTable({
   title,
   league,
-  refreshSignal,
+  data,
+  loading,
+  error,
 }: Props) {
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
   const styles = AwardTableStyles(isDark);
   const global = useMemo(() => globalStyles(isDark), [isDark]);
-
-  const { data, loading, error } = useChampions({
-    league,
-    refreshToken: refreshSignal,
-  });
 
   if (loading) {
     return (
