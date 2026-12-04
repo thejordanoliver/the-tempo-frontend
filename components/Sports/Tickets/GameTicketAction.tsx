@@ -1,10 +1,11 @@
 import { useGameTickets } from "hooks/TicketHooks/useGameTickets";
+import type { GameTicketLookup } from "types/tickets";
 import GameTicketsLink from "./GameTicketsLink";
 
 type GameTicketActionProps = {
   league: string;
   gameId: string | number | null | undefined;
-  startsAt: string | null | undefined;
+  matchup: GameTicketLookup;
   scheduled: boolean;
   isDark: boolean;
 };
@@ -12,17 +13,11 @@ type GameTicketActionProps = {
 export default function GameTicketAction({
   league,
   gameId,
-  startsAt,
+  matchup,
   scheduled,
   isDark,
 }: GameTicketActionProps) {
-  const tickets = useGameTickets(league, gameId, startsAt, scheduled);
+  const tickets = useGameTickets(league, gameId, matchup, scheduled);
   if (!tickets) return null;
-  return (
-    <GameTicketsLink
-      url={tickets.url}
-      provider={tickets.provider}
-      isDark={isDark}
-    />
-  );
+  return <GameTicketsLink url={tickets.url} isDark={isDark} />;
 }

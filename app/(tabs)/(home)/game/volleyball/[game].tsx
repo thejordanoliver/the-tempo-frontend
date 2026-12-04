@@ -196,7 +196,14 @@ export default function VolleyballGameScreen(
             <GameTicketAction
               league={league}
               gameId={route.gameId}
-              startsAt={score?.date}
+              matchup={{
+                startsAt: score?.date,
+                home: score?.home.fullName ?? score?.home.name,
+                away: score?.away.fullName ?? score?.away.name,
+                venue: baseVenue?.fullName ?? venueName,
+                city: venueCity,
+                region: venueRegion,
+              }}
               scheduled={score?.status.state === "pre"}
               isDark={isDark}
             />

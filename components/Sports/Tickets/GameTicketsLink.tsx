@@ -3,15 +3,11 @@ import { Alert, Linking } from "react-native";
 
 import type { TicketLink } from "types/tickets";
 
-type GameTicketsLinkProps = Pick<TicketLink, "url" | "provider"> & {
+type GameTicketsLinkProps = Pick<TicketLink, "url"> & {
   isDark: boolean;
 };
 
-export default function GameTicketsLink({
-  url,
-  provider,
-  isDark,
-}: GameTicketsLinkProps) {
+export default function GameTicketsLink({ url, isDark }: GameTicketsLinkProps) {
   return (
     <Button
       isDark={isDark}
@@ -20,11 +16,11 @@ export default function GameTicketsLink({
       accessibilityHint="Opens this game’s ticket listing"
       onPress={() => {
         void Linking.openURL(url).catch(() => {
-          Alert.alert(`Couldn’t open ${provider}`, "Please try again.");
+          Alert.alert("Couldn’t open Ticketmaster", "Please try again.");
         });
       }}
     >
-      {`Find tickets on ${provider}`}
+      Find tickets on Ticketmaster
     </Button>
   );
 }

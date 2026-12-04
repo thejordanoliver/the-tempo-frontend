@@ -254,7 +254,7 @@ export function formatDateToUTCYYYYMMDD(
  * - Full: Thu, Nov 26, 4:30 PM
  */
 export function formatDate(
-  date: Date | string,
+  date: Date | string | number,
   isNumeric?: boolean,
   isFullDate?: boolean,
 ): string {

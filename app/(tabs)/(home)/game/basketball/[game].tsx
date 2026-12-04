@@ -648,7 +648,14 @@ export default function GameDetailsScreen(
               <GameTicketAction
                 league={LEAGUE}
                 gameId={gameId}
-                startsAt={chatDate}
+                matchup={{
+                  startsAt: chatDate,
+                  home: score?.home.fullName || homeName,
+                  away: score?.away.fullName || awayName,
+                  venue: baseVenue?.fullName ?? venueName,
+                  city: venueCity,
+                  region: venueRegion,
+                }}
                 scheduled={state === "pre"}
                 isDark={isDark}
               />

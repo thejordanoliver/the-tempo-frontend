@@ -36,6 +36,7 @@ export type Team = {
   uid: string;
   location: string;
   name: string;
+  displayName?: string | null;
   shortName: string;
   code: string;
   color: string;

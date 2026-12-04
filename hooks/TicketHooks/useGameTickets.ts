@@ -1,6 +1,6 @@
 import { useScreenActivity } from "hooks/useScreenActivity";
 import { useEffect, useState } from "react";
-import type { TicketLink } from "types/tickets";
+import type { GameTicketLookup, TicketLink } from "types/tickets";
 import { apiClient } from "utils/apiClient";
 
 type GameTicketsResponse = { tickets: TicketLink | null };
@@ -8,7 +8,7 @@ type GameTicketsResponse = { tickets: TicketLink | null };
 export function useGameTickets(
   league: string,
   gameId: string | number | null | undefined,
-  start: string | null | undefined,
+  matchup: GameTicketLookup,
   enabled: boolean,
 ) {
   const { active, activeRef } = useScreenActivity();
@@ -16,9 +16,32 @@ export function useGameTickets(
     key: string;
     tickets: GameTicketsResponse["tickets"];
   } | null>(null);
+  const {
+    startsAt: start,
+    home,
+    away,
+    venue,
+    city,
+    region,
+    homeShort,
+    awayShort,
+    championship,
+  } = matchup;
   const startsAt = Date.parse(start ?? "");
   const leagueId = league.trim().toLowerCase();
-  const key = `${leagueId}:${gameId}`;
+  const key = JSON.stringify([
+    leagueId,
+    gameId,
+    startsAt,
+    home,
+    away,
+    venue,
+    city,
+    region,
+    homeShort,
+    awayShort,
+    championship,
+  ]);
 
   useEffect(() => {
     if (
@@ -26,6 +49,9 @@ export function useGameTickets(
       !active ||
       !leagueId ||
       !gameId ||
+      !home?.trim() ||
+      !away?.trim() ||
+      !venue?.trim() ||
       !Number.isFinite(startsAt)
     )
       return;
@@ -45,7 +71,7 @@ export function useGameTickets(
           if (startsAt > Date.now()) scheduleExpiry();
           else updateTickets(null);
         },
-        Math.min(remainingMs, 2_147_483_647),
+        Math.max(0, Math.min(remainingMs, 2_147_483_647)),
       );
     };
     scheduleExpiry();
@@ -56,9 +82,24 @@ export function useGameTickets(
           `api/tickets/${encodeURIComponent(leagueId)}/games/${encodeURIComponent(gameId)}`,
           {
             signal: controller.signal,
+            params: {
+              startsAt: new Date(startsAt).toISOString(),
+              home,
+              away,
+              venue,
+              city,
+              region,
+              homeShort,
+              awayShort,
+              championship,
+            },
           },
         )
-        .then(({ data }) => updateTickets(data?.tickets ?? null))
+        .then(({ data }) =>
+          updateTickets(
+            data?.tickets?.provider === "Ticketmaster" ? data.tickets : null,
+          ),
+        )
         .catch(() => updateTickets(null));
     }
 
@@ -66,7 +107,23 @@ export function useGameTickets(
       controller.abort();
       clearTimeout(timer);
     };
-  }, [active, activeRef, enabled, leagueId, gameId, key, startsAt]);
+  }, [
+    active,
+    activeRef,
+    enabled,
+    leagueId,
+    gameId,
+    key,
+    startsAt,
+    home,
+    away,
+    venue,
+    city,
+    region,
+    homeShort,
+    awayShort,
+    championship,
+  ]);
 
   return enabled &&
     active &&
