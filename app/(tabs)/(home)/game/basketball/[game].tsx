@@ -1,4 +1,3 @@
-import GameTicketAction from "components/Sports/Tickets/GameTicketAction";
 import { CustomHeader } from "@/components/CustomHeader";
 import {
   BasketballPlayByPlay,
@@ -115,6 +114,7 @@ export default function GameDetailsScreen(
   const formattedDate = formatDate(gameDate);
   const formattedTime = formatTime(gameDate);
   const holidayLabel = getHolidayLabel(gameDate);
+
   const home = game?.home;
   const away = game?.away;
   const homeId = home?.id ?? 0;
@@ -142,12 +142,10 @@ export default function GameDetailsScreen(
             ? getGLeagueTeam(awayId)
             : getNBATeam(awayId)) ?? emptyAwayTeam;
 
-  const homeCode = home?.code ?? game?.home?.name ?? "";
-  const awayCode = away?.code ?? game?.away?.code ?? "";
-  const homeName =
-    home?.fullName ?? game?.home?.shortName ?? game?.home?.name ?? "";
-  const awayName =
-    away?.fullName ?? game?.away?.shortName ?? game?.away?.name ?? "";
+  const homeCode = home?.code ?? "";
+  const awayCode = away?.code ?? "";
+  const homeName = home?.fullName ?? home?.shortName ?? home?.name ?? "";
+  const awayName = away?.fullName ?? away?.shortName ?? away?.name ?? "";
 
   const isHomeActive = homeTeam.isActive;
   const isAwayActive = awayTeam.isActive;
@@ -644,21 +642,6 @@ export default function GameDetailsScreen(
               />
 
               <Officials officials={officials} isDark={isDark} state={state} />
-
-              <GameTicketAction
-                league={LEAGUE}
-                gameId={gameId}
-                matchup={{
-                  startsAt: chatDate,
-                  home: score?.home.fullName || homeName,
-                  away: score?.away.fullName || awayName,
-                  venue: baseVenue?.fullName ?? venueName,
-                  city: venueCity,
-                  region: venueRegion,
-                }}
-                scheduled={state === "pre"}
-                isDark={isDark}
-              />
 
               <Venue
                 venueImage={venueImage}

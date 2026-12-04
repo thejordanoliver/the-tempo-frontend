@@ -1,4 +1,3 @@
-import GameTicketAction from "components/Sports/Tickets/GameTicketAction";
 import Odds from "components/Sports/Basketball/GameDetails/Odds";
 import { useScrollFade } from "@/hooks/useScrollFade";
 import { useWeather } from "@/hooks/useWeather";
@@ -190,21 +189,6 @@ export default function VolleyballGameScreen(
               homeLogo={homeLogo ?? null}
               awayLogo={awayLogo ?? null}
               odds={details?.odds === undefined ? score?.odds : details.odds}
-              isDark={isDark}
-            />
-
-            <GameTicketAction
-              league={league}
-              gameId={route.gameId}
-              matchup={{
-                startsAt: score?.date,
-                home: score?.home.fullName ?? score?.home.name,
-                away: score?.away.fullName ?? score?.away.name,
-                venue: baseVenue?.fullName ?? venueName,
-                city: venueCity,
-                region: venueRegion,
-              }}
-              scheduled={score?.status.state === "pre"}
               isDark={isDark}
             />
 

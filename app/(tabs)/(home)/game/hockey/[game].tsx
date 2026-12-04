@@ -1,4 +1,3 @@
-import GameTicketAction from "components/Sports/Tickets/GameTicketAction";
 import { CustomHeader } from "@/components/CustomHeader";
 import FanPrediction from "@/components/FanPrediction/FanPrediction";
 import {
@@ -18,6 +17,8 @@ import GameSummary from "@/components/Sports/Hockey/GameDetails/GameSummary";
 import HockeyPlayByPlay from "@/components/Sports/Hockey/GameDetails/PlayByPlay/HockeyPlayByPlay";
 import ShotChart from "@/components/Sports/Hockey/GameDetails/ShotChart";
 import { Colors, globalStyles } from "@/constants/styles";
+import { getMCHTeam, getMCHTeamLogo } from "@/constants/teamsMCH";
+import { getWCHTeam, getWCHTeamLogo } from "@/constants/teamsWCH";
 import { useLiveVotes } from "@/hooks/FanPredictionHooks/useLiveVotes";
 import { useHockeyGameDetails } from "@/hooks/HockeyHooks/useHockeyGameDetails";
 import { useLastFiveGames } from "@/hooks/useLastFiveGames";
@@ -32,7 +33,7 @@ import {
 import CustomActivityIndicator from "components/CustomActivityIndicator";
 import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceholder";
 import Odds from "components/Sports/Basketball/GameDetails/Odds";
-import { getNHLTeam } from "constants/teamsNHL";
+import { getNHLTeam, getNHLTeamLogo } from "constants/teamsNHL";
 import { useNotifications } from "contexts/NotificationContext";
 import { usePreferences } from "contexts/PreferencesContext";
 import { useLocalSearchParams, useNavigation } from "expo-router";
@@ -43,7 +44,6 @@ import { useLayoutEffect, useMemo } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { gameDetailsScreenStyles } from "styles/GameDetailStyles/GameDetailsScreenStyles";
 import { emptyAwayTeam, emptyHomeTeam } from "types/team";
-import { resolveImage } from "utils/customheader/utils";
 import {
   formatPeriod,
   formatVenueAddress,
@@ -86,13 +86,11 @@ export default function GameDetailsScreen(
 
   const routeLeague =
     getFirstParam(params.league) ?? getFirstParam(params.leagueId);
-  const LEAGUE =
-    routeGame?.league?.code ??
-    (routeLeague === "91" || routeLeague === "mch"
-      ? "mch"
-      : routeLeague === "92" || routeLeague === "wch"
-        ? "wch"
-        : "nhl");
+
+  const LEAGUE = routeGame?.league?.code ?? routeLeague ?? "nhl";
+  const isNHL = LEAGUE === "nhl";
+  const isMCH = LEAGUE === "mch";
+
   const parsedGameId = Number(routeGame?.id ?? getFirstParam(params.game));
   const gameId =
     Number.isSafeInteger(parsedGameId) && parsedGameId > 0 ? parsedGameId : 0;
@@ -125,46 +123,77 @@ export default function GameDetailsScreen(
 
   const homeId = home?.id ?? 0;
   const awayId = away?.id ?? 0;
-  const homeTeam = score?.home ?? home;
-  const awayTeam = score?.away ?? away;
+
+  const homeTeam =
+    (isNHL
+      ? getNHLTeam(homeId)
+      : isMCH
+        ? getMCHTeam(homeId)
+        : getWCHTeam(homeId)) ?? emptyHomeTeam;
+
+  const awayTeam =
+    (isNHL
+      ? getNHLTeam(awayId)
+      : isMCH
+        ? getMCHTeam(awayId)
+        : getWCHTeam(awayId)) ?? emptyAwayTeam;
+
+  const homeLogo =
+    homeTeam.id === emptyHomeTeam.id
+      ? emptyHomeTeam.logo
+      : isNHL
+        ? getNHLTeamLogo(homeId, isDark)
+        : isMCH
+          ? getMCHTeamLogo(homeId, isDark)
+          : getWCHTeamLogo(homeId, isDark);
+
+  const awayLogo =
+    homeTeam.id === emptyHomeTeam.id
+      ? emptyHomeTeam.logo
+      : isNHL
+        ? getNHLTeamLogo(awayId, isDark)
+        : isMCH
+          ? getMCHTeamLogo(awayId, isDark)
+          : getWCHTeamLogo(awayId, isDark);
+
+  const homeHeaderLogo =
+    homeTeam.id === emptyHomeTeam.id
+      ? emptyHomeTeam.logo
+      : isNHL
+        ? getNHLTeamLogo(homeId, true)
+        : isMCH
+          ? getMCHTeamLogo(homeId, true)
+          : getWCHTeamLogo(homeId, true);
+
+  const awayHeaderLogo =
+    awayTeam.id === emptyAwayTeam.id
+      ? emptyAwayTeam.logo
+      : isNHL
+        ? getNHLTeamLogo(awayId, true)
+        : isMCH
+          ? getMCHTeamLogo(awayId, true)
+          : getWCHTeamLogo(awayId, true);
+
+  const homeCode = home?.code ?? "";
+  const awayCode = away?.code ?? "";
+
+  const isHomeActive = homeTeam.isActive;
+  const isAwayActive = awayTeam.isActive;
+
+  const awayColor =
+    awayTeam.primaryColor ??
+    away?.primaryColor ??
+    away?.secondaryColor ??
+    Colors.midTone;
+
+  const homeColor =
+    homeTeam.primaryColor ??
+    home?.primaryColor ??
+    home?.secondaryColor ??
+    Colors.midTone;
+
   const { teamDetails: homeTeamDetails } = useTeams(LEAGUE, homeId);
   const { teamDetails: awayTeamDetails } = useTeams(LEAGUE, awayId);
-  const localHome = LEAGUE === "nhl" ? getNHLTeam(homeId) : undefined;
-  const localAway = LEAGUE === "nhl" ? getNHLTeam(awayId) : undefined;
-  const homeLogoSource =
-    homeTeam?.logo || home?.logo || homeTeamDetails?.logo || localHome?.logo;
-  const awayLogoSource =
-    awayTeam?.logo || away?.logo || awayTeamDetails?.logo || localAway?.logo;
-  const homeHeaderSource =
-    homeTeam?.logoDark ||
-    home?.logoDark ||
-    homeTeamDetails?.logoDark ||
-    localHome?.logoLight ||
-    homeLogoSource;
-  const awayHeaderSource =
-    awayTeam?.logoDark ||
-    away?.logoDark ||
-    awayTeamDetails?.logoDark ||
-    localAway?.logoLight ||
-    awayLogoSource;
-  const homeHeaderLogo = useMemo(
-    () => resolveImage(homeHeaderSource) ?? emptyHomeTeam.logo,
-    [homeHeaderSource],
-  );
-  const awayHeaderLogo = useMemo(
-    () => resolveImage(awayHeaderSource) ?? emptyAwayTeam.logo,
-    [awayHeaderSource],
-  );
-  const homeLogo = isDark
-    ? homeHeaderLogo
-    : (resolveImage(homeLogoSource) ?? emptyHomeTeam.logo);
-  const awayLogo = isDark
-    ? awayHeaderLogo
-    : (resolveImage(awayLogoSource) ?? emptyAwayTeam.logo);
-  const awayCode = awayTeam?.code ?? "";
-  const homeCode = homeTeam?.code ?? "";
-  const awayColor = awayTeam?.primaryColor ?? Colors.midTone;
-  const homeColor = homeTeam?.primaryColor ?? Colors.midTone;
 
   const homeLastGames = useLastFiveGames(homeId, "hockey", LEAGUE).games;
   const awayLastGames = useLastFiveGames(awayId, "hockey", LEAGUE).games;
@@ -218,6 +247,13 @@ export default function GameDetailsScreen(
         away: score.periodScores.map((p) => p.away.toString()),
       }
     : undefined;
+
+  const odds =
+    details?.odds === undefined
+      ? game?.odds
+      : Array.isArray(details.odds)
+        ? null
+        : details.odds;
 
   const {
     votes: liveVotes,
@@ -355,8 +391,8 @@ export default function GameDetailsScreen(
         onMomentumScrollEnd={handleScrollEnd}
       >
         <GameHeader
-          isHomeActive={homeTeamDetails?.isActive ?? false}
-          isAwayActive={awayTeamDetails?.isActive ?? false}
+          isHomeActive={isHomeActive}
+          isAwayActive={isAwayActive}
           // Game details
           headline={headline}
           league={LEAGUE}
@@ -458,13 +494,7 @@ export default function GameDetailsScreen(
               awayId={awayId}
               awayCode={awayCode}
               awayLogo={awayLogo}
-              odds={
-                details?.odds === undefined
-                  ? (score?.odds ?? game?.odds)
-                  : Array.isArray(details.odds)
-                    ? null
-                    : details.odds
-              }
+              odds={odds}
               isDark={isDark}
             />
 
@@ -544,21 +574,6 @@ export default function GameDetailsScreen(
             />
 
             <Officials officials={officials} isDark={isDark} state={state} />
-
-            <GameTicketAction
-              league={LEAGUE}
-              gameId={gameId}
-              matchup={{
-                startsAt: chatDate,
-                home: score?.home.fullName ?? home?.name,
-                away: score?.away.fullName ?? away?.name,
-                venue: baseVenue?.fullName ?? venueName,
-                city: venueCity,
-                region: venueRegion,
-              }}
-              scheduled={state === "pre"}
-              isDark={isDark}
-            />
 
             <Venue
               venueImage={venueImage}

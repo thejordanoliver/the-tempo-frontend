@@ -26,9 +26,9 @@ import {
   BottomSheetModal,
   BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
-import MCBBLogo from "assets/College_Logos/Conference_Logos/MCBB.png";
-import CFBLogo from "assets/College_Logos/Conference_Logos/CFB.png";
-import WCBBLogo from "assets/College_Logos/Conference_Logos/WCBB.png";
+import MCBBLogo from "assets/College/Conference_Logos/MCBB.png";
+import CFBLogo from "assets/College/Conference_Logos/CFB.png";
+import WCBBLogo from "assets/College/Conference_Logos/WCBB.png";
 import { Colors } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 

@@ -41,6 +41,7 @@ export type Team = {
   logo?: string | null;
   logoDark?: string | null;
   primaryColor?: string | null;
+  secondaryColor: string | null;
   id: string;
   guid: string;
   uid: string;

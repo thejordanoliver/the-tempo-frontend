@@ -208,29 +208,24 @@ export type AwardCategory =
 
 export type AwardSeason = {
   id: number;
-  season: string;
+  season: string | number;
   league: LeagueType;
-  award_type:
-    | "mvp"
-    | "roy"
-    | "dpoy"
-    | "sixthman"
-    | "coy"
-    | "mip"
-    | "heisman"
-    | "fmvp";
-
-  player_id?: number | null;
-  player_name: string;
+  awardType: Exclude<AwardCategory, "all">;
+  playerId?: number | null;
+  playerName?: string | null;
   voting?: string | null;
   age?: number | null;
   summary: string;
   coach?: string;
   school: string;
-  award_team?: Team;
-  current_team?: Team;
-  current_team_id?: number | null;
-  created_at: string;
+  teamId?: number | null;
+  teamCode?: string | null;
+  team?: Pick<Team, "name"> | null;
+  awardTeam?: Team | null;
+  currentTeam?: Team | null;
+  currentTeamId?: number | null;
+  createdAt: string;
+  updatedAt?: string | null;
 };
 
 export const AWARD_CONFIG: Partial<

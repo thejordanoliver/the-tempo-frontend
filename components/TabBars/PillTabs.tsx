@@ -1,8 +1,7 @@
-// components/Tabs/PillTabs.tsx
-import { useReducedMotion } from "hooks/useReducedMotion";
 import { Colors, Fonts, MIN_TOUCH_TARGET } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useReducedMotion } from "hooks/useReducedMotion";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   LayoutChangeEvent,
   Pressable,
@@ -14,7 +13,12 @@ import {
   ViewStyle,
   type ScrollViewInstance,
 } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 
 export type PillTabOption<T extends string = string> = {
   label: string;
@@ -40,6 +44,40 @@ type Props<T extends string = string> = {
   scrollable?: boolean;
   minTabWidth?: number;
 };
+
+function SelectionPill({
+  layout,
+  style,
+  duration,
+}: {
+  layout?: TabLayout;
+  style: StyleProp<ViewStyle>;
+  duration: number;
+}) {
+  const position = useSharedValue<TabLayout>({ x: 0, width: 0 });
+  const measured = useRef(false);
+
+  useLayoutEffect(() => {
+    if (!layout) return;
+
+    position.set(
+      measured.current && duration > 0
+        ? withTiming(layout, {
+            duration,
+            easing: Easing.bezier(0.42, 0, 0.58, 1),
+          })
+        : layout,
+    );
+    measured.current = true;
+  }, [duration, layout, position]);
+
+  const animatedStyle = useAnimatedStyle(() => {
+    const { x, width } = position.get();
+    return { width, transform: [{ translateX: x }] };
+  }, [position]);
+
+  return <Animated.View pointerEvents="none" style={[style, animatedStyle]} />;
+}
 
 export default function PillTabs<T extends string = string>({
   tabs,
@@ -67,8 +105,9 @@ export default function PillTabs<T extends string = string>({
   const shouldScroll = scrollable ?? tabs.length > 3;
 
   const selectedTabLayout = tabLayouts[String(selectedValue)];
+  const transitionDuration = reduceMotion ? 0 : animationDuration;
   const transition = {
-    transitionDuration: reduceMotion ? 0 : animationDuration,
+    transitionDuration,
     transitionTimingFunction: "ease-in-out",
   } as const;
 
@@ -125,21 +164,11 @@ export default function PillTabs<T extends string = string>({
           accessibilityRole="tablist"
           style={[styles.tabsTrack, !shouldScroll && styles.tabsTrackFull]}
         >
-          {selectedTabLayout ? (
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                styles.tabContainerActive,
-                {
-                  width: selectedTabLayout.width,
-                  transform: [{ translateX: selectedTabLayout.x }],
-                  transitionProperty: ["transform", "width"],
-                  ...transition,
-                },
-                activeTabStyle,
-              ]}
-            />
-          ) : null}
+          <SelectionPill
+            layout={selectedTabLayout}
+            style={[styles.tabContainerActive, activeTabStyle]}
+            duration={transitionDuration}
+          />
 
           {tabs.map((tab) => {
             const active = selectedValue === tab.value;

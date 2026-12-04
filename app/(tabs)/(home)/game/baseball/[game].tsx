@@ -1,17 +1,9 @@
-import GameTicketAction from "components/Sports/Tickets/GameTicketAction";
-import {
-  getFirstParam,
-  parseGameParam,
-} from "utils/navigation/gameRouteParams";
-import Odds from "components/Sports/Basketball/GameDetails/Odds";
-import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceholder";
 import BoxScore from "@/components/Sports/Baseball/GameDetails/BoxScore";
 import GameLeaders from "@/components/Sports/Baseball/GameDetails/GameLeaders";
 import PlayByPlay from "@/components/Sports/Baseball/GameDetails/PlayByPlay/PlayByPlay";
 import {
   FanPrediction,
   GameLiveChatOverlay,
-  Venue,
   GameTeamStats,
   HeadCoaches,
   Highlights,
@@ -20,6 +12,7 @@ import {
   MatchupPredictor,
   Officials,
   TeamInjuries,
+  Venue,
 } from "@/components/Sports/Basketball/GameDetails";
 import { useLiveVotes } from "@/hooks/FanPredictionHooks/useLiveVotes";
 import useTeams from "@/hooks/useTeams";
@@ -31,7 +24,9 @@ import {
 } from "@/utils/common/dateUtils";
 import CustomActivityIndicator from "components/CustomActivityIndicator";
 import { CustomHeader } from "components/CustomHeader";
+import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceholder";
 import GameHeader from "components/Sports/Baseball/GameDetails/GameHeader";
+import Odds from "components/Sports/Basketball/GameDetails/Odds";
 import { Colors } from "constants/styles";
 import { getCBTeam, getCBTeamLogo } from "constants/teamsCB";
 import { getMLBTeam, getMLBTeamLogo } from "constants/teamsMLB";
@@ -54,6 +49,10 @@ import { BaseballGameCardProps } from "types/baseball/baseball";
 import { emptyAwayTeam, emptyHomeTeam } from "types/team";
 import { formatVenueAddress, getBroadcastDisplay } from "utils/games/games";
 import { isGameFinalStatus } from "utils/games/gameStatus";
+import {
+  getFirstParam,
+  parseGameParam,
+} from "utils/navigation/gameRouteParams";
 
 type RouteParams = {
   game?: string | string[];
@@ -153,10 +152,10 @@ export default function GameDetailsScreen(
         ? getCBTeam(awayId)
         : getMLBTeam(awayId)) ?? emptyAwayTeam;
 
-  const homeCode = homeTeam.code ?? home?.code ?? "";
-  const awayCode = awayTeam.code ?? away?.code ?? "";
-  const homeName = homeTeam.fullName ?? home?.name ?? "";
-  const awayName = awayTeam.fullName ?? away?.name ?? "";
+  const homeCode = home?.code ?? "";
+  const awayCode = away?.code ?? "";
+  const homeName = home?.fullName ?? home?.shortName ?? home?.name ?? "";
+  const awayName = away?.fullName ?? away?.shortName ?? away?.name ?? "";
 
   const homeLogo =
     homeTeam.id === emptyHomeTeam.id
@@ -604,21 +603,6 @@ export default function GameDetailsScreen(
             />
 
             <Officials officials={officials} isDark={isDark} state={state} />
-
-            <GameTicketAction
-              league={LEAGUE}
-              gameId={gameId}
-              matchup={{
-                startsAt: chatDate,
-                home: score?.home.fullName || home?.fullName || homeName,
-                away: score?.away.fullName || away?.fullName || awayName,
-                venue: baseVenue?.fullName ?? venueName,
-                city: venueCity,
-                region: venueRegion,
-              }}
-              scheduled={state === "pre"}
-              isDark={isDark}
-            />
 
             <Venue
               venueImage={venueImage}

@@ -1,9 +1,3 @@
-import GameTicketAction from "components/Sports/Tickets/GameTicketAction";
-import {
-  getRouteGameId,
-  getRouteLeague,
-  parseGameParam,
-} from "utils/navigation/gameRouteParams";
 import { CustomHeader } from "@/components/CustomHeader";
 import {
   FanPrediction,
@@ -63,6 +57,11 @@ import {
   getHolidayLabel,
   safeDate,
 } from "utils/common/dateUtils";
+import {
+  getRouteGameId,
+  getRouteLeague,
+  parseGameParam,
+} from "utils/navigation/gameRouteParams";
 
 type RouteParams = {
   game?: string | string[];
@@ -167,10 +166,13 @@ export default function GameDetailsScreen(
           ? getCFBTeamLogo(awayId, true)
           : getUFLTeamLogo(awayId, true);
 
-  const homeCode = homeTeam.code ?? home?.code ?? "";
-  const awayCode = awayTeam.code ?? away?.code ?? "";
-  const homeName = homeTeam.fullName ?? home?.name ?? "";
-  const awayName = awayTeam.fullName ?? away?.name ?? "";
+  const homeCode = home?.code ?? "";
+  const awayCode = away?.code ?? "";
+  const homeName = home?.fullName ?? home?.shortName ?? home?.name ?? "";
+  const awayName = away?.fullName ?? away?.shortName ?? away?.name ?? "";
+
+  const isHomeActive = homeTeam.isActive;
+  const isAwayActive = awayTeam.isActive;
 
   const awayColor =
     awayTeam.primaryColor ??
@@ -414,8 +416,8 @@ export default function GameDetailsScreen(
         stickyHeaderIndices={[0]}
       >
         <GameHeader
-          isHomeActive={homeTeam.isActive}
-          isAwayActive={awayTeam.isActive}
+          isHomeActive={isHomeActive}
+          isAwayActive={isAwayActive}
           // Game details
           headline={headline}
           league={LEAGUE}
@@ -654,38 +656,6 @@ export default function GameDetailsScreen(
             />
 
             <Officials officials={officials} isDark={isDark} state={state} />
-
-            <GameTicketAction
-              league={LEAGUE}
-              gameId={gameId}
-              matchup={{
-                startsAt: chatDate,
-                home:
-                  score?.home.displayName ||
-                  home?.fullName ||
-                  home?.name ||
-                  score?.home.name,
-                away:
-                  score?.away.displayName ||
-                  away?.fullName ||
-                  away?.name ||
-                  score?.away.name,
-                venue: baseVenue?.fullName ?? venueName,
-                city: venueCity,
-                region: venueRegion,
-                homeShort: isCFB
-                  ? score?.home.location || home?.shortName
-                  : undefined,
-                awayShort: isCFB
-                  ? score?.away.location || away?.shortName
-                  : undefined,
-                championship: isCFB
-                  ? details?.headline || game?.headline
-                  : undefined,
-              }}
-              scheduled={Boolean(score) && state === "pre"}
-              isDark={isDark}
-            />
 
             <Venue
               venueImage={venueImage}

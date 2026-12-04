@@ -4,13 +4,15 @@ import timezone from "dayjs/plugin/timezone.js";
 import utc from "dayjs/plugin/utc.js";
 import { flush, sportsHookHarness } from "./helpers/sportsHookHarness.mjs";
 
-test("league tickets cover the selected local day across the daylight saving change", async (t) => {
+test("league tickets cover the local day when localized dates cannot be parsed", async (t) => {
   const originalTimeZone = process.env.TZ;
   process.env.TZ = "Europe/London";
   t.after(() => {
     if (originalTimeZone === undefined) delete process.env.TZ;
     else process.env.TZ = originalTimeZone;
   });
+  // Hermes on iOS can reject the localized date string returned for this zone.
+  t.mock.method(Date.prototype, "toLocaleString", () => "Unparseable date");
 
   const events = [
     ["previous-day", "2030-03-30T23:59:59Z"],

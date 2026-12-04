@@ -1,13 +1,15 @@
 import dayjs from "dayjs";
-import timezone from "dayjs/plugin/timezone";
-import utc from "dayjs/plugin/utc";
 import { useScreenActivity } from "hooks/useScreenActivity";
 import { useEffect, useState } from "react";
 import type { LeagueTicketsResponse } from "types/tickets";
 import { apiClient } from "utils/apiClient";
 
-dayjs.extend(utc);
-dayjs.extend(timezone);
+const easternDate = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 
 export function useLeagueTickets(
   league: string,
@@ -34,6 +36,10 @@ export function useLeagueTickets(
     };
 
     const day = dayjs(date);
+    if (!day.isValid()) {
+      settle(null);
+      return;
+    }
     const start = day.valueOf();
     const end = day.add(1, "day").startOf("day").valueOf();
     if (end <= Date.now()) {
@@ -41,9 +47,11 @@ export function useLeagueTickets(
       return;
     }
 
-    // The API window starts on an Eastern calendar day. Request the one
-    // containing local midnight so the response covers the full local day.
-    const scheduleDate = day.tz("America/New_York").format("YYYY-MM-DD");
+    // Format local midnight directly to avoid parsing a localized date on iOS.
+    const parts = Object.fromEntries(
+      easternDate.formatToParts(start).map(({ type, value }) => [type, value]),
+    );
+    const scheduleDate = `${parts.year}-${parts.month}-${parts.day}`;
     void apiClient
       .get<LeagueTicketsResponse>(
         `api/tickets/${encodeURIComponent(leagueId)}`,

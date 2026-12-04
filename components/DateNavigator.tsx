@@ -1,4 +1,5 @@
 // components/DateNavigator.tsx
+import { Ionicons } from "@expo/vector-icons";
 import {
   activeOpacity,
   Colors,
@@ -7,7 +8,7 @@ import {
 } from "constants/styles";
 import dayjs from "dayjs";
 import { useCallback, useMemo } from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 type Props = {
   selectedDate: Date;
@@ -44,10 +45,7 @@ export default function DateNavigator({
         style={styles.dateNavButton}
         activeOpacity={activeOpacity}
       >
-        <Image
-          source={require("../assets/icons/back.png")}
-          style={styles.arrowIcon}
-        />
+        <Ionicons name="chevron-back" size={20} />
       </TouchableOpacity>
 
       <TouchableOpacity
@@ -68,10 +66,7 @@ export default function DateNavigator({
         style={styles.dateNavButton}
         activeOpacity={activeOpacity}
       >
-        <Image
-          source={require("../assets/icons/forward.png")}
-          style={styles.arrowIcon}
-        />
+        <Ionicons name="chevron-forward" size={20} />
       </TouchableOpacity>
     </View>
   );

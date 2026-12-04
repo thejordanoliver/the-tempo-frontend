@@ -26,8 +26,8 @@ export type ChampionTeam = {
     code: string;
     name: string;
     shortName?: string;
-    logo: string | null;
-    logoDark: string | null;
+    logo: string;
+    logoDark: string;
     color?: string;
   };
   totalChampionships: number;

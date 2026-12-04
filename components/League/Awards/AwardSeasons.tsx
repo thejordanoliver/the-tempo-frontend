@@ -1,314 +1,211 @@
 import Dropdown from "components/Dropdown";
-import { Colors } from "constants/styles";
-import { getNBATeamLogo } from "constants/teams";
-import { getCFBTeamLogo } from "constants/teamsCFB";
-import { getMCBBTeamLogo } from "constants/teamsMCBB";
-import { getMCHTeamLogo } from "constants/teamsMCH";
-import { getMLBTeamLogo } from "constants/teamsMLB";
-import { getNFLTeamLogo } from "constants/teamsNFL";
-import { getNHLTeamLogo } from "constants/teamsNHL";
-import { getWCBBTeamLogo } from "constants/teamsWCBB";
-import { getWCHTeamLogo } from "constants/teamsWCH";
-import { getWNBATeamLogo } from "constants/teamsWNBA";
+import PillTabs from "components/TabBars/PillTabs";
 import { usePreferences } from "contexts/PreferencesContext";
 import { useAwardSchools } from "hooks/LeagueHooks/useAwardSchools";
 import { useAwardSeasons } from "hooks/LeagueHooks/useAwardSeasons";
 import { useChampions } from "hooks/LeagueHooks/useChampions";
-import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
 import { useMemo, useState } from "react";
-import { RefreshControl, ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { AwardTableStyles } from "styles/LeagueStyles/AwardTableSyles";
-import { AWARD_CONFIG, AwardCategory } from "types/types";
-import AwardSchoolsTable from "./AwardSchoolsTable";
-import { AwardSeasonsTable } from "./AwardSeasonsTable";
-import ChampionsTable from "./ChampionsTable";
+import { AWARD_CONFIG, type AwardCategory } from "types/types";
+import AwardArchive from "./AwardArchive";
+import {
+  awardWinnerEntry,
+  championEntry,
+  getAwardSchoolLogo,
+  rankAwardSchools,
+} from "../../../utils/awardEntries";
 import TopThreeTeams from "./TopThreeTeams";
+
 type ViewMode = "players" | "champions" | "teams";
+type Category = Exclude<AwardCategory, "all">;
+
+const VIEW_TABS = [
+  { label: "Players", value: "players" },
+  { label: "Championships", value: "champions" },
+  { label: "Teams", value: "teams" },
+] as const;
 
 const LEAGUE_CHAMPIONS_TITLE: Partial<Record<string, string>> = {
   cfb: "College Football Champions",
   wnba: "WNBA Champions",
-  mcbb: "Men's College Basketball Champions",
-  wcbb: "Women's College Basketball Champions",
+  mcbb: "Men’s College Basketball Champions",
+  wcbb: "Women’s College Basketball Champions",
   nba: "NBA Champions",
   nfl: "Super Bowl Champions",
   mlb: "World Series Champions",
   nhl: "Stanley Cup Champions",
-  mch: "Men's College Hockey National Champions",
-  wch: "Women's College Hockey National Champions",
+  mch: "Men’s College Hockey National Champions",
+  wch: "Women’s College Hockey National Champions",
 };
 
-type Props = {
-  league: string;
-};
-
-export default function AwardSeasons({ league }: Props) {
-  const navigationContentStyle = useNavigationBarContentStyle();
+export default function AwardSeasons({ league }: { league: string }) {
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
-  const styles = useMemo(() => AwardTableStyles(isDark), [isDark]);
+  const styles = AwardTableStyles(isDark);
   const [refreshing, setRefreshing] = useState(false);
   const awards = AWARD_CONFIG[league] ?? [];
-  const [selectedAwardValue, setSelectedAward] = useState<
-    Exclude<AwardCategory, "all"> | undefined
-  >(() => awards[0]?.value);
+  const [selectedAwardValue, setSelectedAward] = useState<Category>();
   const selectedAward =
-    awards.find(({ value }) => value === selectedAwardValue)?.value ??
-    awards[0]?.value;
+    awards.find(({ value }) => value === selectedAwardValue) ?? awards[0];
   const championshipsOnly = league === "mch" || league === "wch";
-  const [selectedViewMode, setViewMode] = useState<ViewMode>("players");
-  const viewMode = championshipsOnly ? "champions" : selectedViewMode;
+  const schoolLeague =
+    league === "cfb" || league === "mcbb" || league === "wcbb"
+      ? league
+      : undefined;
+  const [selectedView, setView] = useState<ViewMode>("players");
+  const view = championshipsOnly
+    ? "champions"
+    : selectedView === "teams" && !schoolLeague
+      ? "players"
+      : selectedView;
 
-  const VIEW_MODE_OPTIONS = [
-    { label: "Players", value: "players" },
-    { label: "Championships", value: "champions" },
-
-    // Only show "Teams" for CFB, MCBB, WCBB
-    ...(league === "cfb" || league === "mcbb" || league === "wcbb"
-      ? [{ label: "Teams", value: "teams" }]
-      : []),
-  ];
-
-  const apiLeague = useMemo(() => {
-    switch (league) {
-      case "cfb":
-        return "cfb";
-      case "mcbb":
-        return "mcbb";
-      case "wcbb":
-        return "wcbb";
-
-      default:
-        return undefined;
-    }
-  }, [league]);
-
-  const { data, loading, error, refetch } = useAwardSeasons({
-    league,
-    enabled: !championshipsOnly,
+  const playerAwards = useAwardSeasons({ league, enabled: !championshipsOnly });
+  const schoolAwards = useAwardSchools({
+    league: schoolLeague,
+    category: selectedAward?.value,
+    enabled: Boolean(schoolLeague && view === "teams"),
   });
-  const showAwardTopThree =
-    (league === "cfb" || league === "mcbb" || league === "wcbb") &&
-    viewMode === "teams";
-  const {
-    data: awardSchools,
-    loading: awardSchoolsLoading,
-    error: awardSchoolsError,
-  } = useAwardSchools({
-    league: apiLeague,
-    category: selectedAward,
-    enabled: showAwardTopThree,
-  });
-
-  const dataByCategory = useMemo(() => {
-    const grouped: Record<string, any[]> = {};
-
-    data.forEach((row) => {
-      const key = row.award_type;
-      if (!grouped[key]) grouped[key] = [];
-      grouped[key].push(row);
-    });
-
-    return grouped;
-  }, [data]);
-  /* ------------------------------------------------ */
-  /* League → API mapping (FIXED + SAFE)             */
-  /* ------------------------------------------------ */
-
-  /* ------------------------------------------------ */
-  /* Award Teams Hook                                */
-  /* ------------------------------------------------ */
-
-  /* ------------------------------------------------ */
-  /* Champion Teams Hook                             */
-  /* ------------------------------------------------ */
-
-  const showChampionTopThree = viewMode === "champions";
-  const supportsChampionTeams =
-    championshipsOnly ||
-    league === "nhl" ||
-    league === "mlb" ||
-    league === "cfb" ||
-    league === "mcbb" ||
-    league === "wcbb" ||
-    league === "wnba" ||
-    league === "nba" ||
-    league === "nfl";
-
   const championships = useChampions({
     league,
-    enabled: showChampionTopThree,
+    enabled: view === "champions",
   });
-  const championTeams = supportsChampionTeams ? championships.topChampions : [];
-  /* ------------------------------------------------ */
-  /* Refresh                                          */
-  /* ------------------------------------------------ */
-  const handleRefresh = async () => {
-    try {
-      setRefreshing(true);
 
-      await (showChampionTopThree ? championships.refetch() : refetch());
+  const rankedSchools = useMemo(
+    () => rankAwardSchools(schoolAwards.data),
+    [schoolAwards.data],
+  );
+  const current =
+    view === "champions"
+      ? championships
+      : view === "teams"
+        ? schoolAwards
+        : playerAwards;
+
+  const schoolLeaders =
+    view === "teams" && !schoolAwards.loading && !schoolAwards.error
+      ? rankedSchools.slice(0, 3).map(({ team, totalAwards }) => ({
+          id: team.id,
+          name: team.name || team.shortName || "Unknown team",
+          code: team.code,
+          logo: isDark ? team.logoDark || team.logo : team.logo,
+          value: totalAwards,
+        }))
+      : [];
+
+  const championshipLeaders =
+    view === "champions" && !championships.loading
+      ? championships.topChampions.map(({ team, totalChampionships }) => ({
+          id: team.id,
+          name: team.name,
+          code: team.code,
+          logo: isDark ? team.logoDark || team.logo : team.logo,
+          value: totalChampionships,
+        }))
+      : [];
+
+  const controls = (
+    <>
+      {!championshipsOnly ? (
+        <View style={styles.controls}>
+          <PillTabs<ViewMode>
+            tabs={schoolLeague ? VIEW_TABS : VIEW_TABS.slice(0, 2)}
+            selectedValue={view}
+            onChange={setView}
+            containerStyle={styles.viewTabs}
+            tabStyle={styles.tab}
+          />
+          {view !== "champions" && selectedAward ? (
+            <Dropdown
+              options={awards.map(({ title, value }) => ({
+                label: title,
+                value,
+              }))}
+              selectedValue={selectedAward.value}
+              onSelect={(value) => setSelectedAward(value as Category)}
+              accessibilityLabel="Choose award"
+              triggerIcon="ribbon-outline"
+              labelLines={2}
+              isDark={isDark}
+              style={styles.picker}
+              scrollToSelected
+              overlay
+            />
+          ) : null}
+        </View>
+      ) : null}
+      {championshipLeaders.length > 0 ? (
+        <TopThreeTeams
+          teams={championshipLeaders}
+          metric="championships"
+          isDark={isDark}
+        />
+      ) : null}
+      {schoolLeaders.length > 0 ? (
+        <TopThreeTeams teams={schoolLeaders} metric="awards" isDark={isDark} />
+      ) : null}
+    </>
+  );
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await current.refetch();
     } finally {
       setRefreshing(false);
     }
   };
-  /* ------------------------------------------------ */
-  /* Render                                           */
-  /* ------------------------------------------------ */
+
+  const archive =
+    view === "champions"
+      ? {
+          title: LEAGUE_CHAMPIONS_TITLE[league] ?? "Champions",
+          entries: championships.seasons.map((row) =>
+            championEntry(row, league, isDark),
+          ),
+          nameLabel: "Team",
+          valueLabel: "Season",
+          spotlight: "champion" as const,
+          emptyMessage: "No championships recorded yet.",
+        }
+      : view === "teams"
+        ? {
+            title: "Awards by team",
+            entries: rankedSchools.map(
+              ({ team, totalAwards, uniquePlayers }) => ({
+                key: String(team.id),
+                name: team.name || team.shortName || "Unknown team",
+                logo: getAwardSchoolLogo(league, team, isDark),
+                value: String(totalAwards),
+                valueDetail: `${uniquePlayers} ${uniquePlayers === 1 ? "player" : "players"}`,
+              }),
+            ),
+            nameLabel: "Team",
+            valueLabel: "Awards",
+            emptyMessage: "No teams have recorded this award.",
+          }
+        : {
+            title: "Winners by season",
+            entries: playerAwards.data
+              .filter(({ awardType }) => awardType === selectedAward?.value)
+              .map(awardWinnerEntry),
+            nameLabel: "Winner",
+            valueLabel: "Season",
+            spotlight: "winner" as const,
+            emptyMessage: "No winners recorded for this award.",
+          };
 
   return (
-    <ScrollView
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={handleRefresh}
-          tintColor={isDark ? Colors.white : Colors.black}
-        />
-      }
-      contentContainerStyle={navigationContentStyle(
-        styles.contentContainerStyle,
-      )}
-    >
-      {!championshipsOnly && (
-        <View style={styles.dropdownRow}>
-          {viewMode !== "champions" && awards.length > 0 && (
-            <Dropdown
-              options={awards.map(({ label, value }) => ({ label, value }))}
-              selectedValue={selectedAward}
-              onSelect={(val) =>
-                setSelectedAward(val as Exclude<AwardCategory, "all">)
-              }
-              isDark={isDark}
-            />
-          )}
-
-          <Dropdown
-            options={VIEW_MODE_OPTIONS}
-            selectedValue={viewMode}
-            onSelect={(val) => setViewMode(val as ViewMode)}
-            isDark={isDark}
-            width={160}
-          />
-        </View>
-      )}
-
-      {/* ------------------------------------------------ */}
-      {/* Champion Top 3                                   */}
-      {/* ------------------------------------------------ */}
-
-      {showChampionTopThree && championTeams.length > 0 && (
-        <TopThreeTeams
-          teams={championTeams.map((t) => ({
-            team: t.team,
-            value: t.totalChampionships,
-            logo:
-              league === "mch"
-                ? getMCHTeamLogo(t.team.id, isDark)
-                : league === "wch"
-                  ? getWCHTeamLogo(t.team.id, isDark)
-                  : league === "nba"
-                    ? getNBATeamLogo(t.team.id, isDark)
-                    : league === "wnba"
-                      ? getWNBATeamLogo(t.team.id, isDark)
-                      : league === "cfb"
-                        ? getCFBTeamLogo(t.team.id, isDark)
-                        : league === "mcbb"
-                          ? getMCBBTeamLogo(t.team.id, isDark)
-                          : league === "wcbb"
-                            ? getWCBBTeamLogo(t.team.id, isDark)
-                            : league === "mlb"
-                              ? getMLBTeamLogo(t.team.id, isDark)
-                              : league === "nhl"
-                                ? getNHLTeamLogo(t.team.id, isDark)
-                                : getNFLTeamLogo(t.team.id, isDark),
-          }))}
-        />
-      )}
-
-      {/* ------------------------------------------------ */}
-      {/* Award Top 3 (CFB / MCBB / WCBB)                  */}
-      {/* ------------------------------------------------ */}
-
-      {showAwardTopThree && awardSchools.length > 0 && league && (
-        <TopThreeTeams
-          limit={3}
-          teams={awardSchools.map((t) => ({
-            team: t.team,
-            value: t.total_awards,
-            logo:
-              league === "cfb"
-                ? getCFBTeamLogo(t.team.id, isDark)
-                : league === "wcbb"
-                  ? getWCBBTeamLogo(t.team.id, isDark)
-                  : getMCBBTeamLogo(t.team.id, isDark),
-          }))}
-        />
-      )}
-
-      {/* ------------------------------------------------ */}
-      {/* Champions Table                                  */}
-      {/* ------------------------------------------------ */}
-
-      {viewMode === "champions" && (
-        <ChampionsTable
-          key={`${league}-champions`}
-          title={LEAGUE_CHAMPIONS_TITLE[league] ?? "Champions"}
-          league={league}
-          data={championships.seasons}
-          loading={championships.loading}
-          error={championships.error}
-        />
-      )}
-
-      {/* ------------------------------------------------ */}
-      {/* Teams Table (Unified)                            */}
-      {/* ------------------------------------------------ */}
-
-      {(league === "cfb" || league === "mcbb" || league === "wcbb") &&
-        viewMode === "teams" &&
-        awards.map(({ value, title }) => {
-          if (selectedAward !== value) return null;
-
-          return (
-            <AwardSchoolsTable
-              key={`${league}-teams-${value}`}
-              league={league}
-              category={value}
-              title={title}
-              data={awardSchools}
-              loading={awardSchoolsLoading}
-              error={awardSchoolsError}
-            />
-          );
-        })}
-
-      {/* ------------------------------------------------ */}
-      {/* Players Table                                    */}
-      {/* ------------------------------------------------ */}
-
-      {viewMode === "players" &&
-        (league === "nba" ||
-          league === "wnba" ||
-          league === "nfl" ||
-          league === "cfb" ||
-          league === "mcbb" ||
-          league === "nhl" ||
-          league === "mlb" ||
-          league === "wcbb") &&
-        awards.map(({ value, title }) => {
-          if (selectedAward !== value) return null;
-
-          return (
-            <AwardSeasonsTable
-              key={`${league}-${value}`}
-              category={value}
-              title={title}
-              data={dataByCategory[value]}
-              loading={loading}
-              error={error}
-            />
-          );
-        })}
-    </ScrollView>
+    <AwardArchive
+      key={league}
+      {...archive}
+      controls={controls}
+      isDark={isDark}
+      loading={current.loading}
+      error={current.error}
+      refreshing={refreshing}
+      onRefresh={handleRefresh}
+      onRetry={current.refetch}
+    />
   );
 }
