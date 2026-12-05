@@ -109,6 +109,15 @@ function PredictionCard({
         isSelected={isSelected}
         isDark={isDark}
       />
+      <Image
+        source={typeof logo === "string" ? { uri: logo } : logo}
+        style={styles.teamWatermark}
+        resizeMode="contain"
+        fadeDuration={120}
+        pointerEvents="none"
+        accessible={false}
+        aria-hidden
+      />
 
       {isSelected ? (
         <View
@@ -137,40 +146,28 @@ function PredictionCard({
         {isMatchup ? (
           <>
             <View style={styles.matchupIdentity}>
-              <Image
-                source={typeof logo === "string" ? { uri: logo } : logo}
-                style={styles.teamLogo}
-                resizeMode="contain"
-                fadeDuration={120}
-              />
               <Text numberOfLines={1} style={styles.matchupTeamLabel}>
-                {teamLabel}
+                {showPercent || disabled ? teamLabel : `Pick ${teamLabel}`}
               </Text>
             </View>
-            {showPercent ? (
+            {showPercent && (
               <View>
                 <Text style={styles.matchupPercentage}>{percentText}</Text>
                 <Text style={styles.matchupPercentageLabel}>
                   {isSubmitting ? "Saving…" : "of fan picks"}
                 </Text>
               </View>
-            ) : (
+            )}
+            {!showPercent && disabled && (
               <View style={styles.matchupAction}>
-                <View style={styles.selectionRing} />
                 <Text numberOfLines={1} style={styles.matchupActionText}>
-                  {disabled ? "Picks unavailable" : `Pick ${teamLabel}`}
+                  Picks unavailable
                 </Text>
               </View>
             )}
           </>
         ) : (
           <>
-            <Image
-              source={typeof logo === "string" ? { uri: logo } : logo}
-              style={styles.teamLogo}
-              resizeMode="contain"
-              fadeDuration={120}
-            />
             <Text numberOfLines={1} style={styles.teamLabel}>
               {teamLabel}
             </Text>

@@ -59,6 +59,7 @@ export default function FollowersList({
       <View style={styles.itemRow}>
         <View style={styles.itemContainer}>
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={() => onUserPress(item)}
             style={styles.userRow}
           >

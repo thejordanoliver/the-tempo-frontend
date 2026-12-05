@@ -14,41 +14,17 @@ import {
   type ViewInstance,
   type ScrollViewInstance,
 } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, {
-  type SharedValue,
-  useAnimatedReaction,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from "react-native-reanimated";
-import { scheduleOnRN } from "react-native-worklets";
+import SortableGridItem, {
+  setSharedValue,
+} from "components/Sorting/SortableGridItem";
+import { useSharedValue } from "react-native-reanimated";
 import type { ExploreWidgetConfig } from "types/widgets";
 import {
   calculateWidgetGridLayout,
-  findWidgetReorderTargetIndex,
   moveWidgetToIndex,
-  type WidgetGridLayoutItem,
 } from "utils/widgets/exploreWidgetLayout";
 
-const LONG_PRESS_DURATION_MS = 320;
-const EDGE_SCROLL_ZONE = 76;
 const EDGE_SCROLL_STEP = 5;
-const POSITION_SPRING = {
-  damping: 22,
-  stiffness: 240,
-  mass: 0.82,
-};
-const LIFT_SPRING = {
-  damping: 18,
-  stiffness: 280,
-  mass: 0.7,
-};
-
-function setSharedValue<T>(sharedValue: SharedValue<T>, value: T) {
-  "worklet";
-  sharedValue.value = value;
-}
 
 type ActiveWidgetDrag = {
   id: string;
@@ -80,25 +56,6 @@ type SortableWidgetGridProps = {
   verticalGap: number;
 };
 
-type SortableWidgetProps = {
-  widget: ExploreWidgetConfig;
-  layout: WidgetGridLayoutItem;
-  slots: WidgetGridLayoutItem[];
-  currentIndex: number;
-  enabled: boolean;
-  isEditing: boolean;
-  activeWidgetId: string | null;
-  scrollOffset: SharedValue<number>;
-  viewportTop: SharedValue<number>;
-  viewportBottom: SharedValue<number>;
-  onDragStart: (widgetId: string) => void;
-  onTargetIndexChange: (widgetId: string, targetIndex: number) => void;
-  onDrop: (widgetId: string) => void;
-  onCancel: (widgetId: string) => void;
-  onEdgeDirectionChange: (direction: -1 | 0 | 1) => void;
-  renderWidget: (args: SortableWidgetRenderArgs) => ReactNode;
-};
-
 const performImpact = (style: Haptics.ImpactFeedbackStyle) => {
   Haptics.impactAsync(style).catch(() => {});
 };
@@ -106,244 +63,6 @@ const performImpact = (style: Haptics.ImpactFeedbackStyle) => {
 const performSelection = () => {
   Haptics.selectionAsync().catch(() => {});
 };
-
-function SortableWidget({
-  widget,
-  layout,
-  slots,
-  currentIndex,
-  enabled,
-  isEditing,
-  activeWidgetId,
-  scrollOffset,
-  viewportTop,
-  viewportBottom,
-  onDragStart,
-  onTargetIndexChange,
-  onDrop,
-  onCancel,
-  onEdgeDirectionChange,
-  renderWidget,
-}: SortableWidgetProps) {
-  const positionX = useSharedValue(layout.x);
-  const positionY = useSharedValue(layout.y);
-  const targetX = useSharedValue(layout.x);
-  const targetY = useSharedValue(layout.y);
-  const dragOriginX = useSharedValue(layout.x);
-  const dragOriginY = useSharedValue(layout.y);
-  const translationX = useSharedValue(0);
-  const translationY = useSharedValue(0);
-  const dragStartScrollOffset = useSharedValue(0);
-  const scale = useSharedValue(1);
-  const isGestureActive = useSharedValue(false);
-  const completedGesture = useSharedValue(false);
-  const currentIndexValue = useSharedValue(currentIndex);
-  const slotLayouts = useSharedValue(slots);
-  const edgeDirection = useSharedValue<-1 | 0 | 1>(0);
-
-  useEffect(() => {
-    setSharedValue(targetX, layout.x);
-    setSharedValue(targetY, layout.y);
-
-    if (activeWidgetId !== widget.id) {
-      setSharedValue(positionX, withSpring(layout.x, POSITION_SPRING));
-      setSharedValue(positionY, withSpring(layout.y, POSITION_SPRING));
-    }
-  }, [
-    activeWidgetId,
-    layout.x,
-    layout.y,
-    positionX,
-    positionY,
-    targetX,
-    targetY,
-    widget.id,
-  ]);
-
-  useEffect(() => {
-    setSharedValue(currentIndexValue, currentIndex);
-    setSharedValue(slotLayouts, slots);
-  }, [currentIndex, currentIndexValue, slotLayouts, slots]);
-
-  useEffect(() => {
-    if (activeWidgetId === widget.id) return;
-
-    setSharedValue(isGestureActive, false);
-    setSharedValue(scale, withSpring(1, LIFT_SPRING));
-  }, [activeWidgetId, isGestureActive, scale, widget.id]);
-
-  useAnimatedReaction(
-    () => {
-      if (!isGestureActive.value) return null;
-
-      return {
-        x: dragOriginX.value + translationX.value,
-        y:
-          dragOriginY.value +
-          translationY.value +
-          (scrollOffset.value - dragStartScrollOffset.value),
-      };
-    },
-    (dragPosition) => {
-      if (!dragPosition) return;
-
-      const targetIndex = findWidgetReorderTargetIndex(
-        slotLayouts.value,
-        {
-          x: dragPosition.x + layout.width / 2,
-          y: dragPosition.y + layout.height / 2,
-        },
-        currentIndexValue.value,
-      );
-
-      if (targetIndex === currentIndexValue.value) return;
-
-      setSharedValue(currentIndexValue, targetIndex);
-      scheduleOnRN(onTargetIndexChange, widget.id, targetIndex);
-    },
-    [layout.height, layout.width, onTargetIndexChange, widget.id],
-  );
-
-  const panGesture = useMemo(
-    () =>
-      Gesture.Pan()
-        .enabled(enabled)
-        .maxPointers(1)
-        .activateAfterLongPress(LONG_PRESS_DURATION_MS)
-        .shouldCancelWhenOutside(false)
-        .onStart(() => {
-          setSharedValue(completedGesture, false);
-          setSharedValue(isGestureActive, true);
-          setSharedValue(dragOriginX, positionX.value);
-          setSharedValue(dragOriginY, positionY.value);
-          setSharedValue(dragStartScrollOffset, scrollOffset.value);
-          setSharedValue(translationX, 0);
-          setSharedValue(translationY, 0);
-          setSharedValue(scale, withSpring(1.025, LIFT_SPRING));
-          scheduleOnRN(onDragStart, widget.id);
-        })
-        .onUpdate((event) => {
-          setSharedValue(translationX, event.translationX);
-          setSharedValue(translationY, event.translationY);
-
-          if (viewportBottom.value <= viewportTop.value) return;
-
-          let nextDirection: -1 | 0 | 1 = 0;
-
-          if (event.absoluteY < viewportTop.value + EDGE_SCROLL_ZONE) {
-            nextDirection = -1;
-          } else if (
-            event.absoluteY >
-            viewportBottom.value - EDGE_SCROLL_ZONE
-          ) {
-            nextDirection = 1;
-          }
-
-          if (nextDirection !== edgeDirection.value) {
-            setSharedValue(edgeDirection, nextDirection);
-            scheduleOnRN(onEdgeDirectionChange, nextDirection);
-          }
-        })
-        .onEnd(() => {
-          setSharedValue(completedGesture, true);
-          // Freeze the lifted card exactly where the gesture ended. The JS drop
-          // handler will commit the optimistic layout and start the final spring;
-          // targetX/targetY can still describe the previous slot on this frame.
-          setSharedValue(positionX, dragOriginX.value + translationX.value);
-          setSharedValue(
-            positionY,
-            dragOriginY.value +
-              translationY.value +
-              (scrollOffset.value - dragStartScrollOffset.value),
-          );
-          setSharedValue(isGestureActive, false);
-          setSharedValue(edgeDirection, 0);
-          setSharedValue(scale, withSpring(1, LIFT_SPRING));
-          scheduleOnRN(onEdgeDirectionChange, 0);
-          scheduleOnRN(onDrop, widget.id);
-        })
-        .onFinalize(() => {
-          if (completedGesture.value) return;
-
-          setSharedValue(isGestureActive, false);
-          setSharedValue(edgeDirection, 0);
-          setSharedValue(positionX, withSpring(targetX.value, POSITION_SPRING));
-          setSharedValue(positionY, withSpring(targetY.value, POSITION_SPRING));
-          setSharedValue(scale, withSpring(1, LIFT_SPRING));
-          scheduleOnRN(onEdgeDirectionChange, 0);
-          scheduleOnRN(onCancel, widget.id);
-        }),
-    [
-      completedGesture,
-      dragOriginX,
-      dragOriginY,
-      dragStartScrollOffset,
-      edgeDirection,
-      enabled,
-      isGestureActive,
-      onCancel,
-      onDragStart,
-      onDrop,
-      onEdgeDirectionChange,
-      positionX,
-      positionY,
-      scale,
-      scrollOffset,
-      targetX,
-      targetY,
-      translationX,
-      translationY,
-      viewportBottom,
-      viewportTop,
-      widget.id,
-    ],
-  );
-
-  const animatedStyle = useAnimatedStyle(() => {
-    const active = isGestureActive.value;
-    const x = active ? dragOriginX.value + translationX.value : positionX.value;
-    const y = active
-      ? dragOriginY.value +
-        translationY.value +
-        (scrollOffset.value - dragStartScrollOffset.value)
-      : positionY.value;
-
-    return {
-      zIndex: active ? 1000 : 1,
-      elevation: active ? 12 : 0,
-      shadowOpacity: active ? 0.24 : 0,
-      transform: [{ translateX: x }, { translateY: y }, { scale: scale.value }],
-    };
-  });
-
-  const isActive = activeWidgetId === widget.id;
-
-  return (
-    <GestureDetector gesture={panGesture}>
-      <Animated.View
-        pointerEvents={activeWidgetId && !isActive ? "none" : "auto"}
-        style={[
-          sortableStyles.item,
-          { width: layout.width, height: layout.height },
-          animatedStyle,
-        ]}
-        accessibilityHint={
-          isEditing
-            ? "Press and hold, then drag in any direction to reorder"
-            : undefined
-        }
-      >
-        {renderWidget({
-          widget,
-          index: currentIndex,
-          width: layout.width,
-          height: layout.height,
-          isActive,
-        })}
-      </Animated.View>
-    </GestureDetector>
-  );
-}
 
 export default function SortableWidgetGrid({
   widgets,
@@ -694,9 +413,9 @@ export default function SortableWidgetGrid({
             }
 
             return (
-              <SortableWidget
+              <SortableGridItem
                 key={widget.id}
-                widget={widget}
+                id={widget.id}
                 layout={layout}
                 slots={gridLayout.items}
                 currentIndex={currentIndex}
@@ -711,8 +430,15 @@ export default function SortableWidgetGrid({
                 onDrop={handleDrop}
                 onCancel={cancelDrag}
                 onEdgeDirectionChange={handleEdgeDirectionChange}
-                renderWidget={renderWidget}
-              />
+              >
+                {renderWidget({
+                  widget,
+                  index: currentIndex,
+                  width: layout.width,
+                  height: layout.height,
+                  isActive: activeDrag?.id === widget.id,
+                })}
+              </SortableGridItem>
             );
           })}
         </View>
@@ -729,13 +455,5 @@ const sortableStyles = StyleSheet.create({
     position: "relative",
     width: "100%",
     overflow: "visible",
-  },
-  item: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowRadius: 12,
   },
 });

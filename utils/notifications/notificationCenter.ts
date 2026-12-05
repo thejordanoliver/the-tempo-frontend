@@ -87,6 +87,20 @@ export const getNotificationCenterHref = (
     case "badge":
       return "/profile";
 
+    case "recruit_commitment": {
+      const league = getNotificationLeague(notification);
+      if (league !== "cfb" && league !== "mcbb") return null;
+      const recruitId =
+        dataString(notification, "recruitId") ?? notification.entityId;
+      if (recruitId && /^[1-9]\d*$/.test(recruitId))
+        return `/recruit/${recruitId}?league=${league}`;
+      const teamId = dataString(notification, "teamId");
+      const sport = league === "cfb" ? "football" : "basketball";
+      return teamId && /^[1-9]\d*$/.test(teamId)
+        ? `/team/${sport}/${teamId}?league=${league}`
+        : null;
+    }
+
     case "game_starting":
     case "game_touchdown":
     case "game_quarter_end":

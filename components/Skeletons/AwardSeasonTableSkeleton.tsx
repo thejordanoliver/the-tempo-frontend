@@ -1,197 +1,84 @@
-// components/GameDetails/AwardSeasonTableSkeleton.tsx
 import { Colors } from "constants/styles";
-import { usePreferences } from "contexts/PreferencesContext";
-import React, { useEffect, useState } from "react";
-import { Animated, ScrollView, StyleSheet, View } from "react-native";
-
-const COLUMN_WIDTH = 70;
-const NAME_COLUMN_WIDTH = "100%";
-const ROW_HEIGHT = 50;
-const ROWS = 5;
+import { useReducedMotion } from "hooks/useReducedMotion";
+import { useEffect, useState } from "react";
+import { Animated, StyleSheet, View } from "react-native";
+import { AwardTableStyles } from "styles/LeagueStyles/AwardTableSyles";
 
 type Props = {
-  lighter?: boolean;
-  teams?: number;
-  showTeamHeader?: boolean;
+  isDark: boolean;
+  showLogo?: boolean;
 };
 
-export default function AwardSeasonTableSkeleton({
-  lighter = false,
-  teams = 1,
-}: Props) {
-  const { resolvedColorScheme } = usePreferences();
-  const isDark = resolvedColorScheme === "dark";
-  const styles = getStyles(isDark, lighter);
-
-  // Shared pulse animation
-  const [pulseAnim] = useState(() => new Animated.Value(1));
+export default function AwardSeasonTableSkeleton({ isDark, showLogo }: Props) {
+  const reduceMotion = useReducedMotion();
+  const tableStyles = AwardTableStyles(isDark);
+  const [opacity] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
-    Animated.loop(
+    if (reduceMotion) {
+      opacity.setValue(0.7);
+      return;
+    }
+
+    const animation = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulseAnim, {
+        Animated.timing(opacity, {
           toValue: 0.4,
           duration: 700,
           useNativeDriver: true,
         }),
-        Animated.timing(pulseAnim, {
+        Animated.timing(opacity, {
           toValue: 1,
           duration: 700,
           useNativeDriver: true,
         }),
       ]),
-    ).start();
-  }, [pulseAnim]);
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [opacity, reduceMotion]);
 
-  const Skeleton = ({ style }: { style: any }) => (
-    <Animated.View style={[style, { opacity: pulseAnim }]} />
-  );
-
-  const rowsArray = Array.from({ length: ROWS });
-
-  const getRowStyle = (index: number) => [
-    styles.row,
-
-    // ✅ alternating stripes
-    index % 2 === 1 && {
-      backgroundColor: isDark
-        ? Colors.dark.itemBackground
-        : Colors.light.itemBackground,
-    },
-
-    // ✅ remove border from last row
-    index === rowsArray.length - 1 && {
-      borderBottomWidth: 0,
-    },
-  ];
-
-  const renderTeam = (key: number) => (
-    <View key={key} style={styles.teamBox}>
-      {/* Table */}
-      <View style={{ flexDirection: "row" }}>
-        {/* Player names */}
-        <View style={{ width: NAME_COLUMN_WIDTH }}>
-          <View style={styles.headerRow}>
-            <Skeleton style={styles.headerCellWide} />
-          </View>
-
-          {rowsArray.map((_, i) => (
-            <View key={`name-${key}-${i}`} style={getRowStyle(i)}>
-              <Skeleton style={styles.playerName} />
-              <Skeleton style={styles.playerTeam} />
-            </View>
-          ))}
-        </View>
-      </View>
-
-      {/* Full-width button */}
-      <View style={styles.button}>
-        <Skeleton style={styles.buttonSkeleton} />
-      </View>
-    </View>
-  );
+  const placeholder = {
+    backgroundColor: isDark ? Colors.dark.gray : Colors.light.gray,
+    opacity,
+  };
 
   return (
-    <ScrollView>
-      {Array.from({ length: teams }).map((_, i) => (
-        <View key={`team-skeleton-${i}`}>{renderTeam(i)}</View>
+    <View
+      accessible
+      accessibilityLabel="Loading awards"
+      accessibilityState={{ busy: true }}
+    >
+      <View style={tableStyles.listHeading}>
+        <Animated.View style={[styles.heading, placeholder]} />
+        <Animated.View style={[styles.value, placeholder]} />
+      </View>
+      {Array.from({ length: 6 }, (_, index) => (
+        <View
+          key={index}
+          style={[
+            tableStyles.row,
+            index === 5 ? tableStyles.lastRow : tableStyles.rowDivider,
+          ]}
+        >
+          <View style={tableStyles.rowIdentity}>
+            {showLogo ? (
+              <Animated.View
+                style={[tableStyles.logo, styles.logo, placeholder]}
+              />
+            ) : null}
+            <Animated.View style={[styles.name, placeholder]} />
+          </View>
+          <Animated.View style={[styles.value, placeholder]} />
+        </View>
       ))}
-    </ScrollView>
+    </View>
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* Styles                                                                      */
-/* -------------------------------------------------------------------------- */
-
-const getStyles = (isDark: boolean, lighter: boolean) =>
-  StyleSheet.create({
-    teamBox: {
-      borderWidth: 1,
-      borderColor: Colors.midTone,
-      borderRadius: 10,
-      overflow: "hidden",
-    },
-
-    headerRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      height: ROW_HEIGHT,
-      paddingHorizontal: 6,
-      borderBottomWidth: 1,
-      borderColor: lighter
-        ? Colors.lightGray
-        : isDark
-          ? Colors.lightGray
-          : Colors.darkGray,
-    },
-
-    headerCellWide: {
-      width: 80,
-      height: 12,
-      borderRadius: 4,
-      backgroundColor: isDark ? Colors.darkGray : Colors.lightGray,
-    },
-
-    headerCell: {
-      width: COLUMN_WIDTH - 20,
-      height: 12,
-      marginHorizontal: 5,
-      borderRadius: 4,
-      backgroundColor: isDark ? Colors.darkGray : Colors.lightGray,
-    },
-
-    row: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      height: ROW_HEIGHT,
-      paddingHorizontal: 6,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderColor: lighter
-        ? Colors.lightGray
-        : isDark
-          ? Colors.lightGray
-          : Colors.darkGray,
-    },
-
-    button: {
-      alignItems: "center",
-      justifyContent: "center",
-      height: ROW_HEIGHT,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderColor: lighter
-        ? Colors.lightGray
-        : isDark
-          ? Colors.lightGray
-          : Colors.darkGray,
-    },
-
-    buttonSkeleton: {
-      width: "20%",
-      height: 16,
-      borderRadius: 8,
-      backgroundColor: isDark ? Colors.darkGray : Colors.lightGray,
-    },
-
-    playerName: {
-      width: 120,
-      height: 14,
-      borderRadius: 4,
-      backgroundColor: isDark ? Colors.darkGray : Colors.lightGray,
-    },
-    playerTeam: {
-      width: 60,
-      height: 14,
-      borderRadius: 4,
-      backgroundColor: isDark ? Colors.darkGray : Colors.lightGray,
-    },
-
-    statCell: {
-      width: COLUMN_WIDTH - 20,
-      height: 14,
-      marginHorizontal: 5,
-      borderRadius: 4,
-      backgroundColor: isDark ? Colors.darkGray : Colors.lightGray,
-    },
-  });
+const styles = StyleSheet.create({
+  heading: { width: 82, height: 10, borderRadius: 4 },
+  name: { width: 126, maxWidth: "70%", height: 13, borderRadius: 4 },
+  value: { width: 42, height: 12, borderRadius: 4 },
+  logo: { borderRadius: 6 },
+});

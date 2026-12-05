@@ -51,31 +51,15 @@ export const LEAGUE_TABS = {
     "forum",
   ],
 
-  nhl: ["scores", "news", "standings", "stats", "awards", "forum"],
+  nhl: ["scores", "news", "standings", "playoffs", "stats", "awards", "forum"],
+  mch: ["scores", "news", "standings", "awards", "forum"],
+  wch: ["scores", "news", "standings", "awards", "forum"],
 
-  cfb: [
-    "scores",
-    "news",
-    "standings",
-    "stats",
-    "playoffs",
-    "recruits",
-    "awards",
-    "forum",
-  ],
+  cfb: ["scores", "news", "standings", "stats", "recruits", "awards", "forum"],
 
-  mcbb: [
-    "scores",
-    "news",
-    "standings",
-    "stats",
-    "bracket",
-    "recruits",
-    "awards",
-    "forum",
-  ],
+  mcbb: ["scores", "news", "standings", "stats", "recruits", "awards", "forum"],
 
-  wcbb: ["scores", "news", "standings", "stats", "bracket", "awards", "forum"],
+  wcbb: ["scores", "news", "standings", "stats", "awards", "forum"],
 
   cb: ["scores", "news", "standings", "forum"],
 
@@ -120,24 +104,66 @@ export const LEAGUE_TABS = {
 
 export const TEAM_TABS = {
   // Basketball
-  nba: ["schedule", "news", "roster", "stats", "standings", "forum"],
+  nba: [
+    "schedule",
+    "news",
+    "roster",
+    "stats",
+    "standings",
+    "transactions",
+    "forum",
+  ],
   gleague: ["schedule", "news", "roster", "forum"],
-  mcbb: ["schedule", "news", "roster", "stats", "standings", "forum"],
+  mcbb: [
+    "schedule",
+    "news",
+    "roster",
+    "recruiting",
+    "stats",
+    "standings",
+    "forum",
+  ],
   wnba: ["schedule", "news", "roster", "stats", "standings", "forum"],
   wcbb: ["schedule", "news", "roster", "stats", "standings", "forum"],
 
   // Football
-  nfl: ["schedule", "news", "roster", "stats", "standings", "forum"],
-  cfb: ["schedule", "news", "roster", "stats", "standings", "forum"],
+  nfl: [
+    "schedule",
+    "news",
+    "roster",
+    "stats",
+    "standings",
+    "transactions",
+    "forum",
+  ],
+  cfb: [
+    "schedule",
+    "news",
+    "roster",
+    "recruiting",
+    "stats",
+    "standings",
+    "forum",
+  ],
   ufl: ["schedule", "news", "standings", "forum"],
 
   // Baseball
-  mlb: ["schedule", "news", "roster", "stats", "standings", "forum"],
+  mlb: [
+    "schedule",
+    "news",
+    "roster",
+    "stats",
+    "standings",
+    "transactions",
+    "forum",
+  ],
   cb: ["schedule", "news", "standings", "forum"],
   sb: ["schedule", "news", "standings", "forum"],
 
   // Hockey
   nhl: ["schedule", "news", "roster", "stats", "standings", "forum"],
+  mch: ["schedule", "news", "standings", "forum"],
+  wch: ["schedule", "news", "standings", "forum"],
 
   // Soccer
   socc: ["schedule", "news", "roster", "forum"],
@@ -148,7 +174,9 @@ export const TEAM_TABS = {
 export type League = keyof typeof LEAGUE_TABS;
 export type Team = keyof typeof TEAM_TABS;
 
-export type LeagueTab<L extends League> = (typeof LEAGUE_TABS)[L][number];
+export type LeagueTab<L extends League> =
+  | (typeof LEAGUE_TABS)[L][number]
+  | "tickets";
 
 export type TeamTab<T extends Team> = (typeof TEAM_TABS)[T][number];
 

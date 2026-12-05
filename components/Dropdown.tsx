@@ -1,18 +1,42 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Colors, Fonts, MIN_TOUCH_TARGET } from "constants/styles";
+import {
+  activeOpacity,
+  Colors,
+  Fonts,
+  MIN_TOUCH_TARGET,
+} from "constants/styles";
+import { BlurTargetView, BlurView } from "expo-blur";
 import { useReducedMotion } from "hooks/useReducedMotion";
-import { BlurView } from "expo-blur";
-import { useMemo, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ComponentRef,
+  type ReactNode,
+} from "react";
 import {
   Animated,
+  Easing,
+  Modal,
+  Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
+  type LayoutRectangle,
+  type ScrollViewInstance,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+const OPTION_BATCH_SIZE = 20;
+const PANEL_GAP = 6;
+const PANEL_MAX_HEIGHT = 260;
 
 export type DropdownOption = {
   label: string;
@@ -27,6 +51,11 @@ type DropdownProps = {
   isDark: boolean;
   width?: number;
   style?: StyleProp<ViewStyle>;
+  triggerIcon?: ComponentProps<typeof Ionicons>["name"];
+  labelLines?: number;
+  scrollToSelected?: boolean;
+  overlay?: boolean;
+  children?: ReactNode;
 };
 
 export default function Dropdown({
@@ -37,12 +66,34 @@ export default function Dropdown({
   isDark,
   width = 180,
   style,
+  triggerIcon,
+  labelLines = 1,
+  scrollToSelected = false,
+  overlay = false,
+  children,
 }: DropdownProps) {
   const reduceMotion = useReducedMotion();
   const [visible, setVisible] = useState(false);
+  const [visibleOptionCount, setVisibleOptionCount] =
+    useState(OPTION_BATCH_SIZE);
   const [anim] = useState(() => new Animated.Value(0));
+  const blurTarget = useRef<ComponentRef<typeof BlurTargetView>>(null);
+  const triggerContainer = useRef<ComponentRef<typeof View>>(null);
+  const overlayArea = useRef<ComponentRef<typeof View>>(null);
+  const optionsScroll = useRef<ScrollViewInstance>(null);
+  const [anchor, setAnchor] = useState<LayoutRectangle | null>(null);
+  const [overlayPosition, setOverlayPosition] = useState<
+    (ViewStyle & { maxHeight: number }) | null
+  >(null);
+  const hasContent = children != null;
+  const useOverlay = overlay && !hasContent;
+  const overlayReady = useOverlay && visible && overlayPosition !== null;
+  const useAndroidBlur = hasContent && Platform.OS === "android";
+  const selectedIndex = options.findIndex(
+    (option) => option.value === selectedValue,
+  );
 
-  const styles = dropDownStyles({
+  const styles = DropdownStyles({
     isDark,
     width,
     visible,
@@ -52,9 +103,9 @@ export default function Dropdown({
     () =>
       anim.interpolate({
         inputRange: [0, 1],
-        outputRange: [-10, 0],
+        outputRange: [overlayPosition?.bottom === undefined ? -6 : 6, 0],
       }),
-    [anim],
+    [anim, overlayPosition?.bottom],
   );
 
   const rotate = useMemo(
@@ -66,10 +117,29 @@ export default function Dropdown({
     [anim],
   );
 
+  useEffect(() => {
+    if (!overlayReady) return;
+
+    Animated.timing(anim, {
+      toValue: 1,
+      duration: reduceMotion ? 0 : 200,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [anim, overlayReady, reduceMotion]);
+
   const openDropdown = () => {
     anim.stopAnimation();
+    if (useOverlay) anim.setValue(0);
 
+    setOverlayPosition(null);
+    setVisibleOptionCount(
+      scrollToSelected
+        ? selectedIndex + 1 + OPTION_BATCH_SIZE
+        : OPTION_BATCH_SIZE,
+    );
     setVisible(true);
+    if (useOverlay) return;
 
     Animated.timing(anim, {
       toValue: 1,
@@ -83,7 +153,8 @@ export default function Dropdown({
 
     Animated.timing(anim, {
       toValue: 0,
-      duration: reduceMotion ? 0 : 180,
+      duration: reduceMotion ? 0 : 145,
+      easing: Easing.in(Easing.quad),
       useNativeDriver: true,
     }).start(({ finished }) => {
       if (finished) {
@@ -107,19 +178,77 @@ export default function Dropdown({
   };
 
   const selectedLabel =
-    options.find((option) => option.value === selectedValue)?.label ??
-    options[0]?.label ??
-    "";
+    options[selectedIndex]?.label ?? options[0]?.label ?? "";
+
+  const positionOverlay = () => {
+    overlayArea.current?.measureInWindow(
+      (areaX, areaY, areaWidth, areaHeight) => {
+        triggerContainer.current?.measureInWindow(
+          (x, y, triggerWidth, triggerHeight) => {
+            const triggerTop = y - areaY;
+            const triggerBottom = triggerTop + triggerHeight;
+            const below = areaHeight - triggerBottom - PANEL_GAP;
+            const above = triggerTop - PANEL_GAP;
+            const desiredHeight = Math.min(
+              PANEL_MAX_HEIGHT,
+              options.length * 46,
+            );
+            const openAbove = below < desiredHeight && above > below;
+            const panelWidth = Math.min(triggerWidth, areaWidth);
+
+            setOverlayPosition({
+              left: Math.max(0, Math.min(x - areaX, areaWidth - panelWidth)),
+              width: panelWidth,
+              top: openAbove ? undefined : triggerBottom + PANEL_GAP,
+              bottom: openAbove
+                ? areaHeight - triggerTop + PANEL_GAP
+                : undefined,
+              marginTop: 0,
+              maxHeight: Math.max(
+                0,
+                Math.min(PANEL_MAX_HEIGHT, openAbove ? above : below),
+              ),
+            });
+          },
+        );
+      },
+    );
+  };
 
   const renderOptions = () => (
     <ScrollView
-      style={styles.optionsScrollView}
+      ref={optionsScroll}
+      style={[
+        styles.optionsScrollView,
+        useOverlay &&
+          overlayPosition && {
+            maxHeight: Math.max(
+              0,
+              overlayPosition.maxHeight - 2 * StyleSheet.hairlineWidth,
+            ),
+          },
+      ]}
       contentContainerStyle={styles.optionsContent}
       showsVerticalScrollIndicator={false}
       nestedScrollEnabled
       keyboardShouldPersistTaps="handled"
+      scrollEventThrottle={16}
+      onScroll={({ nativeEvent }) => {
+        const { contentOffset, layoutMeasurement, contentSize } = nativeEvent;
+        if (
+          visibleOptionCount < options.length &&
+          contentOffset.y + layoutMeasurement.height >= contentSize.height - 80
+        ) {
+          setVisibleOptionCount((count) =>
+            Math.min(
+              options.length,
+              Math.max(count, visibleOptionCount + OPTION_BATCH_SIZE),
+            ),
+          );
+        }
+      }}
     >
-      {options.map((option, index) => {
+      {options.slice(0, visibleOptionCount).map((option, index) => {
         const isSelected = selectedValue === option.value;
         const isLast = index === options.length - 1;
 
@@ -129,8 +258,18 @@ export default function Dropdown({
             accessibilityRole="button"
             accessibilityLabel={option.label}
             accessibilityState={{ selected: isSelected }}
-            activeOpacity={0.7}
+            activeOpacity={activeOpacity}
             onPress={() => handleSelect(option.value)}
+            onLayout={
+              scrollToSelected && isSelected
+                ? ({ nativeEvent }) => {
+                    optionsScroll.current?.scrollTo({
+                      y: nativeEvent.layout.y,
+                      animated: false,
+                    });
+                  }
+                : undefined
+            }
             style={[
               styles.optionButton,
               !isLast && styles.optionBorder,
@@ -142,89 +281,176 @@ export default function Dropdown({
                 styles.optionText,
                 isSelected && styles.selectedOptionText,
               ]}
+              numberOfLines={labelLines}
             >
               {option.label}
             </Text>
 
-            {isSelected ? (
+            {isSelected && (
               <Ionicons
                 name="checkmark"
                 size={18}
-                color={
-                  isDark
-                    ? Colors.dark.secondaryText
-                    : Colors.light.actionBackground
-                }
+                color={isDark ? Colors.white : Colors.black}
               />
-            ) : null}
+            )}
           </TouchableOpacity>
         );
       })}
     </ScrollView>
   );
 
-  return (
-    <View style={[styles.container, style]}>
-      <TouchableOpacity
-        activeOpacity={0.7}
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
-        accessibilityValue={{ text: selectedLabel }}
-        accessibilityState={{ expanded: visible }}
-        onPress={toggleDropdown}
-        style={styles.toggleButton}
+  const trigger = (
+    <TouchableOpacity
+      activeOpacity={activeOpacity}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityValue={{ text: selectedLabel }}
+      aria-expanded={visible}
+      onPress={toggleDropdown}
+      style={styles.toggleButton}
+    >
+      {triggerIcon && (
+        <Ionicons
+          name={triggerIcon}
+          size={18}
+          color={isDark ? Colors.dark.text : Colors.light.text}
+          style={styles.triggerIcon}
+          aria-hidden
+        />
+      )}
+      <Text style={styles.selectedLabel} numberOfLines={labelLines}>
+        {selectedLabel}
+      </Text>
+
+      <Animated.View
+        style={[
+          styles.chevronContainer,
+          {
+            transform: [{ rotate }],
+          },
+        ]}
       >
-        <Text style={styles.selectedLabel}>{selectedLabel}</Text>
+        <Ionicons
+          name="chevron-down"
+          size={20}
+          color={isDark ? Colors.white : Colors.black}
+        />
+      </Animated.View>
+    </TouchableOpacity>
+  );
 
-        <Animated.View
-          style={[
-            styles.chevronContainer,
-            {
-              transform: [{ rotate }],
+  const panel =
+    visible && (!hasContent || anchor) && (!useOverlay || overlayPosition) ? (
+      <Animated.View
+        accessibilityViewIsModal={useOverlay}
+        onAccessibilityEscape={closeDropdown}
+        style={[
+          styles.dropdownPanel,
+          useOverlay && overlayPosition,
+          hasContent &&
+            anchor && {
+              left: anchor.x,
+              top: anchor.y + anchor.height,
             },
-          ]}
+          {
+            opacity: useOverlay ? anim : undefined,
+            transform: [{ translateY }],
+          },
+        ]}
+      >
+        <View
+          style={[styles.fallbackSurface, useOverlay && styles.overlaySurface]}
         >
-          <Ionicons
-            name="chevron-down"
-            size={20}
-            color={isDark ? Colors.white : Colors.black}
-          />
-        </Animated.View>
-      </TouchableOpacity>
+          {!useOverlay && (
+            <BlurView
+              intensity={100}
+              tint={isDark ? "dark" : "light"}
+              pointerEvents="none"
+              blurMethod={
+                useAndroidBlur ? "dimezisBlurViewSdk31Plus" : undefined
+              }
+              blurTarget={useAndroidBlur ? blurTarget : undefined}
+              style={StyleSheet.absoluteFill}
+            />
+          )}
+          {renderOptions()}
+        </View>
+      </Animated.View>
+    ) : null;
 
-      {visible ? (
-        <Animated.View
-          onAccessibilityEscape={closeDropdown}
-          style={[
-            styles.dropdownPanel,
-            {
-              transform: [{ translateY }],
-            },
-          ]}
-        >
-          <View style={styles.fallbackSurface}>
-            <BlurView intensity={100} style={StyleSheet.absoluteFill} />
-
-            {renderOptions()}
+  if (hasContent) {
+    // Keep the panel within the screen's touch bounds and above the content it blurs.
+    return (
+      <View style={styles.contentArea}>
+        <BlurTargetView ref={blurTarget} style={styles.contentArea}>
+          <View
+            onLayout={({ nativeEvent }) => setAnchor(nativeEvent.layout)}
+            style={[{ width }, style]}
+          >
+            {trigger}
           </View>
-        </Animated.View>
-      ) : null}
+          {children}
+        </BlurTargetView>
+        {panel}
+      </View>
+    );
+  }
+
+  return (
+    <View
+      ref={triggerContainer}
+      collapsable={useOverlay ? false : undefined}
+      style={[styles.container, style]}
+    >
+      {trigger}
+      {useOverlay ? (
+        <Modal
+          transparent
+          visible={visible}
+          onRequestClose={closeDropdown}
+          statusBarTranslucent
+          navigationBarTranslucent
+        >
+          <Pressable
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+            onPress={closeDropdown}
+          />
+          <SafeAreaView pointerEvents="box-none" style={styles.contentArea}>
+            <View
+              ref={overlayArea}
+              collapsable={false}
+              pointerEvents="box-none"
+              style={styles.contentArea}
+              onLayout={positionOverlay}
+            >
+              {panel}
+            </View>
+          </SafeAreaView>
+        </Modal>
+      ) : (
+        panel
+      )}
     </View>
   );
 }
 
-type DropDownStylesParams = {
+type DropdownStylesParams = {
   isDark: boolean;
   width: number;
   visible: boolean;
 };
 
-export const dropDownStyles = ({
+export const DropdownStyles = ({
   isDark,
   width,
   visible,
-}: DropDownStylesParams) =>
+}: DropdownStylesParams) =>
   StyleSheet.create({
+    contentArea: {
+      flex: 1,
+    },
+
     container: {
       position: "relative",
       zIndex: visible ? 9999 : 1,
@@ -258,23 +484,25 @@ export const dropDownStyles = ({
       justifyContent: "center",
     },
 
+    triggerIcon: {
+      marginRight: 8,
+    },
+
     dropdownPanel: {
       position: "absolute",
       top: "100%",
-      marginTop: 6,
+      marginTop: PANEL_GAP,
       left: 0,
       zIndex: 9999,
       width,
-      maxHeight: 260,
+      maxHeight: PANEL_MAX_HEIGHT,
       borderRadius: 12,
 
       shadowColor: Colors.black,
-      shadowOffset: {
-        width: 0,
-        height: 4,
-      },
-      shadowOpacity: 0.2,
-      shadowRadius: 8,
+      boxShadow:
+        Platform.OS === "android"
+          ? undefined
+          : `0px 4px 16px ${Colors.black}33`,
 
       elevation: 9999,
     },
@@ -293,18 +521,19 @@ export const dropDownStyles = ({
       maxHeight: 260,
       overflow: "hidden",
       borderRadius: 12,
-
-      backgroundColor: isDark
-        ? Colors.transparentDarkGray
-        : Colors.transparentLightGray,
-
+      backgroundColor: "transparent",
       borderWidth: StyleSheet.hairlineWidth,
-
       borderColor: isDark ? "rgba(255, 255, 255, 0.16)" : "rgba(0, 0, 0, 0.12)",
     },
 
     optionsScrollView: {
-      maxHeight: 260,
+      maxHeight: PANEL_MAX_HEIGHT,
+    },
+
+    overlaySurface: {
+      backgroundColor: isDark
+        ? Colors.dark.background
+        : Colors.light.background,
     },
 
     optionsContent: {
@@ -322,16 +551,13 @@ export const dropDownStyles = ({
 
     optionBorder: {
       borderBottomWidth: StyleSheet.hairlineWidth,
-
-      borderBottomColor: isDark
-        ? "rgba(255, 255, 255, 0.1)"
-        : "rgba(0, 0, 0, 0.08)",
+      borderBottomColor: Colors.midTone,
     },
 
     selectedOptionButton: {
       backgroundColor: isDark
-        ? "rgba(255, 255, 255, 0.08)"
-        : "rgba(0, 0, 0, 0.05)",
+        ? Colors.transparentDarkGray
+        : Colors.transparentLightGray,
     },
 
     optionText: {
@@ -339,10 +565,10 @@ export const dropDownStyles = ({
       marginRight: 8,
       fontFamily: Fonts.MEDIUM,
       fontSize: 14,
-      color: isDark ? Colors.white : Colors.black,
+      color: isDark ? Colors.lightGray : Colors.darkGray,
     },
 
     selectedOptionText: {
-      color: isDark ? Colors.dark.secondaryText : Colors.light.actionBackground,
+      color: isDark ? Colors.white : Colors.black,
     },
   });

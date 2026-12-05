@@ -3,6 +3,7 @@ import { LEAGUE_CONFIG, type FavoriteSportId } from "@/constants/leagues";
 import { getWCBBTeamLogo } from "@/constants/teamsWCBB";
 import { FavoritesSectionStyles } from "@/styles/FavoritesSectionStyles";
 import { isFavoriteLeague } from "@/types/favorites";
+import { Ionicons } from "@expo/vector-icons";
 import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import PreviewModal, {
   type PreviewItem,
@@ -20,6 +21,11 @@ import { getWNBATeamLogo } from "constants/teamsWNBA";
 import { useFavoriteTeamsContext } from "contexts/FavoriteTeamsContext";
 import { usePreferences } from "contexts/PreferencesContext";
 import { useSegments } from "expo-router";
+import {
+  applyFavoriteOrder,
+  useReorderProfileFavorites,
+} from "hooks/UserHooks/useReorderProfileFavorites";
+import type { FavoritesDragScroll } from "hooks/useFavoritesDragScroll";
 import { useScopedRouter } from "hooks/useScopedRouter";
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
@@ -27,13 +33,13 @@ import {
   Image,
   LayoutAnimation,
   Pressable,
-  SectionList,
   Text,
   View,
 } from "react-native";
 import type { Team } from "types/types";
-import { getFavoriteTeamRoute } from "utils/favorites/favoriteTeams";
+import { getFavoriteTeamHref } from "utils/favorites/favoriteTeams";
 import Subheading from "../Headings/Subheading";
+import SortableFavoritesGrid from "./SortableFavoritesGrid";
 
 type Props = {
   favoriteTeams: Team[];
@@ -43,6 +49,7 @@ type Props = {
   itemWidth: number;
   isCurrentUser: boolean;
   fadeAnim: Animated.Value;
+  dragScroll: FavoritesDragScroll;
 };
 
 type FavoriteSportItem = {
@@ -76,29 +83,36 @@ const chunkItems = <T,>(items: T[], size: number): T[][] => {
 };
 
 const getLeagueBadgeColor = (league: string) => {
-  switch (league) {
-    case "mcvb":
-    case "wcvb":
-      return "#009CDE";
-    case "cfb":
-      return "#228B22";
-    case "mcbb":
-      return "#1E90FF";
-    case "wcbb":
-      return "#C2185B";
-    case "cb":
-      return "#0F766E";
-    case "sb":
-      return "#B45309";
-    default:
-      return "transparent";
-  }
+  const badgeColor =
+    league === "mcvb"
+      ? "#009CDE"
+      : league === "wcvb"
+        ? "#C2185B"
+        : league === "cfb"
+          ? "#009CDE"
+          : league === "wcbb"
+            ? "#C2185B"
+            : league === "cb"
+              ? "#009CDE"
+              : league === "sb"
+                ? "#C2185B"
+                : league === "mch"
+                  ? "#009CDE"
+                  : league === "wch"
+                    ? "#C2185B"
+                    : "#009CDE";
+
+  if (league) return badgeColor;
+
+  return "transparent";
 };
 
 const getTeamLogo = (team: Team) => {
   const id = Number(team.id);
 
   switch (team.league) {
+    case "mch":
+    case "wch":
     case "mcvb":
     case "wcvb":
       return team.logoLight ?? team.logo;
@@ -145,6 +159,7 @@ export default function ProfileFavoritesSection({
   itemWidth,
   isCurrentUser,
   fadeAnim,
+  dragScroll,
 }: Props) {
   const router = useScopedRouter();
   const segments = useSegments();
@@ -157,6 +172,8 @@ export default function ProfileFavoritesSection({
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
   const styles = FavoritesSectionStyles(isDark, itemWidth);
+  const [isEditingOrder, setIsEditingOrder] = useState(false);
+  const reorder = useReorderProfileFavorites();
 
   const {
     previewTeam,
@@ -186,15 +203,21 @@ export default function ProfileFavoritesSection({
 
     const favoriteSportItems: FavoriteSportItem[] = showSportsLoader
       ? []
-      : sports.map((sport) => ({
+      : applyFavoriteOrder(sports, reorder.sportOrder).map((sport) => ({
           type: "sport",
           sport,
         }));
 
-    const favoriteTeamItems: FavoriteTeamItem[] = favoriteTeams.map((team) => ({
-      type: "team",
-      team,
-    }));
+    const teamsByKey = new Map(
+      favoriteTeams.map((team) => [`${team.league}:${team.id}`, team]),
+    );
+    const favoriteTeamItems = applyFavoriteOrder(
+      [...teamsByKey.keys()],
+      reorder.teamOrder,
+    ).flatMap<FavoriteTeamItem>((key) => {
+      const team = teamsByKey.get(key);
+      return team ? [{ type: "team", team }] : [];
+    });
 
     const nextSections: FavoriteSection[] = [];
 
@@ -208,12 +231,29 @@ export default function ProfileFavoritesSection({
 
     nextSections.push({
       key: "teams",
-      title: showFavoriteSports ? "Favorite Teams" : "",
+      title: showFavoriteSports || isCurrentUser ? "Favorite Teams" : "",
       data: chunkItems(favoriteTeamItems, columns),
     });
 
     return nextSections;
-  }, [favoriteTeams, showFavoriteSports, showSportsLoader, sports]);
+  }, [
+    favoriteTeams,
+    isCurrentUser,
+    reorder.sportOrder,
+    reorder.teamOrder,
+    showFavoriteSports,
+    showSportsLoader,
+    sports,
+  ]);
+
+  const editing = isCurrentUser && isEditingOrder;
+  const canReorder =
+    isCurrentUser &&
+    sections.some(
+      (section) =>
+        (section.data[0]?.length ?? 0) > 1 &&
+        (section.key === "sports" ? reorder.sportsReady : reorder.teamsReady),
+    );
 
   const visibleSections = useMemo(
     () =>
@@ -281,80 +321,33 @@ export default function ProfileFavoritesSection({
       const id = team.id;
       const { league } = team;
 
+      if (id == null) return;
       if (!isFavoriteLeague(league)) {
         console.warn(`Unsupported favorite league: ${league}`);
         return;
       }
 
-      const route = getFavoriteTeamRoute(league);
-
-      if (route === "/league/volleyball") {
-        router.push({
-          pathname:
-            scopedStack === "profile"
-              ? "/(tabs)/(profile)/league/[sport]"
-              : scopedStack === "explore"
-                ? "/(tabs)/(explore)/league/[sport]"
-                : "/(tabs)/(home)/league/[sport]",
-          params: { sport: "volleyball", league },
-        });
-        return;
-      }
-
-      if (!scopedStack) {
-        router.push({
-          pathname: route,
-          params: {
-            teamId: String(id),
-            league,
-          },
-        });
-        return;
-      }
-
-      if (route === "/team/[teamId]") {
-        router.push({
-          pathname:
-            scopedStack === "profile"
-              ? "/(tabs)/(profile)/team/[teamId]"
-              : "/(tabs)/(explore)/team/[teamId]",
-          params: {
-            teamId: String(id),
-            league,
-          },
-        } as any);
-        return;
-      }
-
-      const teamType = route.split("/")[2];
-
-      if (!teamType) {
-        return;
-      }
-
-      router.push({
-        pathname:
-          scopedStack === "profile"
-            ? "/(tabs)/(profile)/team/[teamType]/[teamId]"
-            : "/(tabs)/(explore)/team/[teamType]/[teamId]",
-        params: {
-          teamType,
-          teamId: String(id),
-          league,
-        },
-      } as any);
+      const fallbackGroup =
+        league === "mcvb" || league === "wcvb" ? "(home)" : undefined;
+      const tabGroup = scopedStack
+        ? (`(${scopedStack})` as const)
+        : fallbackGroup;
+      router.push(getFavoriteTeamHref(league, id, tabGroup));
     },
     [router, scopedStack],
   );
 
-  const renderSport = (sport: FavoriteSportId) => {
+  const renderSport = (sport: FavoriteSportId, editing: boolean) => {
     const config = LEAGUE_CONFIG[sport];
 
     return (
       <Pressable
         key={`sport:${sport}`}
-        accessibilityRole="button"
-        accessibilityLabel={`Open ${config.shortName}`}
+        disabled={editing}
+        accessibilityRole={editing ? undefined : "button"}
+        accessibilityLabel={
+          editing ? config.shortName : `Open ${config.shortName}`
+        }
         delayLongPress={300}
         onLongPress={() => {
           setPreviewSport(sport);
@@ -375,11 +368,12 @@ export default function ProfileFavoritesSection({
 
           <Text style={styles.name}>{config.shortName}</Text>
         </View>
+        {editing && dragHandle}
       </Pressable>
     );
   };
 
-  const renderTeam = (team: Team) => {
+  const renderTeam = (team: Team, editing: boolean) => {
     const id = team.id;
     const { league } = team;
 
@@ -395,12 +389,16 @@ export default function ProfileFavoritesSection({
       "sb",
       "mcvb",
       "wcvb",
+      "mch",
+      "wch",
     ].includes(league);
 
     const teamName = team.name ?? team.shortName ?? String(id);
 
     return (
       <Pressable
+        disabled={editing}
+        accessibilityRole={editing ? undefined : "button"}
         key={`${league}:${id}`}
         delayLongPress={300}
         onLongPress={() => {
@@ -434,23 +432,16 @@ export default function ProfileFavoritesSection({
           {logo && <Image source={logo} style={styles.logo} />}
           <Text style={styles.name}>{teamName}</Text>
         </View>
+        {editing && dragHandle}
       </Pressable>
     );
   };
 
-  const renderRow = ({ item }: { item: FavoriteRow }) => {
-    return (
-      <View style={styles.grid}>
-        {item.map((favorite) => {
-          if (favorite.type === "sport") {
-            return renderSport(favorite.sport);
-          }
-
-          return renderTeam(favorite.team);
-        })}
-      </View>
-    );
-  };
+  const dragHandle = (
+    <View pointerEvents="none" style={styles.dragHandle}>
+      <Ionicons name="reorder-three-outline" size={20} color={Colors.white} />
+    </View>
+  );
 
   return (
     <>
@@ -500,62 +491,126 @@ export default function ProfileFavoritesSection({
       />
 
       <Animated.View style={[styles.container, { opacity: fadeAnim }]}>
-        <SectionList
-          sections={visibleSections}
-          scrollEnabled={false}
-          keyExtractor={(row, index) => {
-            const rowKey = row
-              .map((item) => {
-                if (item.type === "sport") {
-                  return `sport:${item.sport}`;
-                }
+        {visibleSections.map((section, index) => {
+          const isCollapsed = collapsedSections[section.key];
 
-                return `${item.team.league}:${item.team.id}`;
-              })
-              .join("|");
+          const showEditControl = index === 0 && (editing || canReorder);
+          const disabled =
+            reorder.saving ||
+            (section.key === "sports"
+              ? !reorder.sportsReady
+              : !reorder.teamsReady);
 
-            return `${rowKey}:${index}`;
-          }}
-          renderItem={renderRow}
-          renderSectionHeader={({ section }) => {
-            if (!section.title) {
-              return null;
-            }
-
-            const isCollapsed = collapsedSections[section.key];
-
-            return (
-              <Subheading
-                collapsible
-                collapsed={isCollapsed}
-                onToggle={() => toggleSection(section.key)}
-              >
-                {section.title}
-              </Subheading>
-            );
-          }}
-          renderSectionFooter={({ section }) => {
-            if (section.key !== "sports") {
-              return null;
-            }
-
-            return null;
-          }}
-          ListFooterComponent={
-            isCurrentUser ? (
-              <View style={styles.buttonContainer}>
-                <Button
-                  onPress={() => router.push("/edit-favorites")}
-                  isDark={isDark}
+          return (
+            <View key={section.key}>
+              {!!section.title && (
+                <Subheading
+                  collapsible
+                  collapsed={isCollapsed}
+                  onToggle={() => {
+                    if (!reorder.saving) toggleSection(section.key);
+                  }}
+                  action={
+                    showEditControl && (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          editing
+                            ? "Finish reordering favorites"
+                            : "Reorder favorites"
+                        }
+                        accessibilityState={{ disabled: reorder.saving }}
+                        disabled={reorder.saving}
+                        style={[
+                          styles.reorderButton,
+                          reorder.saving && styles.disabledControl,
+                        ]}
+                        onPress={async () => {
+                          if (editing) {
+                            if (await reorder.saveOrder())
+                              setIsEditingOrder(false);
+                          } else {
+                            setCollapsedSections({
+                              sports: false,
+                              teams: false,
+                            });
+                            setIsEditingOrder(true);
+                          }
+                        }}
+                      >
+                        {editing ? (
+                          <Text style={styles.reorderLabel}>Done</Text>
+                        ) : (
+                          <Ionicons
+                            name="create-outline"
+                            size={18}
+                            color={
+                              isDark ? Colors.dark.text : Colors.light.text
+                            }
+                          />
+                        )}
+                      </Pressable>
+                    )
+                  }
                 >
-                  Edit Favorites
-                </Button>
-              </View>
-            ) : undefined
-          }
-          stickySectionHeadersEnabled={false}
-          showsVerticalScrollIndicator={false}
-        />
+                  {section.title}
+                </Subheading>
+              )}
+              {index === 0 && editing && reorder.error && (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={styles.reorderLabel}
+                >
+                  Couldn’t save the new order. Try again.
+                </Text>
+              )}
+              {editing && !isCollapsed && (section.data[0]?.length ?? 0) > 1 ? (
+                <SortableFavoritesGrid
+                  key={section.key}
+                  items={section.data.flat().map((item) =>
+                    item.type === "sport"
+                      ? {
+                          id: item.sport,
+                          card: renderSport(item.sport, true),
+                        }
+                      : {
+                          id: `${item.team.league}:${item.team.id}`,
+                          card: renderTeam(item.team, true),
+                        },
+                  )}
+                  itemWidth={itemWidth}
+                  dragScroll={dragScroll}
+                  enabled={!disabled}
+                  onReorder={(ids) =>
+                    section.key === "sports"
+                      ? reorder.reorderSports(ids as FavoriteSportId[])
+                      : reorder.reorderTeams(ids)
+                  }
+                />
+              ) : (
+                section.data.map((row, index) => (
+                  <View key={index} style={styles.grid}>
+                    {row.map((item) =>
+                      item.type === "sport"
+                        ? renderSport(item.sport, false)
+                        : renderTeam(item.team, false),
+                    )}
+                  </View>
+                ))
+              )}
+            </View>
+          );
+        })}
+        {isCurrentUser && (
+          <View style={styles.buttonContainer}>
+            <Button
+              onPress={() => router.push("/edit-favorites")}
+              isDark={isDark}
+            >
+              Edit Favorites
+            </Button>
+          </View>
+        )}
       </Animated.View>
     </>
   );

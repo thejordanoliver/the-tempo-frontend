@@ -1,4 +1,9 @@
-import { Colors, Fonts, MIN_TOUCH_TARGET } from "@/constants/styles";
+import {
+  activeOpacity,
+  Colors,
+  Fonts,
+  MIN_TOUCH_TARGET,
+} from "@/constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import { useMemo } from "react";
 import {
@@ -27,7 +32,7 @@ export default function FollowButton({
   const isDark = resolvedColorScheme === "dark";
 
   const styles = useMemo(
-    () => FollowButtonStyles(isDark, isFollowing ?? false),
+    () => FollowButtonStyles(isDark, isFollowing),
     [isDark, isFollowing],
   );
 
@@ -67,7 +72,13 @@ export default function FollowButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={isFollowing ? "Unfollow" : "Follow"}
+      accessibilityLabel={
+        isFollowing === null
+          ? "Loading follow status"
+          : isFollowing
+            ? "Unfollow"
+            : "Follow"
+      }
       accessibilityState={{
         disabled: loading || isFollowing === null,
         busy: loading || isFollowing === null,
@@ -75,10 +86,12 @@ export default function FollowButton({
       }}
       onPress={handlePress}
       disabled={loading || isFollowing === null}
-      style={[styles.followButtonContainer, compactContainerStyle]}
+      style={({ pressed }) => [
+        styles.followButtonContainer,
+        compactContainerStyle,
+        pressed && { opacity: activeOpacity },
+      ]}
     >
-      <View pointerEvents="none" style={styles.followButtonBackground} />
-
       {isFollowing === null ? (
         <View
           style={[
@@ -100,44 +113,19 @@ export default function FollowButton({
   );
 }
 
-export const FollowButtonStyles = (isDark: boolean, isFollowing?: boolean) => {
-  const backgroundColor = isFollowing
-    ? isDark
-      ? Colors.white
-      : Colors.black
-    : isDark
-      ? Colors.black
-      : Colors.white;
-
-  const borderColor = isFollowing
-    ? Colors.black
-    : isDark
-      ? Colors.white
-      : Colors.black;
-
-  const textColor = isFollowing
-    ? isDark
-      ? Colors.black
-      : Colors.white
-    : isDark
-      ? Colors.white
-      : Colors.black;
+const FollowButtonStyles = (isDark: boolean, isFollowing: boolean | null) => {
+  const colors = isDark ? Colors.dark : Colors.light;
+  const primaryText = isDark ? Colors.black : Colors.white;
+  const isPrimary = isFollowing === false;
 
   return StyleSheet.create({
     followButtonContainer: {
-      position: "relative",
       minWidth: 120,
       minHeight: MIN_TOUCH_TARGET,
       justifyContent: "center",
       borderRadius: 10,
       overflow: "hidden",
-      borderWidth: 1,
-      borderColor,
-    },
-
-    followButtonBackground: {
-      ...StyleSheet.absoluteFill,
-      backgroundColor,
+      backgroundColor: isPrimary ? colors.text : colors.itemBackground,
     },
 
     loadingContainer: {
@@ -151,7 +139,7 @@ export const FollowButtonStyles = (isDark: boolean, isFollowing?: boolean) => {
     followText: {
       fontFamily: Fonts.MEDIUM,
       fontSize: 16,
-      color: textColor,
+      color: isPrimary ? primaryText : colors.text,
       textAlign: "center",
       paddingVertical: 10,
       paddingHorizontal: 20,

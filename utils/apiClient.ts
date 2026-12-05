@@ -221,9 +221,6 @@ const AUTH_REFRESH_EXEMPT_PATHS = [
   "/api/reset-password",
   "/api/refresh",
   "/api/logout",
-  // Explore analytics is optional and fire-and-forget. A stale token must not
-  // trigger session refresh or login navigation from a telemetry failure.
-  "/api/explore/search/events",
 ];
 
 const getRequestPath = (url?: string) => {

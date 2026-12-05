@@ -1,17 +1,14 @@
 import { snapPoints } from "@/utils/ui/modalUtils";
 import { Ionicons } from "@expo/vector-icons";
-import {
-  BottomSheetBackdrop,
-  BottomSheetModal,
-  BottomSheetScrollView,
-} from "@gorhom/bottom-sheet";
+import type { BottomSheetModal } from "@gorhom/bottom-sheet";
+import HeadingTwo from "components/Headings/HeadingTwo";
+import SettingsSheet from "components/Settings/SettingsSheet";
+import SettingsSwitch from "components/Settings/SettingsSwitch";
 import { LEAGUE_CONFIG } from "constants/leagues";
 import { Colors } from "constants/styles";
-
-import type { ComponentProps } from "react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { Image, Pressable, Switch, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Image, Pressable, Text, View } from "react-native";
+import { settingsSheetStyles } from "styles/ModalsStyles/SettingsSheetStyles";
 import { collegePollSettingsStyles } from "styles/ExploreStyles/CollegePollSettingsStyles";
 import type { CollegePollSettingsModalProps } from "types/collegePollWidget";
 import {
@@ -38,8 +35,12 @@ export default function CollegePollSettingsModal({
 }: CollegePollSettingsModalProps) {
   const sheetRef = useRef<BottomSheetModal>(null);
   const hasPresentedRef = useRef(false);
-  const { top, bottom } = useSafeAreaInsets();
-  const styles = useMemo(() => collegePollSettingsStyles(isDark), [isDark]);
+  const theme = isDark ? Colors.dark : Colors.light;
+  const styles = useMemo(() => settingsSheetStyles(isDark), [isDark]);
+  const pickerStyles = useMemo(
+    () => collegePollSettingsStyles(isDark),
+    [isDark],
+  );
   const pollOptions = getCollegePollOptions(selectedLeague);
 
   useEffect(() => {
@@ -63,19 +64,6 @@ export default function CollegePollSettingsModal({
     onClose();
   }, [onClose]);
 
-  const renderBackdrop = useCallback(
-    (props: ComponentProps<typeof BottomSheetBackdrop>) => (
-      <BottomSheetBackdrop
-        {...props}
-        appearsOnIndex={0}
-        disappearsOnIndex={-1}
-        opacity={isDark ? 0.58 : 0.34}
-        pressBehavior="close"
-      />
-    ),
-    [isDark],
-  );
-
   const handleLeagueSelect = useCallback(
     (league: ExploreCollegePollLeague) => {
       onSelect(league, normalizeCollegePollType(league, selectedPollType));
@@ -92,66 +80,59 @@ export default function CollegePollSettingsModal({
   );
 
   return (
-    <BottomSheetModal
-      ref={sheetRef}
-      index={0}
+    <SettingsSheet
+      sheetRef={sheetRef}
+      isDark={isDark}
+      title="College Poll"
       snapPoints={collegePollSnapPoints}
       stackBehavior="push"
-      topInset={top}
-      enableDynamicSizing={false}
-      enablePanDownToClose
       onDismiss={handleDismiss}
-      backdropComponent={renderBackdrop}
-      handleStyle={styles.handle}
-      handleIndicatorStyle={styles.handleIndicator}
-      backgroundStyle={styles.background}
     >
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <View style={styles.headerCopy}>
-            <Text style={styles.title}>College poll</Text>
-            <Text style={styles.subtitle}>
-              Choose the sport and rankings shown in this widget.
-            </Text>
-          </View>
-        </View>
-
-        <BottomSheetScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: bottom + 24 }}
+      <View>
+        <HeadingTwo isDark={isDark}>Sport</HeadingTwo>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Sport"
+          style={pickerStyles.sportRow}
         >
-          <Text style={styles.sectionLabel}>Sport</Text>
-          <View style={styles.sportRow}>
-            {EXPLORE_COLLEGE_POLL_LEAGUES.map((league) => {
-              const config = LEAGUE_CONFIG[league];
-              const selected = league === selectedLeague;
+          {EXPLORE_COLLEGE_POLL_LEAGUES.map((league) => {
+            const config = LEAGUE_CONFIG[league];
+            const selected = league === selectedLeague;
 
-              return (
-                <Pressable
-                  key={league}
-                  onPress={() => handleLeagueSelect(league)}
-                  style={({ pressed }) => [
-                    styles.sportOption,
-                    selected && styles.optionSelected,
-                    pressed && styles.pressed,
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Show ${config.shortName} polls`}
-                  accessibilityState={{ selected }}
-                >
-                  <Image
-                    source={isDark ? config.logoLight : config.logo}
-                    style={styles.logo}
-                    resizeMode="contain"
-                  />
-                  <Text style={styles.sportText}>{league.toUpperCase()}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <Text style={styles.sectionLabel}>Ranking</Text>
-          {pollOptions.map((option) => {
+            return (
+              <Pressable
+                key={league}
+                onPress={() => handleLeagueSelect(league)}
+                style={({ pressed }) => [
+                  pickerStyles.sportOption,
+                  selected && pickerStyles.optionSelected,
+                  pressed && styles.pressed,
+                ]}
+                accessibilityRole="radio"
+                accessibilityLabel={`Show ${config.shortName} polls`}
+                aria-checked={selected}
+              >
+                <Image
+                  source={isDark ? config.logoLight : config.logo}
+                  style={styles.logo}
+                  resizeMode="contain"
+                />
+                <Text style={pickerStyles.sportText}>
+                  {league.toUpperCase()}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+      <View>
+        <HeadingTwo isDark={isDark}>Ranking</HeadingTwo>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Ranking"
+          style={styles.card}
+        >
+          {pollOptions.map((option, index) => {
             const selected = option.value === selectedPollType;
 
             return (
@@ -159,52 +140,44 @@ export default function CollegePollSettingsModal({
                 key={option.value}
                 onPress={() => handlePollSelect(option.value)}
                 style={({ pressed }) => [
-                  styles.pollOption,
-                  selected && styles.pollOptionSelected,
+                  styles.row,
+                  index < pollOptions.length - 1 && styles.rowDivider,
                   pressed && styles.pressed,
                 ]}
-                accessibilityRole="button"
+                accessibilityRole="radio"
                 accessibilityLabel={`Show ${option.label}`}
-                accessibilityState={{ selected }}
+                aria-checked={selected}
               >
-                <Text style={styles.pollText}>{option.label}</Text>
+                <Text style={[styles.rowTitle, styles.rowCopy]}>
+                  {option.label}
+                </Text>
                 <Ionicons
-                  name={selected ? "checkmark-circle" : "chevron-forward"}
-                  size={selected ? 22 : 18}
-                  color={
-                    selected
-                      ? isDark
-                        ? Colors.white
-                        : Colors.black
-                      : Colors.midTone
-                  }
+                  name={selected ? "radio-button-on" : "radio-button-off"}
+                  size={22}
+                  color={selected ? theme.text : theme.secondaryText}
                 />
               </Pressable>
             );
           })}
-
-          <Text style={styles.sectionLabel}>Playback</Text>
-          <View style={styles.settingRow}>
-            <View style={styles.settingCopy}>
-              <Text style={styles.settingTitle}>Autoplay rankings</Text>
-              <Text style={styles.settingDescription}>
-                Automatically advance through the poll slides.
-              </Text>
-            </View>
-            <Switch
-              value={autoPlay}
-              onValueChange={onChangeAutoPlay}
-              trackColor={{
-                false: isDark ? Colors.darkGray : Colors.lightGray,
-                true: isDark ? Colors.dark.blue : Colors.light.blue,
-              }}
-              thumbColor={Colors.white}
-              ios_backgroundColor={isDark ? Colors.darkGray : Colors.lightGray}
-              accessibilityLabel="Automatically advance college poll slides"
-            />
-          </View>
-        </BottomSheetScrollView>
+        </View>
       </View>
-    </BottomSheetModal>
+      <View>
+        <HeadingTwo isDark={isDark}>Playback</HeadingTwo>
+        <View style={[styles.row, styles.card]}>
+          <View style={styles.rowCopy}>
+            <Text style={styles.rowTitle}>Autoplay rankings</Text>
+            <Text style={styles.rowDescription}>
+              Automatically advance through the poll slides.
+            </Text>
+          </View>
+          <SettingsSwitch
+            isDark={isDark}
+            value={autoPlay}
+            onValueChange={onChangeAutoPlay}
+            accessibilityLabel="Automatically advance college poll slides"
+          />
+        </View>
+      </View>
+    </SettingsSheet>
   );
 }

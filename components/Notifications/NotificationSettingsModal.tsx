@@ -1,22 +1,20 @@
 import { snapPoints } from "@/utils/ui/modalUtils";
 import { Ionicons } from "@expo/vector-icons";
-import {
-  BottomSheetBackdrop,
-  BottomSheetModal,
-  BottomSheetScrollView,
-} from "@gorhom/bottom-sheet";
-import { Colors, Fonts, activeOpacity } from "constants/styles";
+import type { BottomSheetModal } from "@gorhom/bottom-sheet";
+import HeadingTwo from "components/Headings/HeadingTwo";
+import SettingsSheet from "components/Settings/SettingsSheet";
+import SettingsSwitch from "components/Settings/SettingsSwitch";
+import { Colors, globalStyles, MIN_TOUCH_TARGET } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
-import type { ComponentProps } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
-  Switch,
   Text,
   View,
 } from "react-native";
+import { settingsSheetStyles } from "styles/ModalsStyles/SettingsSheetStyles";
 import type { NotificationTeamSport } from "types/notifications";
 import {
   DISABLED_NOTIFICATION_EVENT_SETTINGS,
@@ -26,7 +24,7 @@ import Button from "../Buttons/Button";
 
 type NotificationSettingsModalProps = {
   visible: boolean;
-  scope: "team" | "game";
+  scope: "team" | "game" | "league";
   sport: NotificationTeamSport;
   league: string;
   enabled: boolean;
@@ -74,6 +72,7 @@ const COMMON_OPTIONS: SettingOption[] = [
 function getOptions(
   sport: NotificationTeamSport,
   league: string,
+  scope: NotificationSettingsModalProps["scope"],
 ): SettingOption[] {
   const options = [...COMMON_OPTIONS];
 
@@ -119,8 +118,19 @@ function getOptions(
     options.splice(1, 0, ...periodOptions);
   }
 
+  if (scope === "team" && (league === "cfb" || league === "mcbb")) {
+    options.push({
+      key: "recruitCommitmentEnabled",
+      label: "Recruiting updates",
+      description: "Get alerts when recruits commit, sign, or decommit.",
+      icon: "school-outline",
+    });
+  }
+
   return options;
 }
+
+const notificationSnapPoints = [snapPoints[2]];
 
 export default function NotificationSettingsModal({
   visible,
@@ -137,12 +147,17 @@ export default function NotificationSettingsModal({
 }: NotificationSettingsModalProps) {
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
-  const styles = useMemo(() => createStyles(isDark), [isDark]);
+  const styles = useMemo(() => settingsSheetStyles(isDark), [isDark]);
+  const typography = globalStyles(isDark);
+  const theme = isDark ? Colors.dark : Colors.light;
   const sheetRef = useRef<BottomSheetModal>(null);
   const [masterEnabled, setMasterEnabled] = useState(enabled);
   const [draft, setDraft] = useState(settings);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const options = useMemo(() => getOptions(sport, league), [league, sport]);
+  const options = useMemo(
+    () => getOptions(sport, league, scope),
+    [league, scope, sport],
+  );
 
   useEffect(() => {
     if (!visible) {
@@ -153,18 +168,6 @@ export default function NotificationSettingsModal({
     const timeout = setTimeout(() => sheetRef.current?.present(), 0);
     return () => clearTimeout(timeout);
   }, [visible]);
-
-  const renderBackdrop = useCallback(
-    (props: ComponentProps<typeof BottomSheetBackdrop>) => (
-      <BottomSheetBackdrop
-        {...props}
-        appearsOnIndex={0}
-        disappearsOnIndex={-1}
-        pressBehavior="close"
-      />
-    ),
-    [],
-  );
 
   const toggleSetting = useCallback((key: SettingKey, value: boolean) => {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -200,254 +203,121 @@ export default function NotificationSettingsModal({
     }
   }, [onUseTeamDefaults]);
 
-  const scopeCopy =
-    scope === "team"
-      ? "These choices apply to every game on this team's schedule."
-      : hasGameOverride
-        ? "Custom settings for this game override both teams' schedule settings."
-        : "Save to create custom settings for this game. Until then, team schedule settings apply.";
-
   return (
-    <BottomSheetModal
-      ref={sheetRef}
-      index={0}
-      snapPoints={[snapPoints[2]]}
-      enableDynamicSizing={false}
+    <SettingsSheet
+      sheetRef={sheetRef}
+      isDark={isDark}
+      title={
+        scope === "league"
+          ? "League Notifications"
+          : scope === "team"
+            ? "Team Notifications"
+            : "Game Notifications"
+      }
+      snapPoints={notificationSnapPoints}
       enablePanDownToClose={!isSaving}
       onDismiss={onClose}
-      backdropComponent={renderBackdrop}
-      handleStyle={styles.handleStyle}
-      handleIndicatorStyle={styles.handleIndicatorStyle}
-      backgroundStyle={styles.backgroundStyle}
     >
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.title}>
-            {scope === "team" ? "Team notifications" : "Game notifications"}
+      <View style={[styles.row, styles.card]}>
+        <View style={styles.rowCopy}>
+          <Text style={styles.rowTitle}>Notifications</Text>
+          <Text style={styles.rowDescription}>
+            {masterEnabled
+              ? "Choose which updates you want."
+              : "All updates are off."}
           </Text>
-          <Text style={styles.subtitle}>{scopeCopy}</Text>
         </View>
-
-        <BottomSheetScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.content}
-        >
-          <View style={[styles.row, styles.masterRow]}>
-            <View style={styles.rowCopy}>
-              <Text style={styles.rowTitle}>Notifications</Text>
-              <Text style={styles.rowDescription}>
-                {masterEnabled
-                  ? "Choose which updates you want."
-                  : "All updates are off."}
-              </Text>
-            </View>
-            <Switch
-              value={masterEnabled}
-              onValueChange={setMasterEnabled}
-              disabled={isSaving}
-              trackColor={{ false: Colors.midTone, true: Colors.light.blue }}
-              thumbColor={Colors.white}
-              accessibilityLabel="Enable notifications"
-            />
-          </View>
-
-          <Text style={styles.sectionLabel}>UPDATES</Text>
-          <View style={styles.optionsCard}>
-            {options.map((option, index) => (
-              <View
-                key={option.key}
-                style={[
-                  styles.row,
-                  index < options.length - 1 && styles.rowDivider,
-                  !masterEnabled && styles.disabledRow,
-                ]}
-              >
-                <Ionicons
-                  name={option.icon}
-                  size={22}
-                  color={isDark ? Colors.lightGray : Colors.darkGray}
-                  style={styles.rowIcon}
-                />
-                <View style={styles.rowCopy}>
-                  <Text style={styles.rowTitle}>{option.label}</Text>
-                  <Text style={styles.rowDescription}>
-                    {option.description}
-                  </Text>
-                </View>
-                <Switch
-                  value={draft[option.key]}
-                  onValueChange={(value) => toggleSetting(option.key, value)}
-                  disabled={!masterEnabled || isSaving}
-                  trackColor={{
-                    false: Colors.midTone,
-                    true: Colors.light.blue,
-                  }}
-                  thumbColor={Colors.white}
-                  accessibilityLabel={option.label}
-                />
-              </View>
-            ))}
-          </View>
-
-          <Button
-            onPress={() => void handleSave()}
-            disabled={isSaving}
-            isDark={isDark}
-          >
-            {isSaving ? (
-              <ActivityIndicator color={Colors.white} />
-            ) : (
-              "Save preferences"
-            )}
-          </Button>
-
-          {saveError ? <Text style={styles.errorText}>{saveError}</Text> : null}
-
-          {scope === "game" && hasGameOverride && onUseTeamDefaults ? (
-            <Pressable
-              onPress={() => void handleUseTeamDefaults()}
-              disabled={isSaving}
-              style={({ pressed }) => [
-                styles.defaultsButton,
-                pressed && styles.pressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Use team notification settings for this game"
-            >
-              <Text style={styles.defaultsButtonText}>Use team settings</Text>
-            </Pressable>
-          ) : null}
-        </BottomSheetScrollView>
+        <SettingsSwitch
+          isDark={isDark}
+          value={masterEnabled}
+          onValueChange={setMasterEnabled}
+          disabled={isSaving}
+          accessibilityLabel="Enable notifications"
+        />
       </View>
-    </BottomSheetModal>
+
+      <View>
+        <HeadingTwo isDark={isDark}>Updates</HeadingTwo>
+        <View style={styles.card}>
+          {options.map((option, index) => (
+            <View
+              key={option.key}
+              style={[
+                styles.row,
+                index < options.length - 1 && styles.rowDivider,
+                !masterEnabled && styles.disabled,
+              ]}
+            >
+              <Ionicons
+                name={option.icon}
+                size={22}
+                color={theme.secondaryText}
+              />
+              <View style={styles.rowCopy}>
+                <Text style={styles.rowTitle}>{option.label}</Text>
+                <Text style={styles.rowDescription}>{option.description}</Text>
+              </View>
+              <SettingsSwitch
+                isDark={isDark}
+                value={draft[option.key] ?? false}
+                onValueChange={(value) => toggleSetting(option.key, value)}
+                disabled={!masterEnabled || isSaving}
+                accessibilityLabel={option.label}
+              />
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <View style={actionStyles.actions}>
+        <Button
+          onPress={() => void handleSave()}
+          disabled={isSaving}
+          isDark={isDark}
+        >
+          {isSaving ? (
+            <ActivityIndicator color={Colors.white} />
+          ) : (
+            "Save preferences"
+          )}
+        </Button>
+
+        {saveError ? (
+          <Text style={typography.errorText}>{saveError}</Text>
+        ) : null}
+
+        {scope === "game" && hasGameOverride && onUseTeamDefaults ? (
+          <Pressable
+            accessibilityState={{ disabled: isSaving }}
+            onPress={() => void handleUseTeamDefaults()}
+            disabled={isSaving}
+            style={({ pressed }) => [
+              actionStyles.defaultsButton,
+              pressed && styles.pressed,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Use league and team notification settings for this game"
+          >
+            <Text style={actionStyles.defaultsButtonText}>
+              Use league and team settings
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </SettingsSheet>
   );
 }
 
-const createStyles = (isDark: boolean) => {
-  const textColor = isDark ? Colors.white : Colors.black;
-  const mutedColor = isDark ? Colors.lightGray : Colors.darkGray;
-  const cardColor = isDark
-    ? Colors.dark.itemBackground
-    : Colors.light.itemBackground;
-
-  return StyleSheet.create({
-    sheetBackground: {
-      backgroundColor: isDark ? Colors.black : Colors.white,
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
-    },
-    handleIndicator: { backgroundColor: Colors.midTone, width: 38 },
-    handleStyle: {
-      position: "absolute",
-      top: 0,
-      right: 8,
-      left: 8,
-      alignItems: "center",
-      justifyContent: "center",
-      height: 40,
-      backgroundColor: "transparent",
-    },
-    handleIndicatorStyle: {
-      width: 36,
-      height: 4,
-      borderRadius: 2,
-      backgroundColor: Colors.midTone,
-    },
-    backgroundStyle: { backgroundColor: isDark ? Colors.black : Colors.white },
-    container: {
-      flex: 1,
-      padding: 12,
-      paddingTop: 40,
-      borderTopLeftRadius: 20,
-      borderTopRightRadius: 20,
-    },
-
-    header: {
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: 14,
-    },
-
-    title: {
-      textAlign: "center",
-      fontFamily: Fonts.BOLD,
-      fontSize: 20,
-      color: isDark ? Colors.white : Colors.black,
-    },
-    subtitle: {
-      fontFamily: Fonts.REGULAR,
-      fontSize: 12,
-      color: isDark ? Colors.lightGray : Colors.darkGray,
-      textTransform: "uppercase",
-    },
-
-    content: { paddingBottom: 0 },
-    sectionLabel: {
-      color: mutedColor,
-      fontFamily: Fonts.MEDIUM,
-      fontSize: 12,
-      letterSpacing: 0.7,
-      marginTop: 18,
-      marginBottom: 8,
-      marginLeft: 4,
-    },
-    optionsCard: {
-      backgroundColor: cardColor,
-      borderRadius: 16,
-      overflow: "hidden",
-      marginBottom: 12,
-    },
-    row: {
-      minHeight: 72,
-      flexDirection: "row",
-      alignItems: "center",
-      paddingHorizontal: 14,
-      paddingVertical: 12,
-    },
-    masterRow: { backgroundColor: cardColor, borderRadius: 16 },
-    rowDivider: {
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: isDark ? Colors.darkGray : Colors.lightGray,
-    },
-    rowIcon: { marginRight: 12 },
-    rowCopy: { flex: 1, paddingRight: 12 },
-    rowTitle: { color: textColor, fontFamily: Fonts.MEDIUM, fontSize: 16 },
-    rowDescription: {
-      color: mutedColor,
-      fontFamily: Fonts.REGULAR,
-      fontSize: 13,
-      lineHeight: 17,
-      marginTop: 2,
-    },
-    disabledRow: { opacity: 0.48 },
-    saveButton: {
-      height: 50,
-      borderRadius: 14,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: Colors.light.blue,
-      marginTop: 20,
-    },
-
-    defaultsButton: {
-      height: 48,
-      alignItems: "center",
-      justifyContent: "center",
-      marginTop: 6,
-    },
-    defaultsButtonText: {
-      color: Colors.light.blue,
-      fontFamily: Fonts.MEDIUM,
-      fontSize: 16,
-    },
-    errorText: {
-      color: isDark ? Colors.dark.lightRed : Colors.light.red,
-      fontFamily: Fonts.REGULAR,
-      fontSize: 13,
-      marginTop: 10,
-      textAlign: "center",
-    },
-    pressed: { opacity: activeOpacity },
-    saving: { opacity: 0.65 },
-  });
-};
+const actionStyles = StyleSheet.create({
+  actions: { gap: 12 },
+  defaultsButton: {
+    minHeight: MIN_TOUCH_TARGET,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  defaultsButtonText: {
+    ...globalStyles(false).textMedium,
+    color: Colors.light.blue,
+    textAlign: "center",
+  },
+});

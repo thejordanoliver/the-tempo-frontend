@@ -140,6 +140,10 @@ const FootballBoxScoreCategory = memo(function FootballBoxScoreCategory({
                 ]}
               >
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityState={{
+                    disabled: playerId === null || playerId === undefined,
+                  }}
                   activeOpacity={activeOpacity}
                   onPress={() => onPlayerPress(playerId, teamId)}
                   style={styles.playerLink}
@@ -368,6 +372,8 @@ export default function BoxScore({
 
         {canExpand && (
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ expanded: isExpanded }}
             activeOpacity={activeOpacity}
             onPress={() => toggleTeam(teamKey)}
             style={styles.showMoreLessButton}
