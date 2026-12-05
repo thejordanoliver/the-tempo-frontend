@@ -84,8 +84,8 @@ export default function GameDetailsScreen(
   const formattedTime = formatTime(gameDate);
   const holidayLabel = getHolidayLabel(gameDate);
 
-  const home = score?.home;
-  const away = score?.away;
+  const home = game?.home;
+  const away = game?.away;
 
   const homeId = Number(home?.id ?? 0);
   const awayId = Number(away?.id ?? 0);
@@ -93,28 +93,26 @@ export default function GameDetailsScreen(
   const homeTeam = getSOCCTeam(homeId) ?? emptyHomeTeam;
   const awayTeam = getSOCCTeam(awayId) ?? emptyAwayTeam;
 
-  const awayCode = awayTeam.code ?? "";
-  const homeCode = homeTeam.code ?? "";
-  const awayColor = useMemo(
-    () => awayTeam.primaryColor ?? Colors.midTone,
-    [awayTeam.primaryColor],
-  );
-  const homeColor = useMemo(
-    () => homeTeam.primaryColor ?? Colors.midTone,
-    [homeTeam.primaryColor],
-  );
+  const homeCode = home?.code ?? "";
+  const awayCode = away?.code ?? "";
 
-  const isHomeNational = useMemo(
-    () => homeTeam.isNational,
-    [homeTeam.isNational],
-  );
-  const isHomeAllStar = useMemo(() => homeTeam.isAllStar, [homeTeam.isAllStar]);
+  const awayColor =
+    awayTeam?.primaryColor ??
+    away?.primaryColor ??
+    away?.secondaryColor ??
+    Colors.midTone;
 
-  const isAwayNational = useMemo(
-    () => awayTeam.isNational,
-    [awayTeam.isNational],
-  );
-  const isAwayAllStar = useMemo(() => awayTeam.isAllStar, [awayTeam.isAllStar]);
+  const homeColor =
+    homeTeam?.primaryColor ??
+    home?.primaryColor ??
+    home?.secondaryColor ??
+    Colors.midTone;
+
+  const isHomeNational = homeTeam.isNational;
+  const isHomeAllStar = homeTeam.isAllStar;
+
+  const isAwayNational = awayTeam.isNational;
+  const isAwayAllStar = awayTeam.isAllStar;
 
   const homeLogo =
     homeTeam.id === emptyHomeTeam.id

@@ -26,40 +26,6 @@ export const AwardTableStyles = (isDark: boolean) => {
     picker: {
       width: "100%",
     },
-    spotlight: {
-      backgroundColor: theme.itemBackground,
-      borderLeftWidth: 3,
-      borderLeftColor: theme.gold,
-      borderRadius: 12,
-      marginBottom: 14,
-      padding: 12,
-      gap: 8,
-    },
-    spotlightHeader: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      flexWrap: "wrap",
-      gap: 6,
-    },
-    spotlightLabel: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-    },
-    periodBadge: {
-      backgroundColor: theme.transparentGold,
-      borderRadius: 8,
-      paddingHorizontal: 8,
-      paddingVertical: 3,
-      flexShrink: 1,
-    },
-    spotlightRecord: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
-      paddingVertical: 4,
-    },
     sectionTitle: {
       marginBottom: 8,
     },
@@ -82,9 +48,6 @@ export const AwardTableStyles = (isDark: boolean) => {
       borderRadius: 12,
       backgroundColor: theme.itemBackground,
     },
-    firstLeader: {
-      backgroundColor: theme.transparentGold,
-    },
     leaderLogo: {
       width: 34,
       height: 34,
@@ -104,7 +67,7 @@ export const AwardTableStyles = (isDark: boolean) => {
       borderTopRightRadius: 12,
       backgroundColor: theme.itemBackground,
       borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: theme.transparentGray,
+      borderBottomColor: isDark ? Colors.darkGray : Colors.lightGray,
     },
     row: {
       flexDirection: "row",
@@ -118,7 +81,7 @@ export const AwardTableStyles = (isDark: boolean) => {
     },
     rowDivider: {
       borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: theme.transparentGray,
+      borderBottomColor: isDark ? Colors.darkGray : Colors.lightGray,
     },
     lastRow: {
       borderBottomLeftRadius: 12,
@@ -140,16 +103,10 @@ export const AwardTableStyles = (isDark: boolean) => {
       height: 30,
       flexShrink: 0,
     },
-    valueColumn: {
-      flexShrink: 1,
-      alignItems: "flex-end",
-    },
     valueText: {
+      flexShrink: 1,
       textAlign: "right",
       fontVariant: ["tabular-nums"],
-    },
-    supportingValue: {
-      textAlign: "right",
     },
     headingLabel: {
       flexShrink: 1,

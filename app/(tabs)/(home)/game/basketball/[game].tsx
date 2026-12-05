@@ -151,13 +151,13 @@ export default function GameDetailsScreen(
   const isAwayActive = awayTeam.isActive;
 
   const awayColor =
-    awayTeam.primaryColor ??
+    awayTeam?.primaryColor ??
     away?.primaryColor ??
     away?.secondaryColor ??
     Colors.midTone;
 
   const homeColor =
-    homeTeam.primaryColor ??
+    homeTeam?.primaryColor ??
     home?.primaryColor ??
     home?.secondaryColor ??
     Colors.midTone;

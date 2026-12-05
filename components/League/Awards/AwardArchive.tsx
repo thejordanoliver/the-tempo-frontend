@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import Button from "components/Buttons/Button";
 import AwardSeasonTableSkeleton from "components/Skeletons/AwardSeasonTableSkeleton";
 import { Colors, globalStyles } from "constants/styles";
@@ -20,7 +19,6 @@ export type AwardEntry = {
   detail?: string | null;
   logo?: ImageSourcePropType;
   value: string;
-  valueDetail?: string;
 };
 
 type Props = {
@@ -28,7 +26,6 @@ type Props = {
   title: string;
   nameLabel: string;
   valueLabel: string;
-  spotlight?: "winner" | "champion";
   emptyMessage: string;
   loading: boolean;
   error: string | null;
@@ -44,7 +41,6 @@ export default function AwardArchive({
   title,
   nameLabel,
   valueLabel,
-  spotlight,
   emptyMessage,
   loading,
   error,
@@ -58,17 +54,11 @@ export default function AwardArchive({
   const typography = globalStyles(isDark);
   const theme = isDark ? Colors.dark : Colors.light;
   const navigationContentStyle = useNavigationBarContentStyle();
-  const ready = !loading && !error;
-  const latestPeriod = ready && spotlight ? entries[0]?.value : undefined;
-  const latest = latestPeriod
-    ? entries.filter(({ value }) => value === latestPeriod)
-    : [];
-  const rows = ready
-    ? entries.filter(({ value }) => value !== latestPeriod)
-    : [];
+  const rows = loading || error ? [] : entries;
 
   return (
     <FlatList
+      accessibilityLabel={title}
       data={rows}
       keyExtractor={(entry) => entry.key}
       refreshControl={
@@ -82,55 +72,6 @@ export default function AwardArchive({
       ListHeaderComponent={
         <>
           {controls}
-          {latest.length > 0 ? (
-            <View style={styles.spotlight}>
-              <View style={styles.spotlightHeader}>
-                <View style={styles.spotlightLabel}>
-                  <Ionicons
-                    name="trophy-outline"
-                    size={16}
-                    color={theme.text}
-                    aria-hidden
-                  />
-                  <Text style={[typography.label, styles.headingLabel]}>
-                    Latest {spotlight}
-                    {latest.length > 1 ? "s" : ""}
-                  </Text>
-                </View>
-                <View style={styles.periodBadge}>
-                  <Text style={typography.textMedium}>{latestPeriod}</Text>
-                </View>
-              </View>
-              {latest.map(({ key, name, detail, logo }) => (
-                <View key={key} style={styles.spotlightRecord}>
-                  {logo ? (
-                    <Image
-                      source={logo}
-                      style={styles.logo}
-                      resizeMode="contain"
-                      aria-hidden
-                    />
-                  ) : null}
-                  <View style={styles.rowLabel}>
-                    <Text style={typography.subheading}>{name}</Text>
-                    {detail ? (
-                      <Text style={typography.secondaryText}>{detail}</Text>
-                    ) : null}
-                  </View>
-                </View>
-              ))}
-            </View>
-          ) : null}
-
-          {rows.length > 0 || latest.length === 0 ? (
-            <Text
-              accessibilityRole="header"
-              style={[typography.title, styles.sectionTitle]}
-            >
-              {title}
-            </Text>
-          ) : null}
-
           {rows.length > 0 ? (
             <View style={styles.listHeading} aria-hidden>
               <Text style={[typography.label, styles.headingLabel]}>
@@ -156,11 +97,11 @@ export default function AwardArchive({
               Try again
             </Button>
           </View>
-        ) : latest.length === 0 ? (
+        ) : (
           <View style={styles.stateCard}>
             <Text style={styles.emptyText}>{emptyMessage}</Text>
           </View>
-        ) : undefined
+        )
       }
       renderItem={({ item, index }) => (
         <View
@@ -185,19 +126,12 @@ export default function AwardArchive({
               ) : null}
             </View>
           </View>
-          <View style={styles.valueColumn}>
-            <Text
-              accessibilityLabel={`${valueLabel}, ${item.value}`}
-              style={[typography.textMedium, styles.valueText]}
-            >
-              {item.value}
-            </Text>
-            {item.valueDetail ? (
-              <Text style={[typography.caption, styles.supportingValue]}>
-                {item.valueDetail}
-              </Text>
-            ) : null}
-          </View>
+          <Text
+            accessibilityLabel={`${valueLabel}, ${item.value}`}
+            style={[typography.textMedium, styles.valueText]}
+          >
+            {item.value}
+          </Text>
         </View>
       )}
     />

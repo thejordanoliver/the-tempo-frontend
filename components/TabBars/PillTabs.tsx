@@ -74,7 +74,7 @@ function SelectionPill({
   const animatedStyle = useAnimatedStyle(() => {
     const { x, width } = position.get();
     return { width, transform: [{ translateX: x }] };
-  }, [position]);
+  });
 
   return <Animated.View pointerEvents="none" style={[style, animatedStyle]} />;
 }

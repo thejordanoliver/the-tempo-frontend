@@ -157,6 +157,9 @@ export default function GameDetailsScreen(
   const homeName = home?.fullName ?? home?.shortName ?? home?.name ?? "";
   const awayName = away?.fullName ?? away?.shortName ?? away?.name ?? "";
 
+  const isHomeActive = homeTeam.isActive;
+  const isAwayActive = awayTeam.isActive;
+
   const homeLogo =
     homeTeam.id === emptyHomeTeam.id
       ? emptyHomeTeam.logo
@@ -194,13 +197,13 @@ export default function GameDetailsScreen(
           : getMLBTeamLogo(awayId, true);
 
   const awayColor =
-    awayTeam.primaryColor ??
+    awayTeam?.primaryColor ??
     away?.primaryColor ??
     away?.secondaryColor ??
     Colors.midTone;
 
   const homeColor =
-    homeTeam.primaryColor ??
+    homeTeam?.primaryColor ??
     home?.primaryColor ??
     home?.secondaryColor ??
     Colors.midTone;
@@ -405,8 +408,8 @@ export default function GameDetailsScreen(
         onMomentumScrollEnd={handleScrollEnd}
       >
         <GameHeader
-          isHomeActive={homeTeam.isActive}
-          isAwayActive={awayTeam.isActive}
+          isHomeActive={isHomeActive}
+          isAwayActive={isAwayActive}
           // Game details
           headline={headline}
           league={LEAGUE}

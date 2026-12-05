@@ -167,7 +167,7 @@ export default function GameDetailsScreen(
           : getUFLTeamLogo(awayId, true);
 
   const homeCode = home?.code ?? "";
-  const awayCode = away?.code ?? "";
+  const awayCode = away?.code ?? ""; 
   const homeName = home?.fullName ?? home?.shortName ?? home?.name ?? "";
   const awayName = away?.fullName ?? away?.shortName ?? away?.name ?? "";
 
@@ -175,16 +175,17 @@ export default function GameDetailsScreen(
   const isAwayActive = awayTeam.isActive;
 
   const awayColor =
-    awayTeam.primaryColor ??
+    awayTeam?.primaryColor ??
     away?.primaryColor ??
     away?.secondaryColor ??
     Colors.midTone;
 
   const homeColor =
-    homeTeam.primaryColor ??
+    homeTeam?.primaryColor ??
     home?.primaryColor ??
     home?.secondaryColor ??
     Colors.midTone;
+
 
   const { teamDetails: homeTeamDetails } = useTeams(LEAGUE, homeId);
   const { teamDetails: awayTeamDetails } = useTeams(LEAGUE, awayId);

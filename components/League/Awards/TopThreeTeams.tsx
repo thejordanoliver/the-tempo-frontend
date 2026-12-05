@@ -23,22 +23,13 @@ export default function TopThreeTeams({ teams, metric, isDark }: Props) {
 
   return (
     <View style={styles.leaders}>
-      <Text
-        accessibilityRole="header"
-        style={[typography.title, styles.sectionTitle]}
-      >
-        {metric === "awards" ? "Most awards" : "Most championships"}
-      </Text>
       <View style={styles.leaderGrid}>
         {leaders.map(({ id, code, name, value, logo }) => (
           <View
             key={id}
             accessible
             accessibilityLabel={`${name}, ${value} ${metric}`}
-            style={[
-              styles.leader,
-              value === leaders[0].value && styles.firstLeader,
-            ]}
+            style={styles.leader}
           >
             <Image
               source={logo ? { uri: logo } : undefined}

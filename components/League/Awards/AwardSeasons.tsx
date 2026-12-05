@@ -8,13 +8,13 @@ import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { AwardTableStyles } from "styles/LeagueStyles/AwardTableSyles";
 import { AWARD_CONFIG, type AwardCategory } from "types/types";
-import AwardArchive from "./AwardArchive";
 import {
   awardWinnerEntry,
   championEntry,
   getAwardSchoolLogo,
   rankAwardSchools,
 } from "../../../utils/awardEntries";
+import AwardArchive from "./AwardArchive";
 import TopThreeTeams from "./TopThreeTeams";
 
 type ViewMode = "players" | "champions" | "teams";
@@ -124,7 +124,6 @@ export default function AwardSeasons({ league }: { league: string }) {
               selectedValue={selectedAward.value}
               onSelect={(value) => setSelectedAward(value as Category)}
               accessibilityLabel="Choose award"
-              triggerIcon="ribbon-outline"
               labelLines={2}
               isDark={isDark}
               style={styles.picker}
@@ -165,21 +164,17 @@ export default function AwardSeasons({ league }: { league: string }) {
           ),
           nameLabel: "Team",
           valueLabel: "Season",
-          spotlight: "champion" as const,
           emptyMessage: "No championships recorded yet.",
         }
       : view === "teams"
         ? {
             title: "Awards by team",
-            entries: rankedSchools.map(
-              ({ team, totalAwards, uniquePlayers }) => ({
-                key: String(team.id),
-                name: team.name || team.shortName || "Unknown team",
-                logo: getAwardSchoolLogo(league, team, isDark),
-                value: String(totalAwards),
-                valueDetail: `${uniquePlayers} ${uniquePlayers === 1 ? "player" : "players"}`,
-              }),
-            ),
+            entries: rankedSchools.map(({ team, totalAwards }) => ({
+              key: String(team.id),
+              name: team.name || team.shortName || "Unknown team",
+              logo: getAwardSchoolLogo(league, team, isDark),
+              value: String(totalAwards),
+            })),
             nameLabel: "Team",
             valueLabel: "Awards",
             emptyMessage: "No teams have recorded this award.",
@@ -191,7 +186,6 @@ export default function AwardSeasons({ league }: { league: string }) {
               .map(awardWinnerEntry),
             nameLabel: "Winner",
             valueLabel: "Season",
-            spotlight: "winner" as const,
             emptyMessage: "No winners recorded for this award.",
           };
 

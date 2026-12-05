@@ -15,7 +15,7 @@ type Team = {
   record: string;
   rank: number;
   score: number;
-  winner: boolean | null;
+  winner: boolean;
 };
 
 export type HockeyGame = {
