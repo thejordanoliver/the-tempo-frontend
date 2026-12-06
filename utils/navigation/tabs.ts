@@ -55,7 +55,16 @@ export const LEAGUE_TABS = {
   mch: ["scores", "news", "standings", "awards", "forum"],
   wch: ["scores", "news", "standings", "awards", "forum"],
 
-  cfb: ["scores", "news", "standings", "stats", "recruits", "awards", "forum"],
+  cfb: [
+    "scores",
+    "news",
+    "standings",
+    "playoffs",
+    "stats",
+    "recruits",
+    "awards",
+    "forum",
+  ],
 
   mcbb: ["scores", "news", "standings", "stats", "recruits", "awards", "forum"],
 

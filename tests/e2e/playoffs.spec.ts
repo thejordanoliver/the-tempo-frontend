@@ -6,6 +6,7 @@ import type {
 } from "../../types/playoffs";
 
 const sports: Record<PlayoffLeague, string> = {
+  cfb: "football",
   nba: "basketball",
   wnba: "basketball",
   mlb: "baseball",
@@ -30,8 +31,13 @@ const makeTeam = (
   isWinner,
 });
 function bracket(season: number, league: PlayoffLeague): PlayoffBracketData {
-  const alpha = makeTeam(1, "Alpha", league === "nfl" ? 1 : 4, true);
+  const singleGame = league === "nfl" || league === "cfb";
+  const alpha = makeTeam(1, "Alpha", singleGame ? 1 : 4, true);
   const beta = makeTeam(2, "Beta", 0, false);
+  if (league === "cfb") {
+    alpha.alt_id = "texas";
+    beta.alt_id = "boise-st";
+  }
   return {
     season,
     rounds: [
@@ -44,31 +50,29 @@ function bracket(season: number, league: PlayoffLeague): PlayoffBracketData {
             id: "a",
             name: "First Round",
             league: "East",
-            bestOf: league === "nfl" ? 1 : 7,
+            bestOf: singleGame ? 1 : 7,
             status: "complete",
             winnerId: 1,
-            winnerAltId: 101,
+            winnerAltId: alpha.alt_id,
             nextSeriesId: "b",
             teams: [alpha, beta],
-            games:
-              league === "nfl"
-                ? [
-                    {
-                      id: "g1",
-                      number: 1,
-                      date: null,
-                      status: "FINAL",
-                      home: { teamAltId: 101, score: 21 },
-                      away: { teamAltId: 102, score: 0 },
-                    },
-                  ]
-                : [],
+            games: singleGame
+              ? [
+                  {
+                    id: "g1",
+                    number: 1,
+                    date: null,
+                    status: "FINAL",
+                    home: { teamAltId: alpha.alt_id, score: 21 },
+                    away: { teamAltId: beta.alt_id, score: 0 },
+                  },
+                ]
+              : [],
           },
         ],
-        byeTeams:
-          league === "nfl"
-            ? [{ ...makeTeam(3, "Gamma", 0, false), nextSeriesId: "b" }]
-            : [],
+        byeTeams: singleGame
+          ? [{ ...makeTeam(3, "Gamma", 0, false), nextSeriesId: "b" }]
+          : [],
       },
       {
         id: "final",
@@ -79,7 +83,7 @@ function bracket(season: number, league: PlayoffLeague): PlayoffBracketData {
             id: "b",
             name: "Final",
             league: null,
-            bestOf: league === "nfl" ? 1 : 7,
+            bestOf: singleGame ? 1 : 7,
             status: "scheduled",
             winnerId: null,
             winnerAltId: null,
@@ -207,7 +211,7 @@ for (const league of Object.keys(sports) as PlayoffLeague[]) {
     await expect(
       page.getByTestId("bracket-0:matchup:a").getByText("Alp", { exact: true }),
     ).toBeVisible();
-    if (league === "nfl") {
+    if (league === "nfl" || league === "cfb") {
       await expect(
         page.getByText("First-round bye", { exact: true }),
       ).toBeVisible();
@@ -232,7 +236,12 @@ for (const league of Object.keys(sports) as PlayoffLeague[]) {
     });
     await expect(page.getByTestId("bracket-1:matchup:b")).toBeVisible();
     await expect(
-      page.getByText(`${league.toUpperCase()} Playoffs`, { exact: true }),
+      page.getByText(
+        league === "cfb"
+          ? "College Football Playoff"
+          : `${league.toUpperCase()} Playoffs`,
+        { exact: true },
+      ),
     ).toBeVisible();
     await page.screenshot({
       path: testInfo.outputPath(`${league}-bracket.png`),
@@ -271,7 +280,11 @@ for (const league of Object.keys(sports) as PlayoffLeague[]) {
       page.getByText("No playoff matchups available for this season."),
     ).toHaveCount(0);
     const rightSlot =
-      league === "mlb" || league === "wnba" ? 2 : league === "nfl" ? 3 : 4;
+      league === "mlb" || league === "wnba" || league === "cfb"
+        ? 2
+        : league === "nfl"
+          ? 3
+          : 4;
     const championship = page.getByTestId(
       `bracket-${finalRound}:matchup:tbd-${league}-${finalRound}-0`,
     );

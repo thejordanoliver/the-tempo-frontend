@@ -1,6 +1,7 @@
 import type { PlayoffLeague } from "types/playoffs";
 
 export const PLAYOFF_ENDPOINTS: Record<PlayoffLeague, string> = {
+  cfb: "/api/games/football/cfb/playoffs",
   mlb: "/api/games/baseball/playoffs",
   nba: "/api/games/basketball/nba/playoffs",
   wnba: "/api/games/basketball/wnba/playoffs",
@@ -15,6 +16,7 @@ export function getDefaultPlayoffSeason(
 ) {
   const year = date.getUTCFullYear();
   if (league === "nba" || league === "nfl") return year - 1;
+  if (league === "cfb") return year - (date.getUTCMonth() === 0 ? 1 : 0);
   if (league === "wnba") return year - (date.getUTCMonth() < 3 ? 1 : 0);
   return year;
 }

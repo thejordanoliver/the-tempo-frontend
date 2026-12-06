@@ -8,6 +8,7 @@ import {
 import { getBracketLayout } from "../utils/playoffs/bracketLayout";
 
 const counts = {
+  cfb: [4, 4, 2, 1],
   mlb: [4, 4, 2, 1],
   nba: [8, 4, 2, 1],
   wnba: [4, 2, 1],
@@ -35,7 +36,10 @@ for (const league of Object.keys(counts) as PlayoffLeague[]) {
       else assert.equal(node.nextKey, null);
     }
     const byes = bracket.rounds[0].byeTeams ?? [];
-    assert.equal(byes.length, league === "mlb" ? 4 : league === "nfl" ? 2 : 0);
+    assert.equal(
+      byes.length,
+      league === "mlb" || league === "cfb" ? 4 : league === "nfl" ? 2 : 0,
+    );
     assert.ok(
       byes.every(
         (team) =>
@@ -69,6 +73,27 @@ test("WNBA placeholders follow seeding without conference labels", () => {
   assert.ok(
     bracket.rounds.every((round) =>
       round.matchups.every((matchup) => matchup.league === null),
+    ),
+  );
+});
+
+test("CFB has four byes feeding separate quarterfinals without conference labels", () => {
+  const rounds = createPlaceholderBracket("cfb", 2027).rounds;
+  assert.deepEqual(
+    rounds[0].byeTeams?.map((team) => team?.seed),
+    [1, 4, 3, 2],
+  );
+  assert.deepEqual(
+    rounds[0].matchups.map((game) => game.nextSeriesId),
+    rounds[1].matchups.map((game) => game.id),
+  );
+  assert.deepEqual(
+    rounds[0].byeTeams?.map((team) => team?.nextSeriesId),
+    rounds[1].matchups.map((game) => game.id),
+  );
+  assert.ok(
+    rounds.every((round) =>
+      round.matchups.every((game) => game.league === null && game.bestOf === 1),
     ),
   );
 });

@@ -1,4 +1,4 @@
-export type PlayoffLeague = "mlb" | "nba" | "wnba" | "nfl" | "nhl";
+export type PlayoffLeague = "cfb" | "mlb" | "nba" | "wnba" | "nfl" | "nhl";
 export type PlayoffTeamId = number | string;
 
 export interface PlayoffTeam {

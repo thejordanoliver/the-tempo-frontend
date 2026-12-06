@@ -8,7 +8,14 @@ import {
 } from "../utils/playoffs/bracketLayout";
 import { getBracketSkeletonLayout } from "../utils/playoffs/bracketSkeletonLayout";
 
-for (const league of ["mlb", "nba", "wnba", "nfl", "nhl"] as PlayoffLeague[]) {
+for (const league of [
+  "cfb",
+  "mlb",
+  "nba",
+  "wnba",
+  "nfl",
+  "nhl",
+] as PlayoffLeague[]) {
   test(`${league} skeleton has connected rounds, correct bye cards, and no overlapping placeholders`, () => {
     const layout = getBracketSkeletonLayout(league);
     const expected = league === "wnba" ? [4, 2, 1] : [8, 4, 2, 1];
@@ -16,7 +23,7 @@ for (const league of ["mlb", "nba", "wnba", "nfl", "nhl"] as PlayoffLeague[]) {
     assert.equal(layout.roundCount, expected.length);
     assert.equal(
       layout.nodes.filter((node) => node.isBye).length,
-      league === "mlb" ? 4 : league === "nfl" ? 2 : 0,
+      league === "mlb" || league === "cfb" ? 4 : league === "nfl" ? 2 : 0,
     );
     expected.forEach((count, roundIndex) => {
       const column = layout.nodes

@@ -14,6 +14,12 @@ type RoundDefinition = {
   count: number;
 };
 const ROUNDS: Record<PlayoffLeague, RoundDefinition[]> = {
+  cfb: [
+    { id: "1", name: "First Round", bestOf: 1, count: 4 },
+    { id: "2", name: "Quarterfinals", bestOf: 1, count: 4 },
+    { id: "3", name: "Semifinals", bestOf: 1, count: 2 },
+    { id: "4", name: "Championship", bestOf: 1, count: 1 },
+  ],
   mlb: [
     { id: "F", name: "Wild Card", bestOf: 3, count: 4 },
     { id: "D", name: "Division Series", bestOf: 5, count: 4 },
@@ -79,7 +85,8 @@ export function createPlaceholderRounds(league: PlayoffLeague): PlayoffRound[] {
       { length: definition.count },
       (_, slot): PlayoffMatchup => {
         let nextSlot = Math.floor(slot / 2);
-        if (league === "mlb" && roundIndex === 0) nextSlot = slot;
+        if ((league === "mlb" || league === "cfb") && roundIndex === 0)
+          nextSlot = slot;
         if (league === "nfl" && roundIndex === 0) {
           // First-round byes join two wildcard slots per conference in round two.
           const conference = Math.floor(slot / 3);
@@ -89,7 +96,9 @@ export function createPlaceholderRounds(league: PlayoffLeague): PlayoffRound[] {
           id: idFor(roundIndex, slot),
           name: definition.name,
           league:
-            roundIndex === definitions.length - 1 || league === "wnba"
+            roundIndex === definitions.length - 1 ||
+            league === "wnba" ||
+            league === "cfb"
               ? null
               : conferences[Math.floor(slot / (definition.count / 2))],
           bestOf: definition.bestOf,
@@ -113,6 +122,11 @@ export function createPlaceholderRounds(league: PlayoffLeague): PlayoffRound[] {
   if (league === "mlb") {
     rounds[0].byeTeams = [0, 1, 2, 3].map((slot) =>
       createBye((slot % 2) + 1, idFor(1, slot)),
+    );
+  }
+  if (league === "cfb") {
+    rounds[0].byeTeams = [1, 4, 3, 2].map((seed, slot) =>
+      createBye(seed, idFor(1, slot)),
     );
   }
   if (league === "nfl") {

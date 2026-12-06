@@ -115,9 +115,14 @@ test("uses correct season conventions for each provider", () => {
   assert.equal(getDefaultPlayoffSeason("nba", january), 2025);
   assert.equal(getDefaultPlayoffSeason("nhl", january), 2026);
   assert.equal(getDefaultPlayoffSeason("mlb", january), 2026);
+  assert.equal(getDefaultPlayoffSeason("cfb", january), 2025);
+  assert.equal(
+    getDefaultPlayoffSeason("cfb", new Date("2026-12-06T00:00:00Z")),
+    2026,
+  );
   assert.equal(getPlayoffSeasonLabel("nba", 2025), "2025–26");
   assert.equal(getPlayoffSeasonLabel("nhl", 2026), "2025–26");
-  assert.equal(Object.keys(PLAYOFF_ENDPOINTS).length, 5);
+  assert.equal(Object.keys(PLAYOFF_ENDPOINTS).length, 6);
 });
 
 test("conference branches face a centered championship from both sides", () => {

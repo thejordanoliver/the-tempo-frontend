@@ -41,7 +41,12 @@ function LeaguePlayoffSeason({ league, active }: Props) {
     active,
   );
   const currentYear = new Date().getUTCFullYear();
-  const seasonCount = league === "wnba" ? currentYear + 2 - 2022 : 20;
+  const seasonCount =
+    league === "wnba"
+      ? currentYear + 2 - 2022
+      : league === "cfb"
+        ? currentYear + 2 - 2014
+        : 20;
   const options = Array.from({ length: seasonCount }, (_, index) => ({
     value: String(currentYear + 1 - index),
     label: getPlayoffSeasonLabel(league, currentYear + 1 - index),
@@ -65,7 +70,11 @@ function LeaguePlayoffSeason({ league, active }: Props) {
     >
       <View style={styles.heading}>
         <View style={styles.headingText}>
-          <Text style={global.title}>{league.toUpperCase()} Playoffs</Text>
+          <Text style={global.title}>
+            {league === "cfb"
+              ? "College Football Playoff"
+              : `${league.toUpperCase()} Playoffs`}
+          </Text>
         </View>
         <Dropdown
           options={options}

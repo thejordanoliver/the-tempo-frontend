@@ -701,6 +701,7 @@ function CFBLeagueScreen() {
           ref={pagerRef}
           style={styles.container}
           initialPage={tabToIndex(selectedTab)}
+          scrollEnabled={selectedTab !== "playoffs"}
           onPageScroll={handlePageScroll}
           onPageSelected={(event) =>
             handlePageChange(event.nativeEvent.position)
@@ -746,6 +747,14 @@ function CFBLeagueScreen() {
             ) : null}
           </View>
 
+          <View key="playoffs" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("playoffs") ? (
+              <LeaguePlayoffs
+                league="cfb"
+                active={selectedTab === "playoffs"}
+              />
+            ) : null}
+          </View>
           <View key="stats" style={styles.contentArea}>
             {hasVisitedTab("stats") ? (
               <SeasonLeadersList
