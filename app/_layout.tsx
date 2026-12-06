@@ -40,7 +40,6 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import BadgeUnlockedModal from "../components/Badges/BadgeUnlockedModal";
 import { CustomHeader } from "../components/CustomHeader";
-import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceholder";
 import { ProfileTabAvatarContext } from "contexts/ProfileTabAvatarContext";
 import ForegroundNotificationBanner from "../components/Notifications/ForegroundNotificationBanner";
 import { Colors } from "../constants/styles";
@@ -284,15 +283,12 @@ function AppLayout() {
               headerShown: !isSplashScreen && !isTabScreen,
 
               header: !isSplashScreen
-                ? ({ back, navigation, options }) =>
-                    route.name.startsWith("league/") ? (
-                      <GameHeaderPlaceholder />
-                    ) : (
-                      <CustomHeader
-                        title={options.title ?? route.name}
-                        onBack={back ? navigation.goBack : undefined}
-                      />
-                    )
+                ? ({ back, navigation, options }) => (
+                    <CustomHeader
+                      title={options.title ?? route.name}
+                      onBack={back ? navigation.goBack : undefined}
+                    />
+                  )
                 : undefined,
 
               gestureEnabled: !isTabScreen,
@@ -310,6 +306,11 @@ function AppLayout() {
           }}
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+
+          <Stack.Screen
+            name="league"
+            options={{ headerShown: false, animation: "none" }}
+          />
 
           <Stack.Screen
             name="+not-found"

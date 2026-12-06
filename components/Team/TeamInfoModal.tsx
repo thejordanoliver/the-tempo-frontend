@@ -1,21 +1,18 @@
 import Button from "@/components/Buttons/Button";
 import CustomActivityIndicator from "@/components/CustomActivityIndicator";
 import CenteredHeader from "@/components/Headings/CenteredHeader";
+import InfoSheet from "@/components/InfoSheet";
 import ChampionshipBanner from "@/components/Team/ChampionshipBanner";
 import { usePreferences } from "@/contexts/PreferencesContext";
 import type { TeamDetails } from "@/types/team";
-import { TeamInfoModalStyles } from "@/styles/ModalsStyles/TeamInfoModalStyles";
 import { snapPoints } from "@/utils/ui/modalUtils";
-import {
-  BottomSheetBackdrop,
-  BottomSheetModal,
-  BottomSheetScrollView,
-} from "@gorhom/bottom-sheet";
+import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { globalStyles } from "constants/styles";
-import { BlurView } from "expo-blur";
 import { useCallback, useEffect, useRef } from "react";
 import { Text, View } from "react-native";
 import TeamInfo from "./TeamInfo";
+
+const teamInfoSnapPoints = [snapPoints[2]];
 
 type Props = {
   teamDetails: TeamDetails | null;
@@ -48,20 +45,7 @@ export default function TeamInfoModal({
   const isDark = resolvedColorScheme === "dark";
   const sheetRef = useRef<BottomSheetModal>(null);
   const isPresentedRef = useRef(false);
-  const styles = TeamInfoModalStyles(isDark);
   const global = globalStyles(isDark);
-
-  const renderBackdrop = useCallback(
-    (props: any) => (
-      <BottomSheetBackdrop
-        {...props}
-        disappearsOnIndex={-1}
-        appearsOnIndex={0}
-        pressBehavior="close"
-      />
-    ),
-    [],
-  );
 
   useEffect(() => {
     if (visible) {
@@ -84,69 +68,50 @@ export default function TeamInfoModal({
   }, [onClose]);
 
   return (
-    <BottomSheetModal
-      ref={sheetRef}
-      index={0}
-      snapPoints={[snapPoints[2]]}
+    <InfoSheet
+      sheetRef={sheetRef}
+      isDark={isDark}
+      snapPoints={teamInfoSnapPoints}
       onDismiss={handleDismiss}
-      enablePanDownToClose
-      enableDynamicSizing={false}
-      backdropComponent={renderBackdrop}
-      handleStyle={styles.handleStyle}
-      handleIndicatorStyle={styles.handleIndicatorStyle}
-      backgroundStyle={styles.backgroundStyle}
     >
-      <View style={styles.container}>
-        <BlurView intensity={100} style={styles.blurViewContainer}>
-          <BottomSheetScrollView
-            contentContainerStyle={styles.contentContainerStyle}
-            showsVerticalScrollIndicator={false}
-          >
-            {!teamDetails && (loading || !error) ? (
-              <View style={global.emptyContainer}>
-                <CustomActivityIndicator />
-              </View>
-            ) : error ? (
-              <>
-                <Text style={global.errorText}>
-                  Could not load team information.
-                </Text>
-                {onRetry && (
-                  <Button
-                    accessibilityRole="button"
-                    accessibilityLabel="Retry loading team information"
-                    onPress={() => void onRetry()}
-                    isDark={isDark}
-                    variant="outline"
-                  >
-                    Try again
-                  </Button>
-                )}
-              </>
-            ) : (
-              <>
-                <CenteredHeader isDark={isDark}>Championships</CenteredHeader>
-
-                <ChampionshipBanner
-                  championships={teamDetails?.championships}
-                  teamName={teamDetails?.name ?? teamDetails?.shortName}
-                  teamLogo={teamLogo}
-                  teamColor={teamColor}
-                  teamId={teamId}
-                  league={league}
-                />
-
-                <TeamInfo
-                  teamId={teamId}
-                  teamDetails={teamDetails ?? null}
-                  league={league}
-                  teamColor={teamColor}
-                />
-              </>
-            )}
-          </BottomSheetScrollView>
-        </BlurView>
-      </View>
-    </BottomSheetModal>
+      {!teamDetails && (loading || !error) ? (
+        <View style={global.emptyContainer}>
+          <CustomActivityIndicator />
+        </View>
+      ) : error ? (
+        <>
+          <Text style={global.errorText}>Could not load team information.</Text>
+          {onRetry && (
+            <Button
+              accessibilityRole="button"
+              accessibilityLabel="Retry loading team information"
+              onPress={() => void onRetry()}
+              isDark={isDark}
+              variant="outline"
+            >
+              Try again
+            </Button>
+          )}
+        </>
+      ) : (
+        <>
+          <CenteredHeader isDark={isDark}>Championships</CenteredHeader>
+          <ChampionshipBanner
+            championships={teamDetails?.championships}
+            teamName={teamDetails?.name ?? teamDetails?.shortName}
+            teamLogo={teamLogo}
+            teamColor={teamColor}
+            teamId={teamId}
+            league={league}
+          />
+          <TeamInfo
+            teamId={teamId}
+            teamDetails={teamDetails ?? null}
+            league={league}
+            teamColor={teamColor}
+          />
+        </>
+      )}
+    </InfoSheet>
   );
 }

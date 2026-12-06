@@ -1,10 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-test("Home preserves its stack across tab switches and returns to its root on reselect", async ({
-  page,
-}) => {
+const profileImage = "https://tempo-avatar.invalid/profile.png";
+
+test.beforeEach(async ({ page }) => {
   // Synthetic session and API fixtures; no real account or backend is used.
-  const profileImage = "https://tempo-avatar.invalid/profile.png";
   await page.addInitScript((imageUri) => {
     localStorage.setItem("accessToken", "tempo-e2e-token");
     localStorage.setItem("userId", "1");
@@ -44,7 +43,31 @@ test("Home preserves its stack across tab switches and returns to its root on re
     }
     await route.fulfill({ json: body });
   });
+});
 
+test("direct league links open in the Leagues tab and return to the league list", async ({
+  page,
+}) => {
+  await page.goto("/league/volleyball?league=wcvb");
+
+  const leaguesTab = page.getByRole("tab", { name: "Go to Leagues tab" });
+  await expect(leaguesTab).toBeVisible();
+  await expect(leaguesTab).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/\/league\/volleyball\?league=wcvb$/);
+  await expect(
+    page.getByRole("button", { name: "League information" }),
+  ).toBeVisible();
+
+  const back = page.getByRole("button", { name: "Go back", exact: true });
+  await expect(back).toBeVisible();
+  await back.click();
+  await expect(page).toHaveURL(/\/league$/);
+  await expect(leaguesTab).toHaveAttribute("aria-selected", "true");
+});
+
+test("Home preserves its stack across tab switches and returns to its root on reselect", async ({
+  page,
+}) => {
   await page.goto("/");
   const homeTab = page.getByRole("tab", {
     name: "Go to Home tab",

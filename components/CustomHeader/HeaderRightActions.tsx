@@ -134,7 +134,7 @@ export function HeaderRightActions({
   if (isTeamScreen || isLeagueScreen) {
     return (
       <View style={styles.teamHeaderActions}>
-        {onToggleFavorite ? (
+        {onToggleFavorite && (isTeamScreen || showFavoriteAction) ? (
           <FavoriteHeaderButton
             isFavorite={Boolean(isFavorite)}
             pending={favoritePending}
@@ -169,7 +169,9 @@ export function HeaderRightActions({
           <TouchableOpacity
             activeOpacity={activeOpacity}
             accessibilityRole="button"
-            accessibilityLabel="Team information"
+            accessibilityLabel={
+              isLeagueScreen ? "League information" : "Team information"
+            }
             onPress={onOpenInfo}
             style={styles.teamHeaderActionButton}
           >

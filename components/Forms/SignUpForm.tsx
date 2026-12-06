@@ -114,7 +114,7 @@ export default function SignUpForm({
   const { resolvedColorScheme } = usePreferences();
   const { width: screenWidth } = useWindowDimensions();
 
-  const { allTeams, search, setSearch, filteredTeams } =
+  const { allTeams, search, setSearch, filteredTeams, directoryLoading } =
     useFavoriteTeamsContext();
 
   const isDark = resolvedColorScheme === "dark";
@@ -296,6 +296,7 @@ export default function SignUpForm({
                 favorites={favoriteTeams}
                 toggleFavorite={onToggleFavorite}
                 itemWidth={itemWidth}
+                loading={directoryLoading}
               />
             ) : (
               <FavoriteSportsSelector

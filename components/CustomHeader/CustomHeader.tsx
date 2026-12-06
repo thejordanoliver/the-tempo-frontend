@@ -1,5 +1,6 @@
 import { useNotifications } from "contexts/NotificationContext";
 import type { NotificationTeamSport } from "types/notifications";
+import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import {
   cfbConferences,
   resolveCFBConferenceSelection,
@@ -16,6 +17,7 @@ import {
 } from "constants/conferences/collegeConferences";
 import { resolveLeagueConfig } from "constants/leagues";
 import { Colors, Fonts } from "constants/styles";
+import LeagueInfoModal from "components/League/LeagueInfoModal";
 import { getNBATeam, teams as nbaTeams } from "constants/teams";
 import { cbTeams } from "constants/teamsCB";
 import { cfbTeams, getCFBTeam } from "constants/teamsCFB";
@@ -25,9 +27,9 @@ import { getNHLTeam, nhlTeams } from "constants/teamsNHL";
 import { sbTeams } from "constants/teamsSB";
 import { getWNBATeam, wnbaTeams } from "constants/teamsWNBA";
 import { usePreferences } from "contexts/PreferencesContext";
-import { useNavigation, useRoute, useSegments } from "expo-router";
+import { useNavigation, useRoute, useRouter, useSegments } from "expo-router";
 import { HeaderTitle, useNavigationState } from "expo-router/react-navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   type LayoutChangeEvent,
@@ -51,6 +53,7 @@ import { NotificationsHeaderMenu } from "./NotificationsHeaderMenu";
 import { TeamBackground } from "./TeamBackground";
 
 const HEADER_HORIZONTAL_PADDING = 16;
+const MIN_CENTERED_LEAGUE_TITLE_WIDTH = 160;
 
 const isConferenceSelectorTab = (tabName?: string) =>
   tabName === "College Football" ||
@@ -128,6 +131,7 @@ export function CustomHeader({
 }: CustomHeaderProps) {
   const { resolvedColorScheme } = usePreferences();
   const navigation = useNavigation();
+  const router = useRouter();
   const headerRoute = useRoute();
   const segments = useSegments();
   const routeSegments = segments as readonly string[];
@@ -165,10 +169,16 @@ export function CustomHeader({
     });
   }, [headerRoute.key, isTabRoute, navigation]);
 
+  const returnToLeagueList = useCallback(() => {
+    router.replace("/(tabs)/(league)/league");
+  }, [router]);
+
   const resolvedOnBack = isTabRoute
     ? canPopCurrentTabStack
       ? handleTabStackBack
-      : undefined
+      : headerRoute.name === "league/[sport]"
+        ? returnToLeagueList
+        : undefined
     : onBack;
 
   const [leftActionWidth, setLeftActionWidth] = useState(0);
@@ -471,8 +481,17 @@ export function CustomHeader({
   const shouldRenderLeagueHeader =
     !shouldRenderGameHeader &&
     (isConferenceSelectorTab(tabName) || isLeagueScreen);
+  const infoLeague =
+    shouldRenderLeagueHeader && isLeagueScreen ? leagueConfig : null;
+  const leagueInfoSheetRef = useRef<BottomSheetModal>(null);
+  const openLeagueInfo = useCallback(() => {
+    leagueInfoSheetRef.current?.present();
+  }, []);
   const leagueTitleInset =
     HEADER_HORIZONTAL_PADDING + Math.max(leftActionWidth, rightActionWidth);
+  const useMeasuredTitleInsets =
+    infoLeague &&
+    width - 2 * leagueTitleInset < MIN_CENTERED_LEAGUE_TITLE_WIDTH;
 
   const leftActions = (
     <HeaderLeftActions
@@ -507,8 +526,8 @@ export function CustomHeader({
               )
           : onToggleNotifications
       }
-      isLeagueScreen={supportsLeagueNotifications}
-      onOpenInfo={onOpenInfo}
+      isLeagueScreen={Boolean(infoLeague)}
+      onOpenInfo={infoLeague ? openLeagueInfo : onOpenInfo}
       isFavorite={isFavorite}
       isNotified={supportsLeagueNotifications ? leagueNotified : isNotified}
       tabName={tabName}
@@ -622,7 +641,16 @@ export function CustomHeader({
             isDark={isDark}
             logo={selectedConference?.logoLight ?? leagueHeaderLogo}
             hasLeagueColor={isLeagueScreen}
-            sideInset={leagueTitleInset}
+            leftInset={
+              useMeasuredTitleInsets
+                ? HEADER_HORIZONTAL_PADDING + leftActionWidth
+                : leagueTitleInset
+            }
+            rightInset={
+              useMeasuredTitleInsets
+                ? HEADER_HORIZONTAL_PADDING + rightActionWidth
+                : leagueTitleInset
+            }
           />
         ) : tabName === "Message" ? (
           <MessageThreadHeader
@@ -674,6 +702,14 @@ export function CustomHeader({
           rightActions
         )}
       </View>
+      {infoLeague && (
+        <LeagueInfoModal
+          key={infoLeague.id}
+          sheetRef={leagueInfoSheetRef}
+          isDark={isDark}
+          league={infoLeague}
+        />
+      )}
     </View>
   );
 }

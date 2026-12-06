@@ -11,6 +11,7 @@ import { cfbTeams } from "constants/teamsCFB";
 import { mlbTeams } from "constants/teamsMLB";
 import { nflTeams } from "constants/teamsNFL";
 import { useHockeyTeamDirectory } from "hooks/HockeyHooks/useHockeyTeamDirectory";
+import { useInactiveTeams } from "hooks/TeamHooks/useInactiveTeams";
 import { getFavoriteTeamHref } from "utils/favorites/favoriteTeams";
 import { soccerTeams } from "@/constants/teamsSOCC";
 import { sbTeams } from "constants/teamsSB";
@@ -48,12 +49,19 @@ const getFavoritesStorageKey = (userId: number | string) =>
 export function useFavoriteTeams() {
   const volleyball = useVolleyballDirectory();
   const hockey = useHockeyTeamDirectory();
+  const inactive = useInactiveTeams();
   const { refresh: refreshHockeyDirectory } = hockey;
   const { refresh: refreshVolleyballDirectory } = volleyball;
+  const { refresh: refreshInactiveTeams } = inactive;
   const refreshDirectory = useCallback(async () => {
     refreshHockeyDirectory();
+    refreshInactiveTeams();
     await refreshVolleyballDirectory();
-  }, [refreshHockeyDirectory, refreshVolleyballDirectory]);
+  }, [
+    refreshHockeyDirectory,
+    refreshInactiveTeams,
+    refreshVolleyballDirectory,
+  ]);
   const [search, setSearch] = useState("");
   const [favorites, setFavorites] = useState<FavoriteTeamKey[]>([]);
   const [userId, setUserId] = useState<number | null>(null);
@@ -81,21 +89,27 @@ export function useFavoriteTeams() {
   };
 
   const allTeams = useMemo(
-    () => [
-      ...nbaTeams,
-      ...wnbaTeams,
-      ...nflTeams,
-      ...cfbTeams,
-      ...mcbbTeams,
-      ...wcbbTeams,
-      ...cbTeams,
-      ...sbTeams,
-      ...mlbTeams,
-      ...hockey.teams,
-      ...soccerTeams,
-      ...volleyball.teams,
-    ],
-    [hockey.teams, volleyball.teams],
+    () =>
+      [
+        ...nbaTeams,
+        ...wnbaTeams,
+        ...nflTeams,
+        ...cfbTeams,
+        ...mcbbTeams,
+        ...wcbbTeams,
+        ...cbTeams,
+        ...sbTeams,
+        ...mlbTeams,
+        ...hockey.teams,
+        ...soccerTeams,
+        ...volleyball.teams,
+      ].map((team) => {
+        const key = buildFavoriteTeamKey(team.league, team.id);
+        return key && inactive.keys.has(key)
+          ? { ...team, isActive: false }
+          : team;
+      }),
+    [hockey.teams, inactive.keys, volleyball.teams],
   );
 
   const filteredTeams = useMemo(() => {
@@ -587,10 +601,11 @@ export function useFavoriteTeams() {
     setFavorites,
 
     userId,
-    isLoading: isLoading || volleyball.loading || hockey.loading,
+    isLoading:
+      isLoading || volleyball.loading || hockey.loading || inactive.loading,
     teamFavoritesLoading: isLoading,
-    directoryLoading: volleyball.loading || hockey.loading,
-    directoryError: volleyball.error ?? hockey.error,
+    directoryLoading: volleyball.loading || hockey.loading || inactive.loading,
+    directoryError: volleyball.error ?? hockey.error ?? inactive.error,
     refreshDirectory,
     isGridView,
     ready,

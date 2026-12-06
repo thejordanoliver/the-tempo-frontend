@@ -45,7 +45,11 @@ export default function DateNavigator({
         style={styles.dateNavButton}
         activeOpacity={activeOpacity}
       >
-        <Ionicons name="chevron-back" size={20} />
+        <Ionicons
+          name="chevron-back"
+          size={20}
+          color={isDark ? Colors.black : Colors.white}
+        />
       </TouchableOpacity>
 
       <TouchableOpacity
@@ -66,7 +70,11 @@ export default function DateNavigator({
         style={styles.dateNavButton}
         activeOpacity={activeOpacity}
       >
-        <Ionicons name="chevron-forward" size={20} />
+        <Ionicons
+          name="chevron-forward"
+          size={20}
+          color={isDark ? Colors.black : Colors.white}
+        />
       </TouchableOpacity>
     </View>
   );

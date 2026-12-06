@@ -1,7 +1,7 @@
 import { Colors } from "constants/styles";
 import { StyleSheet } from "react-native";
 
-export const TeamInfoModalStyles = (isDark: boolean) =>
+export const InfoSheetStyles = (isDark: boolean) =>
   StyleSheet.create({
     handleStyle: {
       position: "absolute",

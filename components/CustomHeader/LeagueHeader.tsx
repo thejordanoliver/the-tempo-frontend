@@ -19,7 +19,8 @@ type LeagueHeaderProps = {
   isDark: boolean;
   logo?: HeaderImageSource;
   hasLeagueColor?: boolean;
-  sideInset: number;
+  leftInset: number;
+  rightInset: number;
 };
 
 export function LeagueHeader({
@@ -30,7 +31,8 @@ export function LeagueHeader({
   rotate,
   isDark,
   hasLeagueColor = false,
-  sideInset,
+  leftInset,
+  rightInset,
 }: LeagueHeaderProps) {
   const { width } = useWindowDimensions();
   const styles = CustomHeaderStyles(isDark, width);
@@ -56,7 +58,7 @@ export function LeagueHeader({
       pointerEvents="box-none"
       style={[
         styles.leagueHeaderContainer,
-        { left: sideInset, right: sideInset },
+        { left: leftInset, right: rightInset },
       ]}
     >
       <TouchableOpacity
