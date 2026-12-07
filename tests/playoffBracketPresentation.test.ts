@@ -20,6 +20,7 @@ const team: PlayoffTeam = {
   logoDark: null,
   seed: 2,
   wins: 1,
+  score: 0,
   isWinner: true,
 };
 const matchup: PlayoffMatchup = {
@@ -32,21 +33,15 @@ const matchup: PlayoffMatchup = {
   winnerAltId: "0810",
   nextSeriesId: null,
   teams: [team, null],
-  games: [
-    {
-      id: "game",
-      number: 1,
-      date: null,
-      status: "FINAL",
-      home: { teamAltId: "0810", score: 0 },
-      away: { teamAltId: "1800", score: 7 },
-    },
-  ],
+  games: [],
 };
 
 test("single-game cards show points, including zero, rather than series wins", () => {
   assert.equal(getBracketTeamScore(team, matchup), 0);
-  assert.equal(getBracketTeamScore({ ...team, alt_id: "1800" }, matchup), 7);
+  assert.equal(
+    getBracketTeamScore({ ...team, alt_id: "1800", score: 7 }, matchup),
+    7,
+  );
 });
 test("series cards show wins and bye cards omit the score", () => {
   assert.equal(getBracketTeamScore(team, { ...matchup, bestOf: 7 }), 1);
@@ -54,8 +49,11 @@ test("series cards show wins and bye cards omit the score", () => {
 });
 test("missing participants and unknown game scores display a dash", () => {
   assert.equal(getBracketTeamScore(null, matchup), "–");
-  assert.equal(getBracketTeamScore(team, { ...matchup, games: [] }), "–");
-  assert.equal(getBracketTeamScore({ ...team, alt_id: null }, matchup), "–");
+  assert.equal(
+    getBracketTeamScore({ ...team, score: null }, { ...matchup, games: [] }),
+    "–",
+  );
+  assert.equal(getBracketTeamScore({ ...team, score: null }, matchup), "–");
 });
 test("team codes remain visible and winner highlighting waits for completion", () => {
   assert.equal(getBracketTeamLabel(team), "CHI");
@@ -93,4 +91,21 @@ test("footers describe the format and status without adding series labels to NFL
     "NFC · Upcoming",
   );
   assert.equal(getBracketMatchupFooter(), "First-round bye");
+});
+
+test("CFB scores preserve zero and accessibility includes the overall record", () => {
+  const participant = { ...team, score: 0, record: "12-1" };
+  assert.equal(getBracketTeamScore(participant, matchup), 0);
+  assert.match(
+    getBracketTeamAccessibilityLabel(participant, matchup),
+    /record 12-1/,
+  );
+});
+
+test("uses backend team scores without extracting points from games", () => {
+  assert.equal(
+    getBracketTeamScore({ ...team, score: 42 }, { ...matchup, games: [] }),
+    42,
+  );
+  assert.equal(getBracketTeamScore({ ...team, score: null }, matchup), "–");
 });

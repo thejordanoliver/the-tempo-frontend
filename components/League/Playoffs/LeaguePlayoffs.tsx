@@ -14,10 +14,6 @@ import {
   View,
 } from "react-native";
 import type { PlayoffLeague, PlayoffTeam } from "types/playoffs";
-import {
-  getDefaultPlayoffSeason,
-  getPlayoffSeasonLabel,
-} from "utils/playoffs/playoffConfig";
 import PlayoffBracket from "./PlayoffBracket";
 import PlayoffBracketSkeleton from "./PlayoffBracketSkeleton";
 
@@ -33,24 +29,13 @@ function LeaguePlayoffSeason({ league, active }: Props) {
   const global = globalStyles(isDark);
   const navigationContentStyle = useNavigationBarContentStyle();
   const router = useScopedRouter();
-  const latestSeason = getDefaultPlayoffSeason(league);
-  const [season, setSeason] = useState(latestSeason);
-  const { data, loading, refreshing, refresh } = usePlayoffBracket(
+  const [season, setSeason] = useState<number>();
+  const { data, template, loading, refreshing, refresh } = usePlayoffBracket(
     league,
     season,
     active,
   );
-  const currentYear = new Date().getUTCFullYear();
-  const seasonCount =
-    league === "wnba"
-      ? currentYear + 2 - 2022
-      : league === "cfb"
-        ? currentYear + 2 - 2014
-        : 20;
-  const options = Array.from({ length: seasonCount }, (_, index) => ({
-    value: String(currentYear + 1 - index),
-    label: getPlayoffSeasonLabel(league, currentYear + 1 - index),
-  }));
+  const options = data?.seasons ?? template?.seasons ?? [];
   const openTeam = (team: PlayoffTeam) => {
     if (team.id === null) return;
     const sport = getTeamSport(league);
@@ -78,7 +63,9 @@ function LeaguePlayoffSeason({ league, active }: Props) {
         </View>
         <Dropdown
           options={options}
-          selectedValue={String(season)}
+          selectedValue={String(
+            season ?? data?.season ?? template?.season ?? "",
+          )}
           onSelect={(value) => setSeason(Number(value))}
           isDark={isDark}
           width={132}
@@ -86,7 +73,7 @@ function LeaguePlayoffSeason({ league, active }: Props) {
         />
       </View>
       {loading ? (
-        <PlayoffBracketSkeleton league={league} />
+        <PlayoffBracketSkeleton rounds={template?.rounds} />
       ) : data ? (
         <PlayoffBracket data={data} onTeamPress={openTeam} />
       ) : null}

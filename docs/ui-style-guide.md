@@ -139,6 +139,15 @@ when an approved redesign changes a shared pattern.
   development routes `/design-preview/ticker` and
   `/design-preview/notification-banners` to preview those surfaces.
 
+## Playoff matchup cards
+
+Bracket cards follow the square game card composition: a compact headline above
+team rows, aligned scores, and a separate status column divided by a thin vertical
+rule. Keep the fixed dimensions used by bracket connections. Records sit below
+team codes, completed winners use stronger text, and loaded/TBD/skeleton cards
+share the same geometry. Reuse `SquareGameCardStyles` as the visual reference and
+keep bracket-specific sizing in `components/League/Playoffs`.
+
 ## Redesign workflow
 
 1. Trace the Expo Router route to the implementation. Several routes share the
@@ -160,3 +169,8 @@ when an approved redesign changes a shared pattern.
    applicable. Use the repository commands in [AGENTS.md](../AGENTS.md) and
    visually check the change on the relevant Expo platform. For pager, modal,
    gesture, or keyboard changes, include native and web checks where supported.
+
+Bye teams use `BracketByeCard` with one centered team row and a BYE label.
+Matchups use `BracketMatchupCard` with two rows and the game status/action.
+Both use `BracketCardStyles` and the same fixed bracket dimensions.
+League-specific rounds, seasons and loading templates come from the backend.

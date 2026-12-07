@@ -132,23 +132,10 @@ export default function GameDetailsScreen(
       ? emptyAwayTeam.logo
       : getSOCCTeamLogo(awayId, true);
 
-  const {
-    votes: liveVotes,
-    castVote: castLiveVote,
-    scoring,
-    scoringError,
-    retryScoring,
-  } = useLiveVotes(gameId, {
-    sport: "soccer",
-    league: LEAGUE,
-    state: score?.status?.state ?? undefined,
-    date: game?.date ?? undefined,
-  });
   const homeLastGames = useLastFiveGames(homeId, "soccer", LEAGUE).games;
   const awayLastGames = useLastFiveGames(awayId, "soccer", LEAGUE).games;
 
   const headline = details?.headline ?? holidayLabel;
-  const isLoading = !score || !details || !game || !home || !away;
   const broadcasts = getBroadcastDisplay(details?.broadcasts);
   const gameStatusDescription = score?.status.gameStatusDescription ?? "";
   const gameStatusDetail = score?.status.gameStatusDetail ?? "";
@@ -166,6 +153,27 @@ export default function GameDetailsScreen(
   const isForfeited = gameStatusDescription === "Forfeit";
   const dontShowDetails =
     isCanceled || isPostponed || isSuspended || isForfeited;
+  const {
+    votes: liveVotes,
+    castVote: castLiveVote,
+    scoring,
+    scoringError,
+    retryScoring,
+    initialState,
+    loadError,
+    predictionLoading,
+  } = useLiveVotes(
+    gameId,
+    {
+      sport: "soccer",
+      league: LEAGUE,
+      state: score?.status?.state ?? undefined,
+      date: game?.date ?? undefined,
+    },
+    !dontShowDetails,
+  );
+  const isLoading =
+    !score || !details || !game || !home || !away || predictionLoading;
   const teamStats = score?.teamStats;
   const lineScore = score?.periodScores?.length
     ? {
@@ -335,6 +343,8 @@ export default function GameDetailsScreen(
             />
 
             <FanPrediction
+              initialState={initialState}
+              loadError={loadError}
               scoring={scoring}
               scoringError={scoringError}
               retryScoring={retryScoring}

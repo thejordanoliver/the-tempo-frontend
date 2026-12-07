@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { PlayoffLeague } from "../types/playoffs";
+import type { PlayoffLeague, PlayoffBracketData } from "../types/playoffs";
+import templates from "./fixtures/playoffTemplates.json";
 import {
   BRACKET_CARD_HEIGHT,
   BRACKET_CARD_WIDTH,
@@ -17,7 +18,9 @@ for (const league of [
   "nhl",
 ] as PlayoffLeague[]) {
   test(`${league} skeleton has connected rounds, correct bye cards, and no overlapping placeholders`, () => {
-    const layout = getBracketSkeletonLayout(league);
+    const layout = getBracketSkeletonLayout(
+      (templates[league] as PlayoffBracketData).rounds,
+    );
     const expected = league === "wnba" ? [4, 2, 1] : [8, 4, 2, 1];
     const nodesByKey = new Map(layout.nodes.map((node) => [node.key, node]));
     assert.equal(layout.roundCount, expected.length);
@@ -51,3 +54,16 @@ for (const league of [
     });
   });
 }
+
+test("four-team CFB skeleton follows the selected historical season", () => {
+  const layout = getBracketSkeletonLayout(
+    (templates.legacyCfb as PlayoffBracketData).rounds,
+  );
+  assert.equal(layout.roundCount, 2);
+  assert.equal(layout.nodes.length, 3);
+  assert.ok(layout.nodes.every((node) => !node.isBye));
+  assert.deepEqual(
+    layout.rounds.map((round) => round.name),
+    ["Semifinals", "Championship"],
+  );
+});

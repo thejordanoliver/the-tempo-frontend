@@ -79,19 +79,6 @@ export default function GameDetailsScreen(
 
   // Backend fight IDs can be strings; prediction scoring requires a number.
   const gameId = Number(game?.id ?? 0);
-  const {
-    votes: liveVotes,
-    castVote: castLiveVote,
-    scoring,
-    scoringError,
-    retryScoring,
-  } = useLiveVotes(gameId, {
-    sport: "mma",
-    league: game?.league?.code ?? "ufc",
-    state: game?.status?.state,
-    // A main-card bout can start on the next UTC day; look up its parent card.
-    date: game?.parentEvent?.date ?? game?.date ?? undefined,
-  });
 
   const firstFighter = game?.competitors?.[0];
   const secondFighter = game?.competitors?.[1];
@@ -146,6 +133,27 @@ export default function GameDetailsScreen(
   const isForfeited = gameStatusDescription === "Forfeit";
   const dontShowDetails =
     isCanceled || isPostponed || isSuspended || isForfeited;
+  const {
+    votes: liveVotes,
+    castVote: castLiveVote,
+    scoring,
+    scoringError,
+    retryScoring,
+    initialState,
+    loadError,
+    predictionLoading,
+  } = useLiveVotes(
+    gameId,
+    {
+      sport: "mma",
+      league: game?.league?.code ?? "ufc",
+      state: game?.status?.state,
+      // A main-card bout can start on the next UTC day; look up its parent card.
+      date: game?.parentEvent?.date ?? game?.date ?? undefined,
+    },
+    !dontShowDetails,
+  );
+  const isLoading = !game || predictionLoading;
   const headline = game?.headline ?? holidayLabel;
   const resultText = game?.method;
   const results =
@@ -159,7 +167,6 @@ export default function GameDetailsScreen(
   const broadcast = getBroadcastDisplay(broadcasts);
   const period = formatPeriod({ period: game?.status.period, isMMA: true });
   const clock = game?.status.displayClock;
-  const isLoading = !game;
 
   const venue = game?.venueInfo;
   const { weather } = useWeather({
@@ -275,6 +282,8 @@ export default function GameDetailsScreen(
         {!dontShowDetails && (
           <View style={styles.innerContainer}>
             <FanPrediction
+              initialState={initialState}
+              loadError={loadError}
               scoring={scoring}
               scoringError={scoringError}
               retryScoring={retryScoring}

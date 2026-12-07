@@ -201,7 +201,6 @@ export default function GameDetailsScreen(
   const homeCoach = homeTeamDetails?.coach;
   const awayCoach = awayTeamDetails?.coach;
 
-  const isLoading = !score || !details || !game || !home || !away;
   const status = score?.status;
   const gameStatusDescription = status?.gameStatusDescription ?? "";
   const gameStatusDetail = status?.gameStatusDetail ?? "";
@@ -224,6 +223,27 @@ export default function GameDetailsScreen(
   const isForfeited = gameStatusDescription === "Forfeit";
   const dontShowDetails =
     isCanceled || isPostponed || isSuspended || isForfeited;
+  const {
+    votes: liveVotes,
+    castVote: castLiveVote,
+    scoring,
+    scoringError,
+    retryScoring,
+    initialState,
+    loadError,
+    predictionLoading,
+  } = useLiveVotes(
+    gameId,
+    {
+      sport: "hockey",
+      league: LEAGUE,
+      state: state ?? undefined,
+      date: game?.date ?? undefined,
+    },
+    !dontShowDetails,
+  );
+  const isGameLoading = !score || !details || !game || !home || !away;
+  const isLoading = isGameLoading || predictionLoading;
   const headline = details?.headline ?? holidayLabel;
   const broadcast = getBroadcastDisplay(details?.broadcasts);
   const period = formatPeriod({ period: score?.status.period, isNHL: true });
@@ -254,19 +274,6 @@ export default function GameDetailsScreen(
       : Array.isArray(details.odds)
         ? null
         : details.odds;
-
-  const {
-    votes: liveVotes,
-    castVote: castLiveVote,
-    scoring,
-    scoringError,
-    retryScoring,
-  } = useLiveVotes(gameId, {
-    sport: "hockey",
-    league: LEAGUE,
-    state: state ?? undefined,
-    date: game?.date ?? undefined,
-  });
 
   const neutralSite = details?.neutralSite;
   const venue = details?.venueInfo;
@@ -353,7 +360,7 @@ export default function GameDetailsScreen(
     openGameNotificationSettings,
   ]);
 
-  if (isLoading && (!gameId || warning)) {
+  if (isGameLoading && (!gameId || warning)) {
     const global = globalStyles(isDark);
     return (
       <View style={global.emptyContainer}>
@@ -452,6 +459,8 @@ export default function GameDetailsScreen(
             />
 
             <FanPrediction
+              initialState={initialState}
+              loadError={loadError}
               scoring={scoring}
               scoringError={scoringError}
               retryScoring={retryScoring}

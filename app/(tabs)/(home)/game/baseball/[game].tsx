@@ -210,18 +210,6 @@ export default function GameDetailsScreen(
 
   const { teamDetails: homeTeamDetails } = useTeams(LEAGUE, homeId);
   const { teamDetails: awayTeamDetails } = useTeams(LEAGUE, awayId);
-  const {
-    votes: liveVotes,
-    castVote: castLiveVote,
-    scoring,
-    scoringError,
-    retryScoring,
-  } = useLiveVotes(gameId, {
-    sport: "baseball",
-    league: LEAGUE,
-    state: score?.status?.state ?? undefined,
-    date: game?.date ?? undefined,
-  });
   const homeLastGames = useLastFiveGames(homeId, "baseball", LEAGUE).games;
   const awayLastGames = useLastFiveGames(awayId, "baseball", LEAGUE).games;
 
@@ -255,6 +243,27 @@ export default function GameDetailsScreen(
   const isForfeited = gameStatusDescription === "Forfeit";
   const dontShowDetails =
     isCanceled || isPostponed || isSuspended || isForfeited;
+  const {
+    votes: liveVotes,
+    castVote: castLiveVote,
+    scoring,
+    scoringError,
+    retryScoring,
+    initialState,
+    loadError,
+    predictionLoading,
+  } = useLiveVotes(
+    gameId,
+    {
+      sport: "baseball",
+      league: LEAGUE,
+      state: score?.status?.state ?? undefined,
+      date: game?.date ?? undefined,
+    },
+    !dontShowDetails,
+  );
+  const isLoading =
+    !score || !details || !game || !home || !away || predictionLoading;
 
   const homeChance = Number(details?.predictor?.homeTeam?.gameProjection) || 0;
   const awayChance = Number(details?.predictor?.awayTeam?.gameProjection) || 0;
@@ -330,8 +339,6 @@ export default function GameDetailsScreen(
     venueCity && venueRegion
       ? `${venueCity}, ${venueRegion}`
       : (venueCity ?? "");
-
-  const isLoading = !score || !details || !game || !home || !away;
 
   useLayoutEffect(() => {
     if (isLoading) {
@@ -478,6 +485,8 @@ export default function GameDetailsScreen(
             />
 
             <FanPrediction
+              initialState={initialState}
+              loadError={loadError}
               scoring={scoring}
               scoringError={scoringError}
               retryScoring={retryScoring}

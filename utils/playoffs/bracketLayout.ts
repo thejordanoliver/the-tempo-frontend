@@ -110,7 +110,7 @@ function assignSides(columns: BracketNode[][]) {
         : undefined;
       const inheritedSide = targetSide === "center" ? undefined : targetSide;
       node.side =
-        getConferenceSide(node.matchup?.league) ??
+        getConferenceSide(node.matchup?.league ?? node.bye?.league) ??
         inheritedSide ??
         (slot < Math.ceil(columns[index].length / 2) ? "left" : "right");
     });

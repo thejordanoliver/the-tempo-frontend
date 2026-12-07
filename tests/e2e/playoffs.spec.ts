@@ -1,3 +1,5 @@
+import nfl2026 from "../fixtures/nfl2026Bracket.json";
+import templates from "../fixtures/playoffTemplates.json";
 import { expect, test } from "@playwright/test";
 import type {
   PlayoffBracketData,
@@ -34,12 +36,19 @@ function bracket(season: number, league: PlayoffLeague): PlayoffBracketData {
   const singleGame = league === "nfl" || league === "cfb";
   const alpha = makeTeam(1, "Alpha", singleGame ? 1 : 4, true);
   const beta = makeTeam(2, "Beta", 0, false);
+  if (singleGame) {
+    alpha.score = 21;
+    beta.score = 0;
+  }
   if (league === "cfb") {
     alpha.alt_id = "texas";
+    alpha.record = "12-1";
     beta.alt_id = "boise-st";
   }
   return {
     season,
+    defaultSeason: templates[league].defaultSeason,
+    seasons: templates[league].seasons,
     rounds: [
       {
         id: "first",
@@ -49,6 +58,8 @@ function bracket(season: number, league: PlayoffLeague): PlayoffBracketData {
           {
             id: "a",
             name: "First Round",
+            headline:
+              league === "cfb" ? "CFP Semifinal at the Rose Bowl" : null,
             league: "East",
             bestOf: singleGame ? 1 : 7,
             status: "complete",
@@ -56,18 +67,19 @@ function bracket(season: number, league: PlayoffLeague): PlayoffBracketData {
             winnerAltId: alpha.alt_id,
             nextSeriesId: "b",
             teams: [alpha, beta],
-            games: singleGame
-              ? [
-                  {
-                    id: "g1",
-                    number: 1,
-                    date: null,
-                    status: "FINAL",
-                    home: { teamAltId: alpha.alt_id, score: 21 },
-                    away: { teamAltId: beta.alt_id, score: 0 },
-                  },
-                ]
-              : [],
+            games: [],
+            currentGame: {
+              id: 101,
+              league,
+              description: "Final",
+              number: singleGame ? null : 4,
+              date: "2026-06-09T00:00:00Z",
+              state: "post",
+              detail: "Final",
+              broadcasts: ["ABC"],
+              away: { code: beta.code, score: 0 },
+              home: { code: alpha.code, score: 21 },
+            },
           },
         ],
         byeTeams: singleGame
@@ -90,6 +102,30 @@ function bracket(season: number, league: PlayoffLeague): PlayoffBracketData {
             nextSeriesId: null,
             teams: [{ ...alpha, wins: 0, isWinner: false }, null],
             games: [],
+            currentGame: {
+              id: 102,
+              league,
+              number: singleGame ? null : 5,
+              date: "2026-06-12T23:00:00Z",
+              state: league === "wnba" ? "pre" : "in",
+              description: league === "wnba" ? "Scheduled" : "In Progress",
+              period: league === "nhl" ? 2 : 4,
+              clock: "2:15",
+              detail: league === "mlb" ? "Top 7th" : "2:15 - 4th",
+              broadcasts: ["ABC"],
+              home: { code: alpha.code, score: 21 },
+              away: { code: beta.code, score: 14 },
+              situation:
+                league === "mlb"
+                  ? {
+                      outs: 1,
+                      onFirst: true,
+                      onSecond: false,
+                      onThird: false,
+                      downDistance: null,
+                    }
+                  : null,
+            },
           },
         ],
       },
@@ -121,6 +157,10 @@ for (const league of Object.keys(sports) as PlayoffLeague[]) {
     const loadingResponse = new Promise<void>((resolve) => {
       releaseLoading = resolve;
     });
+    let releaseLegacyLoading = () => {};
+    const legacyLoading = new Promise<void>((resolve) => {
+      releaseLegacyLoading = resolve;
+    });
     await page.route("**/*", async (route) => {
       const url = new URL(route.request().url());
       if (
@@ -131,8 +171,23 @@ for (const league of Object.keys(sports) as PlayoffLeague[]) {
         return;
       }
       if (url.pathname.endsWith("/playoffs")) {
-        const season = Number(url.searchParams.get("season"));
+        const season = Number(
+          url.searchParams.get("season") ?? templates[league].defaultSeason,
+        );
+        const template = {
+          ...templates[league],
+          ...(league === "cfb" && season < 2024 ? templates.legacyCfb : {}),
+          season,
+        };
+        if (url.searchParams.get("template") === "true") {
+          await route.fulfill({ json: template });
+          return;
+        }
         requests.push(season);
+        if (league === "nfl" && season === 2026) {
+          await route.fulfill({ json: nfl2026 });
+          return;
+        }
         if (failOnce) {
           failOnce = false;
           await loadingResponse;
@@ -143,17 +198,12 @@ for (const league of Object.keys(sports) as PlayoffLeague[]) {
           return;
         }
         if (season === futureYear && league === "nba") {
-          await route.fulfill({
-            status: 502,
-            json: { error: "Upcoming season unavailable" },
-          });
+          await route.fulfill({ json: template });
           return;
         }
+        if (league === "cfb" && season === 2023) await legacyLoading;
         await route.fulfill({
-          json:
-            season === futureYear
-              ? { season, rounds: [] }
-              : bracket(season, league),
+          json: season === futureYear ? template : bracket(season, league),
         });
         return;
       }
@@ -193,6 +243,9 @@ for (const league of Object.keys(sports) as PlayoffLeague[]) {
     releaseLoading();
     await expect(skeleton).toHaveCount(0);
     await expect(
+      page.getByTestId(`bracket-0:matchup:tbd-${league}-0-0`),
+    ).toBeAttached();
+    await expect(
       page.getByText(
         "Playoff data is temporarily unavailable. Pull to refresh.",
         {
@@ -211,10 +264,19 @@ for (const league of Object.keys(sports) as PlayoffLeague[]) {
     await expect(
       page.getByTestId("bracket-0:matchup:a").getByText("Alp", { exact: true }),
     ).toBeVisible();
-    if (league === "nfl" || league === "cfb") {
+    if (league === "cfb") {
       await expect(
-        page.getByText("First-round bye", { exact: true }),
+        page.getByText("12-1", { exact: true }).first(),
       ).toBeVisible();
+      await expect(
+        page.getByText("CFP Semifinal at the Rose Bowl", { exact: true }),
+      ).toBeVisible();
+    }
+    if (league === "nfl" || league === "cfb") {
+      const bye = page.getByTestId("bracket-0:bye:103");
+      await expect(bye.getByText("BYE", { exact: true })).toBeAttached();
+      await expect(bye.locator("img")).toHaveCount(1);
+      await expect(bye.getByText("21", { exact: true })).toHaveCount(0);
       await expect(
         page
           .getByTestId("bracket-0:matchup:a")
@@ -235,6 +297,17 @@ for (const league of Object.keys(sports) as PlayoffLeague[]) {
       element.scrollLeft = element.scrollWidth;
     });
     await expect(page.getByTestId("bracket-1:matchup:b")).toBeVisible();
+    const gameInfo = page
+      .getByTestId("bracket-1:matchup:b")
+      .getByTestId("bracket-current-game");
+    if (league === "mlb")
+      await expect(
+        gameInfo.getByText("Top 7th", { exact: true }),
+      ).toBeVisible();
+    else if (league !== "wnba")
+      await expect(gameInfo.getByText("2:15", { exact: true })).toBeVisible();
+    else
+      await expect(gameInfo.getByText("Jun 12", { exact: true })).toBeVisible();
     await expect(
       page.getByText(
         league === "cfb"
@@ -262,6 +335,53 @@ for (const league of Object.keys(sports) as PlayoffLeague[]) {
     await expect(
       page.getByRole("button", { name: label, exact: true }),
     ).toHaveCount(0);
+    if (league === "cfb") {
+      await page
+        .getByRole("button", { name: "Playoff season", exact: true })
+        .click();
+      await page.getByRole("button", { name: "2023", exact: true }).click();
+      await expect(skeleton).toBeVisible();
+      await expect(
+        skeleton.locator('[data-testid^="bracket-skeleton-heading-"]'),
+      ).toHaveCount(3);
+      releaseLegacyLoading();
+      await expect(page.getByTestId("bracket-0:matchup:a")).toBeVisible();
+      await expect(
+        page.getByText("CFP Semifinal at the Rose Bowl", { exact: true }),
+      ).toBeVisible();
+      await page.screenshot({
+        path: testInfo.outputPath("cfb-four-team-headline.png"),
+      });
+    }
+    if (league === "nfl") {
+      await page
+        .getByRole("button", { name: "Playoff season", exact: true })
+        .click();
+      await page.getByRole("button", { name: "2026", exact: true }).click();
+      await expect(
+        page.getByRole("button", { name: "2027", exact: true }),
+      ).toHaveCount(0);
+      const nflBoard = page.getByLabel(
+        "Playoff bracket. Scroll horizontally to see later rounds.",
+        { exact: true },
+      );
+      await expect(
+        page.getByTestId("bracket-0:matchup:tbd-nfl-0-0"),
+      ).toBeAttached();
+      await expect(nflBoard.locator('[data-testid*="matchup:"]')).toHaveCount(
+        13,
+      );
+      await expect(nflBoard.locator('[data-testid*="bye:"]')).toHaveCount(2);
+      await expect
+        .poll(() => nflBoard.evaluate((el) => el.scrollHeight))
+        .toBeLessThan(720);
+      await nflBoard.evaluate((el) => {
+        el.scrollLeft = 0;
+      });
+      await page.screenshot({
+        path: testInfo.outputPath("nfl-2026-layout.png"),
+      });
+    }
     await page
       .getByRole("button", { name: "Playoff season", exact: true })
       .click();
@@ -274,7 +394,7 @@ for (const league of Object.keys(sports) as PlayoffLeague[]) {
     await page.getByRole("button", { name: futureLabel, exact: true }).click();
     const placeholder = page.getByTestId(`bracket-0:matchup:tbd-${league}-0-0`);
     await expect(placeholder).toBeVisible();
-    await expect(placeholder.getByText("TBD", { exact: true })).toHaveCount(2);
+    await expect(placeholder.getByText("TBD", { exact: true })).toHaveCount(3);
     await expect(placeholder.locator("img")).toHaveCount(2);
     await expect(
       page.getByText("No playoff matchups available for this season."),

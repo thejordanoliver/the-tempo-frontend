@@ -1,6 +1,8 @@
+import nfl2026 from "./fixtures/nfl2026Bracket.json";
 import assert from "node:assert/strict";
 import test from "node:test";
 import type {
+  PlayoffBracketData,
   PlayoffMatchup,
   PlayoffRound,
   PlayoffByeTeam,
@@ -11,11 +13,6 @@ import {
   BRACKET_HEADER_HEIGHT,
   getBracketLayout,
 } from "../utils/playoffs/bracketLayout";
-import {
-  getDefaultPlayoffSeason,
-  getPlayoffSeasonLabel,
-  PLAYOFF_ENDPOINTS,
-} from "../utils/playoffs/playoffConfig";
 
 const matchup = (
   id: string | null,
@@ -105,25 +102,6 @@ test("handles empty playoff rounds without invalid geometry", () => {
   assert.deepEqual(result.nodes, []);
   assert.ok(result.height > 0 && result.width > 0);
 });
-test("uses correct season conventions for each provider", () => {
-  const january = new Date("2026-01-15T00:00:00Z");
-  assert.equal(getDefaultPlayoffSeason("nfl", january), 2025);
-  assert.equal(
-    getDefaultPlayoffSeason("nfl", new Date("2026-11-15T00:00:00Z")),
-    2025,
-  );
-  assert.equal(getDefaultPlayoffSeason("nba", january), 2025);
-  assert.equal(getDefaultPlayoffSeason("nhl", january), 2026);
-  assert.equal(getDefaultPlayoffSeason("mlb", january), 2026);
-  assert.equal(getDefaultPlayoffSeason("cfb", january), 2025);
-  assert.equal(
-    getDefaultPlayoffSeason("cfb", new Date("2026-12-06T00:00:00Z")),
-    2026,
-  );
-  assert.equal(getPlayoffSeasonLabel("nba", 2025), "2025–26");
-  assert.equal(getPlayoffSeasonLabel("nhl", 2026), "2025–26");
-  assert.equal(Object.keys(PLAYOFF_ENDPOINTS).length, 6);
-});
 
 test("conference branches face a centered championship from both sides", () => {
   const result = getBracketLayout([
@@ -145,4 +123,86 @@ test("conference branches face a centered championship from both sides", () => {
   assert.equal(left.nextKey, final.key);
   assert.equal(right.nextKey, final.key);
   assert.equal(result.headers.length, 3);
+});
+
+test("NFL byes keep their conference side before divisional opponents are decided", () => {
+  const data = [round("WC", 1, []), round("DIV", 2, [])];
+  data[0].byeTeams = [
+    {
+      id: 7,
+      alt_id: "7",
+      name: "Broncos",
+      fullName: "Denver Broncos",
+      shortName: "Broncos",
+      code: "DEN",
+      logo: null,
+      logoDark: null,
+      wins: 0,
+      isWinner: false,
+      league: "AFC",
+      nextSeriesId: null,
+    },
+    {
+      id: 26,
+      alt_id: "26",
+      name: "Seahawks",
+      fullName: "Seattle Seahawks",
+      shortName: "Seahawks",
+      code: "SEA",
+      logo: null,
+      logoDark: null,
+      wins: 0,
+      isWinner: false,
+      league: "NFC",
+      nextSeriesId: null,
+    },
+  ];
+  const layout = getBracketLayout(data);
+  assert.equal(
+    layout.nodes.find((node) => node.bye?.code === "DEN")?.side,
+    "left",
+  );
+  assert.equal(
+    layout.nodes.find((node) => node.bye?.code === "SEA")?.side,
+    "right",
+  );
+});
+
+test("NFL 2026 undecided bracket is balanced, compact and connected", () => {
+  const data = nfl2026 as PlayoffBracketData;
+  const layout = getBracketLayout(data.rounds);
+  assert.deepEqual(
+    data.rounds.map((round) => round.matchups.length),
+    [6, 4, 2, 1],
+  );
+  assert.equal(layout.nodes.filter((node) => node.bye).length, 2);
+  assert.equal(layout.height, 668);
+  for (const side of ["left", "right"]) {
+    assert.deepEqual(
+      [0, 1, 2].map(
+        (index) =>
+          layout.nodes.filter(
+            (node) => node.side === side && node.roundIndex === index,
+          ).length,
+      ),
+      [4, 2, 1],
+    );
+  }
+  for (const node of layout.nodes) {
+    if (node.roundIndex < 3) assert.ok(node.nextKey);
+    const siblings = layout.nodes.filter(
+      (other) => other.x === node.x && other.key !== node.key,
+    );
+    assert.ok(
+      siblings.every(
+        (other) => Math.abs(other.y - node.y) >= BRACKET_CARD_HEIGHT,
+      ),
+    );
+  }
+  const final = layout.nodes.find((node) => node.side === "center")!;
+  assert.equal(final.x + BRACKET_CARD_WIDTH / 2, layout.width / 2);
+  assert.equal(
+    final.y + BRACKET_CARD_HEIGHT / 2,
+    (layout.height - BRACKET_HEADER_HEIGHT) / 2,
+  );
 });

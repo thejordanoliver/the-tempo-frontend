@@ -1,0 +1,1911 @@
+{
+  "cfb": {
+    "season": 2026,
+    "rounds": [
+      {
+        "id": "1",
+        "name": "First Round",
+        "order": 1,
+        "matchups": [
+          {
+            "id": "tbd-cfb-0-0",
+            "name": "First Round",
+            "league": null,
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-cfb-1-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-cfb-0-1",
+            "name": "First Round",
+            "league": null,
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-cfb-1-1",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-cfb-0-2",
+            "name": "First Round",
+            "league": null,
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-cfb-1-2",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-cfb-0-3",
+            "name": "First Round",
+            "league": null,
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-cfb-1-3",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ],
+        "byeTeams": [
+          {
+            "id": null,
+            "alt_id": null,
+            "name": "TBD",
+            "fullName": "TBD",
+            "shortName": "TBD",
+            "code": "TBD",
+            "logo": null,
+            "logoDark": null,
+            "wins": 0,
+            "isWinner": false,
+            "seed": 1,
+            "nextSeriesId": "tbd-cfb-1-0"
+          },
+          {
+            "id": null,
+            "alt_id": null,
+            "name": "TBD",
+            "fullName": "TBD",
+            "shortName": "TBD",
+            "code": "TBD",
+            "logo": null,
+            "logoDark": null,
+            "wins": 0,
+            "isWinner": false,
+            "seed": 4,
+            "nextSeriesId": "tbd-cfb-1-1"
+          },
+          {
+            "id": null,
+            "alt_id": null,
+            "name": "TBD",
+            "fullName": "TBD",
+            "shortName": "TBD",
+            "code": "TBD",
+            "logo": null,
+            "logoDark": null,
+            "wins": 0,
+            "isWinner": false,
+            "seed": 3,
+            "nextSeriesId": "tbd-cfb-1-2"
+          },
+          {
+            "id": null,
+            "alt_id": null,
+            "name": "TBD",
+            "fullName": "TBD",
+            "shortName": "TBD",
+            "code": "TBD",
+            "logo": null,
+            "logoDark": null,
+            "wins": 0,
+            "isWinner": false,
+            "seed": 2,
+            "nextSeriesId": "tbd-cfb-1-3"
+          }
+        ]
+      },
+      {
+        "id": "2",
+        "name": "Quarterfinals",
+        "order": 2,
+        "matchups": [
+          {
+            "id": "tbd-cfb-1-0",
+            "name": "Quarterfinals",
+            "league": null,
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-cfb-2-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-cfb-1-1",
+            "name": "Quarterfinals",
+            "league": null,
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-cfb-2-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-cfb-1-2",
+            "name": "Quarterfinals",
+            "league": null,
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-cfb-2-1",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-cfb-1-3",
+            "name": "Quarterfinals",
+            "league": null,
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-cfb-2-1",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      },
+      {
+        "id": "3",
+        "name": "Semifinals",
+        "order": 3,
+        "matchups": [
+          {
+            "id": "tbd-cfb-2-0",
+            "name": "Semifinals",
+            "league": null,
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-cfb-3-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-cfb-2-1",
+            "name": "Semifinals",
+            "league": null,
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-cfb-3-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      },
+      {
+        "id": "4",
+        "name": "Championship",
+        "order": 4,
+        "matchups": [
+          {
+            "id": "tbd-cfb-3-0",
+            "name": "Championship",
+            "league": null,
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": null,
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      }
+    ],
+    "defaultSeason": 2026,
+    "seasons": [
+      {
+        "value": "2027",
+        "label": "2027"
+      },
+      {
+        "value": "2026",
+        "label": "2026"
+      },
+      {
+        "value": "2025",
+        "label": "2025"
+      },
+      {
+        "value": "2024",
+        "label": "2024"
+      },
+      {
+        "value": "2023",
+        "label": "2023"
+      },
+      {
+        "value": "2022",
+        "label": "2022"
+      },
+      {
+        "value": "2021",
+        "label": "2021"
+      },
+      {
+        "value": "2020",
+        "label": "2020"
+      },
+      {
+        "value": "2019",
+        "label": "2019"
+      },
+      {
+        "value": "2018",
+        "label": "2018"
+      },
+      {
+        "value": "2017",
+        "label": "2017"
+      },
+      {
+        "value": "2016",
+        "label": "2016"
+      },
+      {
+        "value": "2015",
+        "label": "2015"
+      },
+      {
+        "value": "2014",
+        "label": "2014"
+      }
+    ],
+    "isPlaceholderAllowed": true
+  },
+  "mlb": {
+    "season": 2026,
+    "rounds": [
+      {
+        "id": "F",
+        "name": "Wild Card",
+        "order": 1,
+        "matchups": [
+          {
+            "id": "tbd-mlb-0-0",
+            "name": "Wild Card",
+            "league": "AL",
+            "bestOf": 3,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-mlb-1-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-mlb-0-1",
+            "name": "Wild Card",
+            "league": "AL",
+            "bestOf": 3,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-mlb-1-1",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-mlb-0-2",
+            "name": "Wild Card",
+            "league": "NL",
+            "bestOf": 3,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-mlb-1-2",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-mlb-0-3",
+            "name": "Wild Card",
+            "league": "NL",
+            "bestOf": 3,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-mlb-1-3",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ],
+        "byeTeams": [
+          {
+            "id": null,
+            "alt_id": null,
+            "name": "TBD",
+            "fullName": "TBD",
+            "shortName": "TBD",
+            "code": "TBD",
+            "logo": null,
+            "logoDark": null,
+            "wins": 0,
+            "isWinner": false,
+            "seed": 1,
+            "nextSeriesId": "tbd-mlb-1-0",
+            "league": "AL"
+          },
+          {
+            "id": null,
+            "alt_id": null,
+            "name": "TBD",
+            "fullName": "TBD",
+            "shortName": "TBD",
+            "code": "TBD",
+            "logo": null,
+            "logoDark": null,
+            "wins": 0,
+            "isWinner": false,
+            "seed": 2,
+            "nextSeriesId": "tbd-mlb-1-1",
+            "league": "AL"
+          },
+          {
+            "id": null,
+            "alt_id": null,
+            "name": "TBD",
+            "fullName": "TBD",
+            "shortName": "TBD",
+            "code": "TBD",
+            "logo": null,
+            "logoDark": null,
+            "wins": 0,
+            "isWinner": false,
+            "seed": 1,
+            "nextSeriesId": "tbd-mlb-1-2",
+            "league": "NL"
+          },
+          {
+            "id": null,
+            "alt_id": null,
+            "name": "TBD",
+            "fullName": "TBD",
+            "shortName": "TBD",
+            "code": "TBD",
+            "logo": null,
+            "logoDark": null,
+            "wins": 0,
+            "isWinner": false,
+            "seed": 2,
+            "nextSeriesId": "tbd-mlb-1-3",
+            "league": "NL"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "name": "Division Series",
+        "order": 2,
+        "matchups": [
+          {
+            "id": "tbd-mlb-1-0",
+            "name": "Division Series",
+            "league": "AL",
+            "bestOf": 5,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-mlb-2-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-mlb-1-1",
+            "name": "Division Series",
+            "league": "AL",
+            "bestOf": 5,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-mlb-2-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-mlb-1-2",
+            "name": "Division Series",
+            "league": "NL",
+            "bestOf": 5,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-mlb-2-1",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-mlb-1-3",
+            "name": "Division Series",
+            "league": "NL",
+            "bestOf": 5,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-mlb-2-1",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      },
+      {
+        "id": "L",
+        "name": "Championship Series",
+        "order": 3,
+        "matchups": [
+          {
+            "id": "tbd-mlb-2-0",
+            "name": "Championship Series",
+            "league": "AL",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-mlb-3-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-mlb-2-1",
+            "name": "Championship Series",
+            "league": "NL",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-mlb-3-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      },
+      {
+        "id": "W",
+        "name": "World Series",
+        "order": 4,
+        "matchups": [
+          {
+            "id": "tbd-mlb-3-0",
+            "name": "World Series",
+            "league": null,
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": null,
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      }
+    ],
+    "defaultSeason": 2026,
+    "seasons": [
+      {
+        "value": "2027",
+        "label": "2027"
+      },
+      {
+        "value": "2026",
+        "label": "2026"
+      },
+      {
+        "value": "2025",
+        "label": "2025"
+      },
+      {
+        "value": "2024",
+        "label": "2024"
+      },
+      {
+        "value": "2023",
+        "label": "2023"
+      },
+      {
+        "value": "2022",
+        "label": "2022"
+      },
+      {
+        "value": "2021",
+        "label": "2021"
+      },
+      {
+        "value": "2020",
+        "label": "2020"
+      },
+      {
+        "value": "2019",
+        "label": "2019"
+      },
+      {
+        "value": "2018",
+        "label": "2018"
+      },
+      {
+        "value": "2017",
+        "label": "2017"
+      },
+      {
+        "value": "2016",
+        "label": "2016"
+      },
+      {
+        "value": "2015",
+        "label": "2015"
+      },
+      {
+        "value": "2014",
+        "label": "2014"
+      },
+      {
+        "value": "2013",
+        "label": "2013"
+      },
+      {
+        "value": "2012",
+        "label": "2012"
+      },
+      {
+        "value": "2011",
+        "label": "2011"
+      },
+      {
+        "value": "2010",
+        "label": "2010"
+      },
+      {
+        "value": "2009",
+        "label": "2009"
+      },
+      {
+        "value": "2008",
+        "label": "2008"
+      }
+    ],
+    "isPlaceholderAllowed": true
+  },
+  "nba": {
+    "season": 2026,
+    "rounds": [
+      {
+        "id": "1",
+        "name": "First Round",
+        "order": 1,
+        "matchups": [
+          {
+            "id": "tbd-nba-0-0",
+            "name": "First Round",
+            "league": "East",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nba-1-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nba-0-1",
+            "name": "First Round",
+            "league": "East",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nba-1-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nba-0-2",
+            "name": "First Round",
+            "league": "East",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nba-1-1",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nba-0-3",
+            "name": "First Round",
+            "league": "East",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nba-1-1",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nba-0-4",
+            "name": "First Round",
+            "league": "West",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nba-1-2",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nba-0-5",
+            "name": "First Round",
+            "league": "West",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nba-1-2",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nba-0-6",
+            "name": "First Round",
+            "league": "West",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nba-1-3",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nba-0-7",
+            "name": "First Round",
+            "league": "West",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nba-1-3",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      },
+      {
+        "id": "2",
+        "name": "Conference Semifinals",
+        "order": 2,
+        "matchups": [
+          {
+            "id": "tbd-nba-1-0",
+            "name": "Conference Semifinals",
+            "league": "East",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nba-2-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nba-1-1",
+            "name": "Conference Semifinals",
+            "league": "East",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nba-2-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nba-1-2",
+            "name": "Conference Semifinals",
+            "league": "West",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nba-2-1",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nba-1-3",
+            "name": "Conference Semifinals",
+            "league": "West",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nba-2-1",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      },
+      {
+        "id": "3",
+        "name": "Conference Finals",
+        "order": 3,
+        "matchups": [
+          {
+            "id": "tbd-nba-2-0",
+            "name": "Conference Finals",
+            "league": "East",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nba-3-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nba-2-1",
+            "name": "Conference Finals",
+            "league": "West",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nba-3-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      },
+      {
+        "id": "4",
+        "name": "NBA Finals",
+        "order": 4,
+        "matchups": [
+          {
+            "id": "tbd-nba-3-0",
+            "name": "NBA Finals",
+            "league": null,
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": null,
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      }
+    ],
+    "defaultSeason": 2025,
+    "seasons": [
+      {
+        "value": "2027",
+        "label": "2027\u201328"
+      },
+      {
+        "value": "2026",
+        "label": "2026\u201327"
+      },
+      {
+        "value": "2025",
+        "label": "2025\u201326"
+      },
+      {
+        "value": "2024",
+        "label": "2024\u201325"
+      },
+      {
+        "value": "2023",
+        "label": "2023\u201324"
+      },
+      {
+        "value": "2022",
+        "label": "2022\u201323"
+      },
+      {
+        "value": "2021",
+        "label": "2021\u201322"
+      },
+      {
+        "value": "2020",
+        "label": "2020\u201321"
+      },
+      {
+        "value": "2019",
+        "label": "2019\u201320"
+      },
+      {
+        "value": "2018",
+        "label": "2018\u201319"
+      },
+      {
+        "value": "2017",
+        "label": "2017\u201318"
+      },
+      {
+        "value": "2016",
+        "label": "2016\u201317"
+      },
+      {
+        "value": "2015",
+        "label": "2015\u201316"
+      },
+      {
+        "value": "2014",
+        "label": "2014\u201315"
+      },
+      {
+        "value": "2013",
+        "label": "2013\u201314"
+      },
+      {
+        "value": "2012",
+        "label": "2012\u201313"
+      },
+      {
+        "value": "2011",
+        "label": "2011\u201312"
+      },
+      {
+        "value": "2010",
+        "label": "2010\u201311"
+      },
+      {
+        "value": "2009",
+        "label": "2009\u201310"
+      },
+      {
+        "value": "2008",
+        "label": "2008\u201309"
+      }
+    ],
+    "isPlaceholderAllowed": true
+  },
+  "wnba": {
+    "season": 2026,
+    "rounds": [
+      {
+        "id": "1",
+        "name": "First Round",
+        "order": 1,
+        "matchups": [
+          {
+            "id": "tbd-wnba-0-0",
+            "name": "First Round",
+            "league": null,
+            "bestOf": 3,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-wnba-1-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-wnba-0-1",
+            "name": "First Round",
+            "league": null,
+            "bestOf": 3,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-wnba-1-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-wnba-0-2",
+            "name": "First Round",
+            "league": null,
+            "bestOf": 3,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-wnba-1-1",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-wnba-0-3",
+            "name": "First Round",
+            "league": null,
+            "bestOf": 3,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-wnba-1-1",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      },
+      {
+        "id": "2",
+        "name": "Semifinals",
+        "order": 2,
+        "matchups": [
+          {
+            "id": "tbd-wnba-1-0",
+            "name": "Semifinals",
+            "league": null,
+            "bestOf": 5,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-wnba-2-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-wnba-1-1",
+            "name": "Semifinals",
+            "league": null,
+            "bestOf": 5,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-wnba-2-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      },
+      {
+        "id": "3",
+        "name": "WNBA Finals",
+        "order": 3,
+        "matchups": [
+          {
+            "id": "tbd-wnba-2-0",
+            "name": "WNBA Finals",
+            "league": null,
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": null,
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      }
+    ],
+    "defaultSeason": 2026,
+    "seasons": [
+      {
+        "value": "2027",
+        "label": "2027"
+      },
+      {
+        "value": "2026",
+        "label": "2026"
+      },
+      {
+        "value": "2025",
+        "label": "2025"
+      },
+      {
+        "value": "2024",
+        "label": "2024"
+      },
+      {
+        "value": "2023",
+        "label": "2023"
+      },
+      {
+        "value": "2022",
+        "label": "2022"
+      }
+    ],
+    "isPlaceholderAllowed": true
+  },
+  "nfl": {
+    "season": 2026,
+    "rounds": [
+      {
+        "id": "WC",
+        "name": "Wild Card",
+        "order": 1,
+        "matchups": [
+          {
+            "id": "tbd-nfl-0-0",
+            "name": "Wild Card",
+            "league": "AFC",
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nfl-1-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nfl-0-1",
+            "name": "Wild Card",
+            "league": "AFC",
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nfl-1-1",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nfl-0-2",
+            "name": "Wild Card",
+            "league": "AFC",
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nfl-1-1",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nfl-0-3",
+            "name": "Wild Card",
+            "league": "NFC",
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nfl-1-2",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nfl-0-4",
+            "name": "Wild Card",
+            "league": "NFC",
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nfl-1-3",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nfl-0-5",
+            "name": "Wild Card",
+            "league": "NFC",
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nfl-1-3",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ],
+        "byeTeams": [
+          {
+            "id": null,
+            "alt_id": null,
+            "name": "TBD",
+            "fullName": "TBD",
+            "shortName": "TBD",
+            "code": "TBD",
+            "logo": null,
+            "logoDark": null,
+            "wins": 0,
+            "isWinner": false,
+            "seed": 1,
+            "nextSeriesId": "tbd-nfl-1-0"
+          },
+          {
+            "id": null,
+            "alt_id": null,
+            "name": "TBD",
+            "fullName": "TBD",
+            "shortName": "TBD",
+            "code": "TBD",
+            "logo": null,
+            "logoDark": null,
+            "wins": 0,
+            "isWinner": false,
+            "seed": 1,
+            "nextSeriesId": "tbd-nfl-1-2"
+          }
+        ]
+      },
+      {
+        "id": "DIV",
+        "name": "Divisional Round",
+        "order": 2,
+        "matchups": [
+          {
+            "id": "tbd-nfl-1-0",
+            "name": "Divisional Round",
+            "league": "AFC",
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nfl-2-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nfl-1-1",
+            "name": "Divisional Round",
+            "league": "AFC",
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nfl-2-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nfl-1-2",
+            "name": "Divisional Round",
+            "league": "NFC",
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nfl-2-1",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nfl-1-3",
+            "name": "Divisional Round",
+            "league": "NFC",
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nfl-2-1",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      },
+      {
+        "id": "CONF",
+        "name": "Conference Championships",
+        "order": 3,
+        "matchups": [
+          {
+            "id": "tbd-nfl-2-0",
+            "name": "Conference Championships",
+            "league": "AFC",
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nfl-3-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nfl-2-1",
+            "name": "Conference Championships",
+            "league": "NFC",
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nfl-3-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      },
+      {
+        "id": "SB",
+        "name": "Super Bowl",
+        "order": 4,
+        "matchups": [
+          {
+            "id": "tbd-nfl-3-0",
+            "name": "Super Bowl",
+            "league": null,
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": null,
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      }
+    ],
+    "defaultSeason": 2025,
+    "seasons": [
+      {
+        "value": "2027",
+        "label": "2027"
+      },
+      {
+        "value": "2026",
+        "label": "2026"
+      },
+      {
+        "value": "2025",
+        "label": "2025"
+      },
+      {
+        "value": "2024",
+        "label": "2024"
+      },
+      {
+        "value": "2023",
+        "label": "2023"
+      },
+      {
+        "value": "2022",
+        "label": "2022"
+      },
+      {
+        "value": "2021",
+        "label": "2021"
+      },
+      {
+        "value": "2020",
+        "label": "2020"
+      },
+      {
+        "value": "2019",
+        "label": "2019"
+      },
+      {
+        "value": "2018",
+        "label": "2018"
+      },
+      {
+        "value": "2017",
+        "label": "2017"
+      },
+      {
+        "value": "2016",
+        "label": "2016"
+      },
+      {
+        "value": "2015",
+        "label": "2015"
+      },
+      {
+        "value": "2014",
+        "label": "2014"
+      },
+      {
+        "value": "2013",
+        "label": "2013"
+      },
+      {
+        "value": "2012",
+        "label": "2012"
+      },
+      {
+        "value": "2011",
+        "label": "2011"
+      },
+      {
+        "value": "2010",
+        "label": "2010"
+      },
+      {
+        "value": "2009",
+        "label": "2009"
+      },
+      {
+        "value": "2008",
+        "label": "2008"
+      }
+    ],
+    "isPlaceholderAllowed": true
+  },
+  "nhl": {
+    "season": 2026,
+    "rounds": [
+      {
+        "id": "1",
+        "name": "First Round",
+        "order": 1,
+        "matchups": [
+          {
+            "id": "tbd-nhl-0-0",
+            "name": "First Round",
+            "league": "East",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nhl-1-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nhl-0-1",
+            "name": "First Round",
+            "league": "East",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nhl-1-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nhl-0-2",
+            "name": "First Round",
+            "league": "East",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nhl-1-1",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nhl-0-3",
+            "name": "First Round",
+            "league": "East",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nhl-1-1",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nhl-0-4",
+            "name": "First Round",
+            "league": "West",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nhl-1-2",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nhl-0-5",
+            "name": "First Round",
+            "league": "West",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nhl-1-2",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nhl-0-6",
+            "name": "First Round",
+            "league": "West",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nhl-1-3",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nhl-0-7",
+            "name": "First Round",
+            "league": "West",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nhl-1-3",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      },
+      {
+        "id": "2",
+        "name": "Second Round",
+        "order": 2,
+        "matchups": [
+          {
+            "id": "tbd-nhl-1-0",
+            "name": "Second Round",
+            "league": "East",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nhl-2-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nhl-1-1",
+            "name": "Second Round",
+            "league": "East",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nhl-2-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nhl-1-2",
+            "name": "Second Round",
+            "league": "West",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nhl-2-1",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nhl-1-3",
+            "name": "Second Round",
+            "league": "West",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nhl-2-1",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      },
+      {
+        "id": "3",
+        "name": "Conference Finals",
+        "order": 3,
+        "matchups": [
+          {
+            "id": "tbd-nhl-2-0",
+            "name": "Conference Finals",
+            "league": "East",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nhl-3-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-nhl-2-1",
+            "name": "Conference Finals",
+            "league": "West",
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-nhl-3-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      },
+      {
+        "id": "4",
+        "name": "Stanley Cup Final",
+        "order": 4,
+        "matchups": [
+          {
+            "id": "tbd-nhl-3-0",
+            "name": "Stanley Cup Final",
+            "league": null,
+            "bestOf": 7,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": null,
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      }
+    ],
+    "defaultSeason": 2026,
+    "seasons": [
+      {
+        "value": "2027",
+        "label": "2026\u201327"
+      },
+      {
+        "value": "2026",
+        "label": "2025\u201326"
+      },
+      {
+        "value": "2025",
+        "label": "2024\u201325"
+      },
+      {
+        "value": "2024",
+        "label": "2023\u201324"
+      },
+      {
+        "value": "2023",
+        "label": "2022\u201323"
+      },
+      {
+        "value": "2022",
+        "label": "2021\u201322"
+      },
+      {
+        "value": "2021",
+        "label": "2020\u201321"
+      },
+      {
+        "value": "2020",
+        "label": "2019\u201320"
+      },
+      {
+        "value": "2019",
+        "label": "2018\u201319"
+      },
+      {
+        "value": "2018",
+        "label": "2017\u201318"
+      },
+      {
+        "value": "2017",
+        "label": "2016\u201317"
+      },
+      {
+        "value": "2016",
+        "label": "2015\u201316"
+      },
+      {
+        "value": "2015",
+        "label": "2014\u201315"
+      },
+      {
+        "value": "2014",
+        "label": "2013\u201314"
+      },
+      {
+        "value": "2013",
+        "label": "2012\u201313"
+      },
+      {
+        "value": "2012",
+        "label": "2011\u201312"
+      },
+      {
+        "value": "2011",
+        "label": "2010\u201311"
+      },
+      {
+        "value": "2010",
+        "label": "2009\u201310"
+      },
+      {
+        "value": "2009",
+        "label": "2008\u201309"
+      },
+      {
+        "value": "2008",
+        "label": "2007\u201308"
+      }
+    ],
+    "isPlaceholderAllowed": true
+  },
+  "legacyCfb": {
+    "season": 2023,
+    "rounds": [
+      {
+        "id": "3",
+        "name": "Semifinals",
+        "order": 1,
+        "matchups": [
+          {
+            "id": "tbd-cfb-0-0",
+            "name": "Semifinals",
+            "league": null,
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-cfb-1-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          },
+          {
+            "id": "tbd-cfb-0-1",
+            "name": "Semifinals",
+            "league": null,
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": "tbd-cfb-1-0",
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      },
+      {
+        "id": "4",
+        "name": "Championship",
+        "order": 2,
+        "matchups": [
+          {
+            "id": "tbd-cfb-1-0",
+            "name": "Championship",
+            "league": null,
+            "bestOf": 1,
+            "status": "scheduled",
+            "winnerId": null,
+            "winnerAltId": null,
+            "nextSeriesId": null,
+            "teams": [
+              null,
+              null
+            ],
+            "games": []
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -117,7 +117,7 @@ export default function NavigationBar({
     <View style={styles.tabBarWrapper}>
       <BlurView
         intensity={100}
-        tint={isDark ? "dark" : "light"}
+        tint={"systemMaterial"}
         pointerEvents="none"
         style={styles.blurBackground}
       />

@@ -8,15 +8,10 @@ export function getBracketTeamScore(
   if (!matchup) return null;
   if (!team) return "–";
   if (matchup.bestOf !== 1) return team.wins;
+  if (matchup.status === "scheduled") return "–";
+  if (team.score != null) return team.score;
 
-  const game = matchup.games[0];
-  if (!game || team.alt_id == null) return "–";
-
-  const side = [game.home, game.away].find(
-    (side) =>
-      side.teamAltId != null && String(side.teamAltId) === String(team.alt_id),
-  );
-  return side?.score ?? "–";
+  return "–";
 }
 
 export function getBracketTeamLabel(team: PlayoffTeam | null) {
@@ -37,6 +32,7 @@ export function getBracketTeamAccessibilityLabel(
   const parts = [team?.fullName ?? getBracketTeamLabel(team)];
   const score = getBracketTeamScore(team, matchup);
 
+  if (team?.record) parts.push(`record ${team.record}`);
   if (team?.seed) parts.push(`seed ${team.seed}`);
   if (score !== null) {
     const units = matchup?.bestOf === 1 ? "points" : "series wins";

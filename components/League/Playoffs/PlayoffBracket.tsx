@@ -13,6 +13,7 @@ import {
   getBracketLayout,
 } from "utils/playoffs/bracketLayout";
 import BracketConnections from "./BracketConnections";
+import BracketByeCard from "./BracketByeCard";
 import BracketMatchupCard from "./BracketMatchupCard";
 
 export interface PlayoffBracketProps {
@@ -70,15 +71,23 @@ export default function PlayoffBracket({
             </Text>
           </View>
         ))}
-        {layout.nodes.map((node) => (
-          <BracketMatchupCard
-            key={node.key}
-            node={node}
-            isDark={isDark}
-            onTeamPress={onTeamPress}
-            onMatchupPress={onMatchupPress}
-          />
-        ))}
+        {layout.nodes.map((node) =>
+          node.bye ? (
+            <BracketByeCard
+              key={node.key}
+              node={node}
+              isDark={isDark}
+              onTeamPress={onTeamPress}
+            />
+          ) : (
+            <BracketMatchupCard
+              key={node.key}
+              node={node}
+              isDark={isDark}
+              onMatchupPress={onMatchupPress}
+            />
+          ),
+        )}
       </View>
     </ScrollView>
   );

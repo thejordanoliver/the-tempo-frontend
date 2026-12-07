@@ -166,6 +166,7 @@ test("vote sockets pause on blur/background, rejoin on foreground and ignore an 
     castRankedPrediction: async () => {},
   };
   h.modules["./useGameVotes"] = {
+    useGameVoteResults: () => ({ votesLoading: false }),
     fetchVoteResults: (...args) => fetchVoteResults(...args),
   };
   h.modules["utils/apiConfig"] = {

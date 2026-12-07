@@ -167,7 +167,7 @@ export default function GameDetailsScreen(
           : getUFLTeamLogo(awayId, true);
 
   const homeCode = home?.code ?? "";
-  const awayCode = away?.code ?? ""; 
+  const awayCode = away?.code ?? "";
   const homeName = home?.fullName ?? home?.shortName ?? home?.name ?? "";
   const awayName = away?.fullName ?? away?.shortName ?? away?.name ?? "";
 
@@ -186,29 +186,15 @@ export default function GameDetailsScreen(
     home?.secondaryColor ??
     Colors.midTone;
 
-
   const { teamDetails: homeTeamDetails } = useTeams(LEAGUE, homeId);
   const { teamDetails: awayTeamDetails } = useTeams(LEAGUE, awayId);
 
-  const {
-    votes: liveVotes,
-    castVote: castLiveVote,
-    scoring,
-    scoringError,
-    retryScoring,
-  } = useLiveVotes(gameId, {
-    sport: "football",
-    league: LEAGUE,
-    state: score?.status?.state ?? undefined,
-    date: game?.date ?? undefined,
-  });
   const homeLastGames = useLastFiveGames(homeId, "football", LEAGUE).games;
   const awayLastGames = useLastFiveGames(awayId, "football", LEAGUE).games;
 
   const homeCoach = homeTeamDetails?.coach;
   const awayCoach = awayTeamDetails?.coach;
 
-  const isLoading = loading || !game || !home || !away || !score || !details;
   const status = score?.status;
   const state = status?.state ?? "pre";
   const isFinal = isGameFinalStatus(score?.status);
@@ -228,6 +214,33 @@ export default function GameDetailsScreen(
   const isForfeited = gameStatusDescription === "Forfeit";
   const dontShowDetails =
     isCanceled || isPostponed || isSuspended || isForfeited;
+  const {
+    votes: liveVotes,
+    castVote: castLiveVote,
+    scoring,
+    scoringError,
+    retryScoring,
+    initialState,
+    loadError,
+    predictionLoading,
+  } = useLiveVotes(
+    gameId,
+    {
+      sport: "football",
+      league: LEAGUE,
+      state: score?.status?.state ?? undefined,
+      date: game?.date ?? undefined,
+    },
+    !dontShowDetails,
+  );
+  const isLoading =
+    loading ||
+    !game ||
+    !home ||
+    !away ||
+    !score ||
+    !details ||
+    predictionLoading;
   const clock = status?.displayClock ?? "0:00";
   const period = formatPeriod({ period: status?.period });
   const redzone = game?.situation?.isRedZone ?? false;
@@ -492,6 +505,8 @@ export default function GameDetailsScreen(
             />
 
             <FanPrediction
+              initialState={initialState}
+              loadError={loadError}
               scoring={scoring}
               scoringError={scoringError}
               retryScoring={retryScoring}

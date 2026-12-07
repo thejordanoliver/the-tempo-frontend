@@ -80,10 +80,7 @@ function FanPredictionContent(props: Props) {
     userVote != null ||
     submittingTeamId != null;
 
-  if (
-    phase === "loading" ||
-    (phase === "ready" && canVote && !scoring && !scoringError)
-  ) {
+  if (phase === "loading") {
     return (
       <FanPredictionSkeleton
         isDark={isDark}

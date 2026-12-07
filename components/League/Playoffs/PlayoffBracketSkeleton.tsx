@@ -3,7 +3,7 @@ import { Colors, MIN_TOUCH_TARGET } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import { useMemo } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import type { PlayoffLeague } from "types/playoffs";
+import type { PlayoffRound } from "types/playoffs";
 import {
   BRACKET_CARD_HEIGHT,
   BRACKET_CARD_WIDTH,
@@ -15,16 +15,13 @@ import BracketConnections from "./BracketConnections";
 function TeamRowSkeleton() {
   return (
     <View style={styles.teamRow}>
-      <View style={styles.seed}>
-        <SkeletonBlock width={10} height={14} />
-      </View>
-      <SkeletonBlock width={25} height={25} radius={999} />
-
+      <SkeletonBlock width={8} height={9} />
+      <SkeletonBlock width={20} height={20} radius={999} />
       <View style={styles.teamCode}>
-        <SkeletonBlock width={44} height={14} />
+        <SkeletonBlock width={28} height={12} />
+        <SkeletonBlock width={22} height={8} />
       </View>
-
-      <SkeletonBlock width={26} height={18} />
+      <SkeletonBlock width={16} height={14} />
     </View>
   );
 }
@@ -38,31 +35,31 @@ function MatchupSkeleton({
 }) {
   return (
     <>
-      {isBye ? (
-        <View style={styles.bye}>
+      <View style={styles.headline}>
+        <SkeletonBlock width={132} height={9} />
+      </View>
+      <View style={styles.body}>
+        <View style={[styles.teams, { borderRightColor: borderColor }]}>
           <TeamRowSkeleton />
+          {!isBye ? <TeamRowSkeleton /> : null}
         </View>
-      ) : (
-        <>
-          <TeamRowSkeleton />
-          <TeamRowSkeleton />
-        </>
-      )}
-      <View style={[styles.footer, { borderTopColor: borderColor }]}>
-        <SkeletonBlock width={isBye ? 72 : 112} height={9} />
+        <View style={styles.info}>
+          <SkeletonBlock width={40} height={11} />
+          <SkeletonBlock width={32} height={8} />
+        </View>
       </View>
     </>
   );
 }
 
 export default function PlayoffBracketSkeleton({
-  league,
+  rounds,
 }: {
-  league: PlayoffLeague;
+  rounds?: PlayoffRound[];
 }) {
   const { resolvedColorScheme } = usePreferences();
   const colors = resolvedColorScheme === "dark" ? Colors.dark : Colors.light;
-  const layout = useMemo(() => getBracketSkeletonLayout(league), [league]);
+  const layout = useMemo(() => getBracketSkeletonLayout(rounds), [rounds]);
 
   return (
     <View
@@ -105,7 +102,7 @@ export default function PlayoffBracketSkeleton({
                   left: node.x,
                   top: node.y + BRACKET_HEADER_HEIGHT,
                   backgroundColor: colors.itemBackground,
-                  borderColor: Colors.midTone,
+                  borderColor: colors.transparentGray,
                 },
               ]}
             >
@@ -134,29 +131,33 @@ const styles = StyleSheet.create({
     position: "absolute",
     width: BRACKET_CARD_WIDTH,
     height: BRACKET_CARD_HEIGHT,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 10,
+    borderRadius: 8,
     overflow: "hidden",
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  headline: { height: 26, justifyContent: "center" },
+  body: { flex: 1, flexDirection: "row", minHeight: MIN_TOUCH_TARGET * 2 },
+  teams: {
+    flex: 1,
+    minWidth: 0,
+    paddingRight: 8,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    justifyContent: "center",
   },
   teamRow: {
     minHeight: MIN_TOUCH_TARGET,
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 8,
-  },
-  seed: { width: 13, alignItems: "center" },
-  teamCode: { flex: 1 },
-  bye: { height: 76, justifyContent: "center" },
-  footer: {
-    flex: 1,
-    minHeight: MIN_TOUCH_TARGET,
-    flexDirection: "row",
     gap: 4,
-    paddingHorizontal: 6,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    alignItems: "center",
+  },
+  teamCode: { flex: 1, gap: 4 },
+  info: {
+    width: 58,
+    paddingLeft: 6,
     justifyContent: "center",
+    alignItems: "center",
+    gap: 6,
   },
 });
