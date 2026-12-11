@@ -22,7 +22,7 @@ export default function LeagueInfoModal({
   
   return (
     <InfoSheet sheetRef={sheetRef} isDark={isDark} snapPoints={snapPoints}>
-      <CenteredHeader isDark={isDark}>{league.name}</CenteredHeader>
+      <CenteredHeader isDark={isDark}>{league.shortName}</CenteredHeader>
       <InfoCard
         label="Established"
         value={league.established}

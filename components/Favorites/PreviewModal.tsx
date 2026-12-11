@@ -10,8 +10,8 @@ import {
 } from "@gorhom/bottom-sheet";
 import { Colors } from "constants/styles";
 import { getNBATeamLogo } from "constants/teams";
-import { getMCBBTeamLogo } from "constants/teamsMCBB";
 import { getCFBTeamLogo } from "constants/teamsCFB";
+import { getMCBBTeamLogo } from "constants/teamsMCBB";
 import { getMLBTeamLogo } from "constants/teamsMLB";
 import { getNFLTeamLogo } from "constants/teamsNFL";
 import { getNHLTeamLogo } from "constants/teamsNHL";

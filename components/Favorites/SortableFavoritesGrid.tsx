@@ -12,13 +12,13 @@ import {
 } from "react";
 import { View } from "react-native";
 import {
-  calculateWidgetGridLayout,
-  moveWidgetToIndex,
-} from "utils/widgets/exploreWidgetLayout";
-import {
   FAVORITES_CARD_HEIGHT,
   FAVORITES_GRID_GAP,
 } from "styles/FavoritesSectionStyles";
+import {
+  calculateWidgetGridLayout,
+  moveWidgetToIndex,
+} from "utils/widgets/exploreWidgetLayout";
 
 const COLUMNS = 3;
 const heights = {
@@ -50,11 +50,13 @@ export default function SortableFavoritesGrid({
   );
   const [preview, setPreview] = useState<string[] | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
+
   const drag = useRef<{
     id: string;
     order: string[];
     original: string[];
   } | null>(null);
+
   const {
     beginDrag,
     endDrag,
@@ -70,6 +72,7 @@ export default function SortableFavoritesGrid({
     [endDrag],
   );
   const order = preview ?? originalOrder;
+
   const { items: slots, contentHeight } = useMemo(
     () =>
       calculateWidgetGridLayout(
@@ -126,6 +129,7 @@ export default function SortableFavoritesGrid({
   useLayoutEffect(() => {
     onReorderRef.current = onReorder;
   }, [onReorder]);
+
   const drop = useCallback(
     (id: string) => {
       const current = drag.current;
