@@ -21,7 +21,7 @@ export type VolleyballSeason = {
 };
 
 export type VolleyballTeam = {
-  id: string | null;
+  id: number | null;
   name: string | null;
   shortName?: string | null;
   fullName: string | null;

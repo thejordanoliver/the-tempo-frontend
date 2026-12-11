@@ -87,7 +87,7 @@ export function volleyballTableGroups(
           { key: "record", label: "Record" },
         ],
         rows: poll.ranks.map((row, index) => ({
-          key: row.team.id ?? String(index),
+          key: String(row.team.id ?? index),
           team: row.team,
           rank: row.current,
           values: {
@@ -123,7 +123,7 @@ export function volleyballTableGroups(
         title: group.name ?? "Standings",
         columns: [...columns.values()].slice(0, 4),
         rows: group.standings.map((row, index) => ({
-          key: row.team.id ?? String(index),
+          key: String(row.team.id ?? index),
           team: row.team,
           values: Object.fromEntries(
             row.stats.map((stat) => [

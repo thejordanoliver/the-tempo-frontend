@@ -183,7 +183,7 @@ test("volleyball deep links reject invalid leagues and mismatched serialized gam
 });
 
 test("standings preserve nested conference groups and skip empty headings", () => {
-  const entry = { team: { id: "221" }, stats: [] };
+  const entry = { team: { id: 221 }, stats: [] };
   const groups = [
     {
       id: "division",
@@ -200,7 +200,7 @@ test("standings preserve nested conference groups and skip empty headings", () =
 
 test("standings flatten backend conference groups and preserve display values", () => {
   const team = {
-    id: "221",
+    id: 221,
     name: "Pittsburgh",
     league: "wcvb",
   } as VolleyballGame["home"];
@@ -250,7 +250,7 @@ test("standings flatten backend conference groups and preserve display values", 
 
 test("rankings preserve tied ranks, absent previous positions and unavailable coverage", () => {
   const team = {
-    id: "221",
+    id: 221,
     name: "Pittsburgh",
     league: "wcvb",
   } as VolleyballGame["home"];
@@ -268,7 +268,7 @@ test("rankings preserve tied ranks, absent previous positions and unavailable co
               current: 4,
               previous: 5,
               recordSummary: null,
-              team: { ...team, id: "222" },
+              team: { ...team, id: 222 },
             },
           ],
         },
