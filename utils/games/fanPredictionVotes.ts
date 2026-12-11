@@ -28,23 +28,6 @@ export function getErrorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
-export function isCanceledRequest(error: unknown): boolean {
-  if (!error || typeof error !== "object") {
-    return false;
-  }
-
-  const requestError = error as {
-    code?: unknown;
-    name?: unknown;
-  };
-
-  return (
-    requestError.code === "ERR_CANCELED" ||
-    requestError.name === "CanceledError" ||
-    requestError.name === "AbortError"
-  );
-}
-
 export function getVoteCount(votes: PollResult[], teamId: TeamId): number {
   const result = votes.find((vote) => isSameTeamId(vote.team_id, teamId));
   const count = Number(result?.votes ?? 0);

@@ -1,3 +1,4 @@
+import { useReducedMotion } from "hooks/useReducedMotion";
 import { Colors } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import { useEffect, useState } from "react";
@@ -15,11 +16,15 @@ const STAT_WIDTH = 70;
 
 type StandingsSkeletonProps = {
   variant?: "league" | "rankings" | "conference" | "widget" | "seasonLeaders";
+  dropdownWidth?: number;
 };
 
 export const StandingsSkeleton = ({
   variant = "league",
+  dropdownWidth,
 }: StandingsSkeletonProps) => {
+  const reduceMotion = useReducedMotion();
+
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
   const [pulse] = useState(() => new Animated.Value(0.42));
@@ -29,9 +34,21 @@ export const StandingsSkeleton = ({
   const borderColor = isDark ? Colors.darkGray : Colors.lightGray;
   const sectionCount = variant === "league" ? 2 : 1;
   const rowCount = variant === "league" ? 5 : 8;
-  const filterCount = variant === "league" ? 2 : variant === "rankings" ? 1 : 0;
+  const filterWidths =
+    dropdownWidth !== undefined
+      ? [dropdownWidth]
+      : variant === "league"
+        ? [140, 112]
+        : variant === "rankings"
+          ? [140]
+          : [];
 
   useEffect(() => {
+    if (reduceMotion) {
+      pulse.setValue(0.7);
+      return;
+    }
+
     const animation = Animated.loop(
       Animated.sequence([
         Animated.timing(pulse, {
@@ -49,7 +66,7 @@ export const StandingsSkeleton = ({
 
     animation.start();
     return () => animation.stop();
-  }, [pulse]);
+  }, [pulse, reduceMotion]);
 
   const renderBlock = (style: StyleProp<ViewStyle>) => (
     <Animated.View
@@ -280,11 +297,11 @@ export const StandingsSkeleton = ({
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {filterCount > 0 && (
+      {filterWidths.length > 0 && (
         <View style={styles.filters}>
-          {Array.from({ length: filterCount }, (_, index) => (
+          {filterWidths.map((width, index) => (
             <View key={`filter-${index}`}>
-              {renderBlock([styles.filter, { width: index === 0 ? 140 : 112 }])}
+              {renderBlock([styles.filter, { width }])}
             </View>
           ))}
         </View>

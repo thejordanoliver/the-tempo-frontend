@@ -1,15 +1,17 @@
 import type { ImageSourcePropType } from "react-native";
 
 import MLBLogo from "assets/Baseball/MLB_Logos/MLB.png";
-import CBLogo from "assets/College_Logos/Conference_Logos/CB.png";
-import CFBLogo from "assets/College_Logos/Conference_Logos/CFB.png";
-import MCBBLogo from "assets/College_Logos/Conference_Logos/MCBB.png";
-import MCSLogo from "assets/College_Logos/Conference_Logos/MCS.png";
-import MCVBLogo from "assets/College_Logos/Conference_Logos/MCVB.png";
-import SBLogo from "assets/College_Logos/Conference_Logos/SB.png";
-import WCBBLogo from "assets/College_Logos/Conference_Logos/WCBB.png";
-import WCSLogo from "assets/College_Logos/Conference_Logos/WCS.png";
-import WCVBLogo from "assets/College_Logos/Conference_Logos/WCVB.png";
+import CBLogo from "assets/College/Conference_Logos/CB.png";
+import CFBLogo from "assets/College/Conference_Logos/CFB.png";
+import MCBBLogo from "assets/College/Conference_Logos/MCBB.png";
+import MCHLogo from "assets/College/Conference_Logos/MCH.png";
+import MCSLogo from "assets/College/Conference_Logos/MCS.png";
+import MCVBLogo from "assets/College/Conference_Logos/MCVB.png";
+import SBLogo from "assets/College/Conference_Logos/SB.png";
+import WCBBLogo from "assets/College/Conference_Logos/WCBB.png";
+import WCHLogo from "assets/College/Conference_Logos/WCH.png";
+import WCSLogo from "assets/College/Conference_Logos/WCS.png";
+import WCVBLogo from "assets/College/Conference_Logos/WCVB.png";
 import NFLLogo from "assets/Football/NFL_Logos/NFL.png";
 import UFLLogo from "assets/Football/UFL_Logos/UFL.png";
 import UFLLightLogo from "assets/Football/UFL_Logos/UFLLight.png";
@@ -63,6 +65,7 @@ type LeagueDefinition = {
   id: string;
   shortName: string;
   name: string;
+  established: number;
   color: string;
   secondaryColor?: string;
   logo: ImageSourcePropType;
@@ -95,6 +98,8 @@ export const BROWSEABLE_LEAGUES = [
   "nba",
   "nfl",
   "nhl",
+  "mch",
+  "wch",
   "sb",
   "mcvb",
   "wcvb",
@@ -112,6 +117,7 @@ export const LEAGUE_CONFIG = {
     id: "atp",
     shortName: "ATP Tennis",
     name: "ATP Tour",
+    established: 1990,
     color: "#002865",
     secondaryColor: "#00AFF0",
     logo: ATPLogo,
@@ -123,6 +129,7 @@ export const LEAGUE_CONFIG = {
     id: "bundesliga",
     shortName: "German Bundesliga",
     name: "German Bundesliga",
+    established: 1962,
     color: "#D20515",
     secondaryColor: "#000000",
     logo: BundesligaLogo,
@@ -134,6 +141,7 @@ export const LEAGUE_CONFIG = {
     id: "cb",
     shortName: "College Baseball",
     name: "College Baseball",
+    established: 1947,
     color: "#009CDE",
     secondaryColor: "#000000",
     logo: CBLogo,
@@ -145,6 +153,7 @@ export const LEAGUE_CONFIG = {
     id: "mcvb",
     shortName: "M. College Volleyball",
     name: "Men's College Volleyball",
+    established: 1970,
     color: "#009CDE",
     secondaryColor: "#000000",
     logo: MCVBLogo,
@@ -155,6 +164,7 @@ export const LEAGUE_CONFIG = {
     id: "wcvb",
     shortName: "W. College Volleyball",
     name: "Women's College Volleyball",
+    established: 1981,
     color: "#009CDE",
     secondaryColor: "#000000",
     logo: WCVBLogo,
@@ -165,6 +175,7 @@ export const LEAGUE_CONFIG = {
     id: "mcbb",
     shortName: "M. College Basketball",
     name: "Men's College Basketball",
+    established: 1939,
     color: "#009CDE",
     secondaryColor: "#000000",
     logo: MCBBLogo,
@@ -176,6 +187,7 @@ export const LEAGUE_CONFIG = {
     id: "cfb",
     shortName: "College Football",
     name: "College Football",
+    established: 1869,
     color: "#009CDE",
     secondaryColor: "#000000",
     logo: CFBLogo,
@@ -187,6 +199,7 @@ export const LEAGUE_CONFIG = {
     id: "champions",
     shortName: "UEFA Champions League",
     name: "UEFA Champions League",
+    established: 1955,
     color: "#0E1E5B",
     secondaryColor: "#FFFFFF",
     logo: UEFAChampionsLogo,
@@ -198,6 +211,7 @@ export const LEAGUE_CONFIG = {
     id: "epl",
     shortName: "English Premier League",
     name: "English Premier League",
+    established: 1992,
     color: "#37003C",
     secondaryColor: "#00FF85",
     logo: EPLLogo,
@@ -209,6 +223,7 @@ export const LEAGUE_CONFIG = {
     id: "europa",
     shortName: "UEFA Europa League",
     name: "UEFA Europa League",
+    established: 1971,
     color: "#F57C00",
     secondaryColor: "#000000",
     logo: UEFAEuropaLogo,
@@ -220,6 +235,7 @@ export const LEAGUE_CONFIG = {
     id: "f1",
     shortName: "F1",
     name: "Formula 1",
+    established: 1950,
     color: "#E10600",
     secondaryColor: "#15151E",
     logo: F1Logo,
@@ -231,6 +247,7 @@ export const LEAGUE_CONFIG = {
     id: "fifa",
     shortName: "FIFA World Cup",
     name: "FIFA World Cup",
+    established: 1930,
     color: "#326295",
     secondaryColor: "#8A1538",
     logo: WorldCupLogo,
@@ -242,6 +259,7 @@ export const LEAGUE_CONFIG = {
     id: "fifaw",
     shortName: "FIFA Women's World Cup",
     name: "FIFA Women's World Cup",
+    established: 1991,
     color: "#A50064",
     secondaryColor: "#FFB81C",
     logo: WorldCupLogo,
@@ -253,6 +271,7 @@ export const LEAGUE_CONFIG = {
     id: "gleague",
     shortName: "NBA G League",
     name: "NBA G League",
+    established: 2001,
     color: "#000000",
     secondaryColor: "#C8102E",
     logo: GLeagueLogo,
@@ -264,6 +283,7 @@ export const LEAGUE_CONFIG = {
     id: "laliga",
     shortName: "Spanish LALIGA",
     name: "Spanish LALIGA",
+    established: 1928,
     color: "#FF4B44",
     secondaryColor: "#ffffff",
     logo: LaLigaLogo,
@@ -275,6 +295,7 @@ export const LEAGUE_CONFIG = {
     id: "leaguescup",
     shortName: "Leagues Cup",
     name: "Leagues Cup",
+    established: 2019,
     color: "#6A1B9A",
     secondaryColor: "#00C2FF",
     logo: LeaguesCupLogo,
@@ -286,6 +307,7 @@ export const LEAGUE_CONFIG = {
     id: "ligue1",
     shortName: "French Ligue",
     name: "French Ligue 1",
+    established: 1932,
     color: "#FF4B44",
     secondaryColor: "#ffffff",
     logo: Ligue1Logo,
@@ -297,6 +319,7 @@ export const LEAGUE_CONFIG = {
     id: "ligue2",
     shortName: "French Ligue 2",
     name: "French Ligue 2",
+    established: 1933,
     color: "#FF4B44",
     secondaryColor: "#ffffff",
     logo: Ligue2Logo,
@@ -308,6 +331,7 @@ export const LEAGUE_CONFIG = {
     id: "mlb",
     shortName: "MLB",
     name: "Major League Baseball",
+    established: 1876,
     color: "#002D72",
     secondaryColor: "#D50032",
     logo: MLBLogo,
@@ -319,6 +343,7 @@ export const LEAGUE_CONFIG = {
     id: "mls",
     shortName: "MLS",
     name: "Major League Soccer",
+    established: 1993,
     color: "#111111",
     secondaryColor: "#E2231A",
     logo: MLSLogo,
@@ -330,6 +355,7 @@ export const LEAGUE_CONFIG = {
     id: "msoc",
     shortName: "Men's College Soccer",
     name: "Men's College Soccer",
+    established: 1959,
     color: "#009CDE",
     secondaryColor: "#000000",
     logo: MCSLogo,
@@ -341,6 +367,7 @@ export const LEAGUE_CONFIG = {
     id: "wsoc",
     shortName: "Women's College Soccer",
     name: "Women's College Soccer",
+    established: 1982,
     color: "#009CDE",
     secondaryColor: "#000000",
     logo: WCSLogo,
@@ -352,6 +379,7 @@ export const LEAGUE_CONFIG = {
     id: "nascarpremier",
     shortName: "NASCAR Premier",
     name: "NASCAR Cup Series",
+    established: 1949,
     color: "#007AC2",
     secondaryColor: "#FFD659",
     logo: NascarLogo,
@@ -363,6 +391,7 @@ export const LEAGUE_CONFIG = {
     id: "nba",
     shortName: "NBA",
     name: "National Basketball Association",
+    established: 1946,
     color: "#1D428A",
     secondaryColor: "#C8102E",
     logo: NBALogo,
@@ -374,6 +403,7 @@ export const LEAGUE_CONFIG = {
     id: "nfl",
     shortName: "NFL",
     name: "National Football League",
+    established: 1920,
     color: "#013369",
     secondaryColor: "#D50A0A",
     logo: NFLLogo,
@@ -385,6 +415,7 @@ export const LEAGUE_CONFIG = {
     id: "nhl",
     shortName: "NHL",
     name: "National Hockey League",
+    established: 1917,
     color: "#000000",
     secondaryColor: "#FFFFFF",
     logo: NHLLogo,
@@ -392,10 +423,35 @@ export const LEAGUE_CONFIG = {
     route: "/league/hockey",
   },
 
+  mch: {
+    id: "mch",
+    shortName: "M. College Hockey",
+    name: "Men's College Hockey",
+    established: 1948,
+    color: "#009CDE",
+    secondaryColor: "#000000",
+    logo: MCHLogo,
+    logoLight: MCHLogo,
+    route: "/league/hockey",
+  },
+
+  wch: {
+    id: "wch",
+    shortName: "W. College Hockey",
+    name: "Women's College Hockey",
+    established: 2001,
+    color: "#009CDE",
+    secondaryColor: "#000000",
+    logo: WCHLogo,
+    logoLight: WCHLogo,
+    route: "/league/hockey",
+  },
+
   sb: {
     id: "sb",
     shortName: "College Softball",
     name: "College Softball",
+    established: 1982,
     color: "#009CDE",
     secondaryColor: "#000000",
     logo: SBLogo,
@@ -407,6 +463,7 @@ export const LEAGUE_CONFIG = {
     id: "ufc",
     shortName: "UFC",
     name: "Ultimate Fighting Championship",
+    established: 1993,
     color: "#D20A0A",
     secondaryColor: "#000000",
     logo: UFCLogo,
@@ -418,6 +475,7 @@ export const LEAGUE_CONFIG = {
     id: "ufl",
     shortName: "UFL",
     name: "United Football League",
+    established: 2023,
     color: "#003B71",
     secondaryColor: "#D71920",
     logo: UFLLogo,
@@ -429,6 +487,7 @@ export const LEAGUE_CONFIG = {
     id: "wcbb",
     shortName: "W. College Basketball",
     name: "Women's College Basketball",
+    established: 1982,
     color: "#009CDE",
     secondaryColor: "#000000",
     logo: WCBBLogo,
@@ -440,6 +499,7 @@ export const LEAGUE_CONFIG = {
     id: "wnba",
     shortName: "WNBA",
     name: "Women's National Basketball Association",
+    established: 1996,
     color: "#FF6B00",
     secondaryColor: "#FFFFFF",
     logo: WNBALogo,
@@ -451,6 +511,7 @@ export const LEAGUE_CONFIG = {
     id: "wta",
     shortName: "WTA Tennis",
     name: "WTA Tour",
+    established: 1973,
     color: "#3B1C56",
     secondaryColor: "#C6ED2C",
     logo: WTALogo,
@@ -486,18 +547,22 @@ export type FavoriteSportId = BrowseableLeague;
 export const FAVORITE_SPORT_LEAGUES = BROWSEABLE_LEAGUES;
 export const HOME_SCORE_LEAGUES = [
   "nba",
+  "gleague",
   "nfl",
   "cb",
   "sb",
   "ufl",
   "mlb",
   "nhl",
+  "mch",
+  "wch",
   "cfb",
   "mls",
   "msoc",
   "wsoc",
   "leaguescup",
   "fifa",
+  "fifaw",
   "europa",
   "champions",
   "epl",
@@ -513,6 +578,8 @@ export const HOME_SCORE_LEAGUES = [
   "ufc",
   "atp",
   "wta",
+  "f1",
+  "nascarpremier",
 ] as const satisfies readonly FavoriteSportId[];
 
 export type HomeLeagueId = (typeof HOME_SCORE_LEAGUES)[number];

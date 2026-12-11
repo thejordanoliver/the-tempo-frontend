@@ -1,172 +1,131 @@
 import { Colors, Fonts } from "constants/styles";
 import { StyleSheet } from "react-native";
 
-const ROW_HEIGHT = 50;
-
-export const AwardTableStyles = (isDark: boolean) =>
-  StyleSheet.create({
-    container: { marginVertical: 12 },
-    contentContainerStyle: {
-      paddingHorizontal: 12,
-      paddingBottom: 100,
-      paddingTop: 12,
-    },
-
-    table: {
-      borderWidth: 1,
-      borderColor: Colors.midTone,
-      borderRadius: 8,
-      overflow: "hidden",
-    },
-
-    errorText: {
-      marginTop: 20,
-      fontFamily: Fonts.REGULAR,
-      fontSize: 16,
-      color: isDark ? Colors.dark.lightRed : Colors.light.red,
-      textAlign: "center",
-    },
-
-    headerRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      height: ROW_HEIGHT,
-      borderBottomWidth: 1,
-      borderBottomColor: isDark ? Colors.darkGray : Colors.lightGray,
-    },
-
-    headerName: {
-      paddingHorizontal: 10,
-      fontFamily: Fonts.BOLD,
-      fontSize: 20,
-      color: isDark ? Colors.white : Colors.black,
-    },
-
-    headerCell: {
-      fontFamily: Fonts.MEDIUM,
-      fontSize: 13,
-      color: isDark ? Colors.white : Colors.black,
-      textAlign: "center",
-    },
-
-    row: {
-      flexDirection: "row",
-      height: ROW_HEIGHT,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderColor: Colors.lightGray,
-    },
-    nameRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      height: ROW_HEIGHT,
-      paddingHorizontal: 10,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderColor: Colors.lightGray,
-    },
-    leftContainer: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
-    },
-    rightContainer: { alignItems: "flex-end" },
-    teamLogo: {
-      width: 28,
-      height: 28,
-    },
-    nameWrapper: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-    },
-    playerName: {
-      fontFamily: Fonts.BOLD,
-      fontSize: 14,
-      color: isDark ? Colors.white : Colors.black,
-    },
-    seasonText: {
-      opacity: 0.75,
-      fontFamily: Fonts.REGULAR,
-      fontSize: 14,
-      color: isDark ? Colors.white : Colors.black,
-    },
-    showMoreLess: {
-      fontFamily: Fonts.MEDIUM,
-      fontSize: 14,
-      color: isDark ? Colors.white : Colors.black,
-    },
-    dropdownRow: {
-      flexDirection: "row",
-      justifyContent: "flex-end",
-      gap: 8,
-    },
-  });
-
-export const TopThreeTeamsStyles = (isDark: boolean, teamCount: number) => {
-  const logoSize = teamCount > 4 ? 40 : teamCount > 3 ? 44 : 50;
-  const fontSize = teamCount > 4 ? 16 : 20;
+export const AwardTableStyles = (isDark: boolean) => {
+  const theme = isDark ? Colors.dark : Colors.light;
 
   return StyleSheet.create({
-    container: {
+    content: {
+      paddingHorizontal: 12,
+      paddingTop: 12,
+      paddingBottom: 20,
+    },
+    controls: {
+      gap: 10,
+      marginBottom: 14,
+    },
+    viewTabs: {
+      marginTop: 0,
+      marginBottom: 0,
+    },
+    tab: {
+      minHeight: 40,
+      paddingHorizontal: 8,
+      paddingVertical: 8,
+    },
+    picker: {
+      width: "100%",
+    },
+    sectionTitle: {
+      marginBottom: 8,
+    },
+    leaders: {
+      marginBottom: 14,
+    },
+    leaderGrid: {
       flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+    },
+    leader: {
+      flex: 1,
+      minWidth: 76,
       alignItems: "center",
-      marginTop: 12,
-      paddingVertical: 12,
-      borderWidth: 1,
-      borderColor: Colors.midTone,
+      justifyContent: "center",
+      gap: 3,
+      paddingVertical: 10,
+      paddingHorizontal: 5,
       borderRadius: 12,
+      backgroundColor: theme.itemBackground,
     },
-
-    itemWrapper: {
-      flexGrow: 1, // ✅ key change
+    leaderLogo: {
+      width: 34,
+      height: 34,
+      marginBottom: 2,
+    },
+    centeredText: {
+      textAlign: "center",
+    },
+    listHeading: {
+      flexDirection: "row",
+      justifyContent: "space-between",
       alignItems: "center",
-      justifyContent: "center",
-      paddingHorizontal: 6,
+      gap: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderTopLeftRadius: 12,
+      borderTopRightRadius: 12,
+      backgroundColor: theme.itemBackground,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: isDark ? Colors.darkGray : Colors.lightGray,
     },
-
-    logoWrapper: {
-      alignItems: "center",
-      justifyContent: "center",
-      width: logoSize,
-      height: logoSize,
-      borderWidth: 1,
-      borderColor: Colors.midTone,
-      borderRadius: logoSize / 2,
-    },
-
-    logo: {
-      width: logoSize * 0.65,
-      height: logoSize * 0.65,
-    },
-
-    teamContainer: {
-      alignItems: "center",
-    },
-
-    teamRow: {
+    row: {
       flexDirection: "row",
       alignItems: "center",
-      marginTop: 6,
+      justifyContent: "space-between",
+      gap: 12,
+      minHeight: 49,
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      backgroundColor: theme.itemBackground,
     },
-
-    value: {
-      marginRight: 4,
-      fontFamily: Fonts.BOLD,
-      fontSize,
-      color: isDark ? Colors.white : Colors.black,
+    rowDivider: {
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: isDark ? Colors.darkGray : Colors.lightGray,
     },
-
-    label: {
-      fontFamily: Fonts.BOLD,
-      fontSize,
-      color: isDark ? Colors.lightGray : Colors.darkGray,
+    lastRow: {
+      borderBottomLeftRadius: 12,
+      borderBottomRightRadius: 12,
     },
-
-    divider: {
-      alignSelf: "stretch", // ✅ dynamic height
-      width: StyleSheet.hairlineWidth,
-      backgroundColor: isDark ? Colors.white : Colors.black,
-      marginVertical: 6,
+    rowIdentity: {
+      flex: 1,
+      minWidth: 0,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 9,
+    },
+    rowLabel: {
+      flex: 1,
+      minWidth: 0,
+    },
+    logo: {
+      width: 30,
+      height: 30,
+      flexShrink: 0,
+    },
+    valueText: {
+      flexShrink: 1,
+      textAlign: "right",
+      fontVariant: ["tabular-nums"],
+    },
+    headingLabel: {
+      flexShrink: 1,
+      color: theme.secondaryText,
+    },
+    stateCard: {
+      backgroundColor: theme.itemBackground,
+      borderRadius: 12,
+      alignItems: "center",
+      gap: 8,
+      paddingHorizontal: 14,
+      paddingVertical: 20,
+    },
+    emptyText: {
+      color: theme.secondaryText,
+      fontFamily: Fonts.REGULAR,
+      fontSize: 14,
+      lineHeight: 20,
+      textAlign: "center",
     },
   });
 };

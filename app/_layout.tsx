@@ -24,6 +24,7 @@ import {
   DefaultTheme as NavigationLightTheme,
   Stack,
   ThemeProvider,
+  useGlobalSearchParams,
   usePathname,
 } from "expo-router";
 import {
@@ -34,11 +35,12 @@ import {
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useEffect, useState } from "react";
+import { Image } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import BadgeUnlockedModal from "../components/Badges/BadgeUnlockedModal";
 import { CustomHeader } from "../components/CustomHeader";
-import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceholder";
+import { ProfileTabAvatarContext } from "contexts/ProfileTabAvatarContext";
 import ForegroundNotificationBanner from "../components/Notifications/ForegroundNotificationBanner";
 import { Colors } from "../constants/styles";
 import { ExploreWidgetsProvider } from "../contexts/ExploreWidgetsContext";
@@ -56,7 +58,10 @@ import { useBadgeRealtimeNotifications } from "../hooks/ForumHooks/useBadgeRealt
 import { useAuth } from "../hooks/UserHooks/useAuth";
 import { useBadgeNotificationStore } from "../store/badgeNotificationStore";
 import { clearAuthSession, getAccessToken } from "../utils/apiClient";
+import { preloadFollowing } from "services/followsApi";
+import { getAuthSessionVersion } from "utils/auth/authSessionLifecycle";
 import { initializeCrashReporting } from "utils/observability/crashReporting";
+import { parseImageUrl } from "utils/ui/imageUtils";
 
 export { RootErrorBoundary as ErrorBoundary } from "components/RootErrorBoundary";
 
@@ -111,6 +116,7 @@ function BadgeRealtimeBridge({
 
 function AppLayout() {
   const pathname = usePathname();
+  const { league: routeLeague } = useGlobalSearchParams<{ league?: string }>();
 
   const { resolvedColorScheme } = usePreferences();
 
@@ -128,6 +134,24 @@ function AppLayout() {
   const router = useScopedRouter();
 
   const { user, token, loadingUser } = useAuth();
+  const viewerId = user?.id == null ? null : String(user.id);
+  const sessionVersion = getAuthSessionVersion();
+  const profileImageUri = parseImageUrl(
+    (user?.profile_image ?? user?.profileImage)?.trim(),
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void preloadFollowing(viewerId, sessionVersion, controller.signal);
+    return () => controller.abort();
+  }, [sessionVersion, viewerId]);
+
+  useEffect(() => {
+    if (profileImageUri) {
+      // Warm the image cache while the app restores its navigation state.
+      void Image.prefetch(profileImageUri).catch(() => {});
+    }
+  }, [profileImageUri]);
 
   const [checkingStoredSession, setCheckingStoredSession] = useState(true);
 
@@ -219,7 +243,7 @@ function AppLayout() {
     if (pathname?.startsWith("/team/")) {
       void refreshTeamSubscriptions();
     }
-  }, [pathname, refreshTeamSubscriptions]);
+  }, [pathname, routeLeague, refreshTeamSubscriptions]);
 
   useEffect(() => {
     if (!loadingUser && !checkingStoredSession) {
@@ -233,7 +257,7 @@ function AppLayout() {
     return null;
   }
 
-  return (
+  const navigation = (
     <ThemeProvider value={isDark ? CustomDarkTheme : CustomLightTheme}>
       <MessagesProvider
         enabled={!isPublicRoute && Boolean(user && token)}
@@ -241,7 +265,7 @@ function AppLayout() {
         userId={user?.id}
       >
         <Stack
-          screenOptions={({ route, navigation }) => {
+          screenOptions={({ route }) => {
             const isTabScreen = route.name === "(tabs)";
 
             const isSplashScreen =
@@ -259,17 +283,12 @@ function AppLayout() {
               headerShown: !isSplashScreen && !isTabScreen,
 
               header: !isSplashScreen
-                ? ({ options }) =>
-                    route.name.startsWith("league/") ? (
-                      <GameHeaderPlaceholder />
-                    ) : (
-                      <CustomHeader
-                        title={options.title ?? route.name}
-                        onBack={
-                          navigation.canGoBack() ? navigation.goBack : undefined
-                        }
-                      />
-                    )
+                ? ({ back, navigation, options }) => (
+                    <CustomHeader
+                      title={options.title ?? route.name}
+                      onBack={back ? navigation.goBack : undefined}
+                    />
+                  )
                 : undefined,
 
               gestureEnabled: !isTabScreen,
@@ -287,6 +306,11 @@ function AppLayout() {
           }}
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+
+          <Stack.Screen
+            name="league"
+            options={{ headerShown: false, animation: "none" }}
+          />
 
           <Stack.Screen
             name="+not-found"
@@ -330,6 +354,12 @@ function AppLayout() {
         )}
       </MessagesProvider>
     </ThemeProvider>
+  );
+
+  return (
+    <ProfileTabAvatarContext value={profileImageUri}>
+      {navigation}
+    </ProfileTabAvatarContext>
   );
 }
 

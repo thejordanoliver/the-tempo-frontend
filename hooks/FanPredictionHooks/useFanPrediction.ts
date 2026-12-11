@@ -1,11 +1,10 @@
-import {
-  fetchVoteResults,
-  type PollResult,
-  type VoteResponse,
+import type {
+  PollResult,
+  VoteResponse,
 } from "@/hooks/FanPredictionHooks/useGameVotes";
 import type { CastVoteAck } from "@/hooks/FanPredictionHooks/useLiveVotes";
 import * as Haptics from "expo-haptics";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type {
   FanPredictionScoring,
   FanPredictionTeamId as TeamId,
@@ -13,7 +12,6 @@ import type {
 import {
   getErrorMessage,
   getVoteCount,
-  isCanceledRequest,
   isSameTeamId,
 } from "utils/games/fanPredictionVotes";
 
@@ -23,7 +21,8 @@ type OptimisticVote = {
 };
 
 export type FanPredictionInput = {
-  initialState?: VoteResponse;
+  initialState: VoteResponse | null;
+  loadError?: string;
   scoring?: FanPredictionScoring | null;
   scoringError?: boolean;
   retryScoring?: () => void;
@@ -49,17 +48,13 @@ export function useFanPrediction({
   onVoteCast,
   state,
   initialState,
+  loadError,
 }: FanPredictionInput) {
   const canVote = state === "pre";
-  const [phase, setPhase] = useState<"loading" | "ready" | "error">(
-    initialState ? "ready" : "loading",
-  );
+  const phase = loadError ? "error" : initialState ? "ready" : "loading";
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [userVote, setUserVote] = useState<TeamId | null>(
     initialState?.userVote ?? null,
-  );
-  const [results, setResults] = useState<PollResult[]>(
-    initialState?.votes ?? [],
   );
   const [resultsRevealed, setResultsRevealed] = useState(
     initialState != null && (initialState.userVote != null || !canVote),
@@ -83,69 +78,20 @@ export function useFanPrediction({
     previousInput.initialState !== initialState
   ) {
     setPreviousInput({ gameId, state, initialState });
-    if (initialState) {
-      setResults(initialState.votes);
+    if (previousInput.gameId !== gameId || !initialState) {
+      setUserVote(initialState?.userVote ?? null);
+      setResultsRevealed(
+        initialState != null && (initialState.userVote != null || !canVote),
+      );
+      setErrorMessage(null);
+      setOptimisticVote(null);
+    } else {
       if (initialState.userVote != null) setUserVote(initialState.userVote);
       setResultsRevealed(
         (previous) => previous || initialState.userVote != null || !canVote,
       );
-      setPhase("ready");
-    } else {
-      setPhase("loading");
-      setErrorMessage(null);
-      setResults([]);
-      setUserVote(null);
-      setResultsRevealed(false);
-      setOptimisticVote(null);
     }
   }
-
-  useEffect(() => {
-    if (initialState) return;
-    let active = true;
-
-    const controller = new AbortController();
-
-    const loadPredictionState = async () => {
-      try {
-        const data = await fetchVoteResults(gameId, {
-          signal: controller.signal,
-        });
-
-        if (!active) {
-          return;
-        }
-
-        const fetchedVotes = Array.isArray(data.votes) ? data.votes : [];
-
-        const fetchedUserVote = data.userVote ?? null;
-
-        setResults(fetchedVotes);
-        setUserVote(fetchedUserVote);
-
-        setResultsRevealed(fetchedUserVote != null || !canVote);
-
-        setPhase("ready");
-      } catch (error: unknown) {
-        if (!active || isCanceledRequest(error)) {
-          return;
-        }
-
-        console.warn("Vote fetch error", error);
-
-        setErrorMessage(getErrorMessage(error, "We couldn't load this poll."));
-
-        setPhase("error");
-      }
-    };
-
-    void loadPredictionState();
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [gameId, canVote, state, initialState]);
 
   // Keep REST totals until the socket supplies results, avoiding a temporary 0–0.
   const activeVotes = useMemo(() => {
@@ -153,8 +99,8 @@ export function useFanPrediction({
       return liveVotes;
     }
 
-    return results;
-  }, [liveVotes, results]);
+    return initialState?.votes ?? [];
+  }, [liveVotes, initialState]);
 
   const serverVotesAway = useMemo(
     () => getVoteCount(activeVotes, awayId),
@@ -302,7 +248,7 @@ export function useFanPrediction({
 
   return {
     phase,
-    errorMessage,
+    errorMessage: loadError ?? errorMessage,
     userVote,
     resultsRevealed,
     submittingTeamId,

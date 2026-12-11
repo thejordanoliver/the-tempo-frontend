@@ -5,9 +5,10 @@ import HomeAwayTabBar, {
   type HomeAwayTabValue,
 } from "components/TabBars/HomeAwayTabBar";
 import { globalStyles } from "constants/styles";
+import { getMCVBTeamLogo } from "constants/teamsMCVB";
+import { getWCVBTeamLogo } from "constants/teamsWCVB";
 import { BoxScoreStyles } from "styles/GameDetailStyles/BoxScoreStyles";
 import type { VolleyballScore } from "types/volleyball/volleyball";
-import { getVolleyballTeamLogo } from "utils/teams/volleyballTeams";
 
 export default function BoxScore({
   score,
@@ -20,6 +21,8 @@ export default function BoxScore({
   const styles = BoxScoreStyles(isDark);
   const global = globalStyles(isDark);
   const team = selected === "home" ? score.home : score.away;
+  const getTeamLogo =
+    score.league.code === "mcvb" ? getMCVBTeamLogo : getWCVBTeamLogo;
   const blocks = score.playerStats.filter((block) => block.team.id === team.id);
   if (
     !score.playerStats.some((block) =>
@@ -38,12 +41,12 @@ export default function BoxScore({
         awayTeam={{
           id: score.away.id ?? "away",
           name: score.away.code ?? score.away.name ?? "Away",
-          logo: getVolleyballTeamLogo(score.away.id, score.league.code, isDark),
+          logo: getTeamLogo(score.away.id ?? undefined, isDark),
         }}
         homeTeam={{
           id: score.home.id ?? "home",
           name: score.home.code ?? score.home.name ?? "Home",
-          logo: getVolleyballTeamLogo(score.home.id, score.league.code, isDark),
+          logo: getTeamLogo(score.home.id ?? undefined, isDark),
         }}
       />
       <View style={styles.teamsContainer}>

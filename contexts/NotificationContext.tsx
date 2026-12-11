@@ -8,6 +8,9 @@ import {
   markNotificationRead,
 } from "@/services/notificationsApi";
 import {
+  getLeagueNotificationSubscriptions,
+  saveLeagueNotificationSubscription,
+  deleteLeagueNotificationSubscription,
   deleteGameNotificationSubscription,
   getGameNotificationSubscriptions,
   getTeamNotificationSubscriptions,
@@ -15,6 +18,7 @@ import {
   saveTeamNotificationSubscription,
 } from "@/services/notificationSubscriptionsApi";
 import type {
+  LeagueNotificationSubscription,
   AppNotification,
   GameNotificationSubscription,
   NotificationTeamSport,
@@ -57,6 +61,7 @@ export type Notification = {
 type MergeOptions = { showBanner?: boolean };
 
 type NotificationSettingsTarget =
+  | { scope: "league"; sport: NotificationTeamSport; league: string }
   | {
       scope: "team";
       sport: NotificationTeamSport;
@@ -98,12 +103,21 @@ type NotificationContextType = {
   removeCenterNotification: (id: string) => Promise<void>;
   removeAllCenterNotifications: () => Promise<void>;
   clearCenterNotifications: () => void;
+  leagueSubscriptions: LeagueNotificationSubscription[];
+  openLeagueNotificationSettings: (
+    sport: NotificationTeamSport,
+    league: string,
+  ) => void;
   teamSubscriptions: TeamNotificationSubscription[];
   gameSubscriptions: GameNotificationSubscription[];
   removeUnfavoritedTeamSubscriptions: (
     teams: readonly FavoriteTeamKey[],
   ) => void;
   refreshTeamSubscriptions: () => Promise<boolean>;
+  applySavedTeamSubscriptions: (
+    userId: number,
+    subscriptions: TeamNotificationSubscription[],
+  ) => void;
   toggleTeamNotifications: (
     sport: NotificationTeamSport,
     league: string,
@@ -163,7 +177,7 @@ const inferSport = (leagueInput: string): NotificationTeamSport => {
     ["mlb", "cb", "sb", "college-baseball", "college-softball"].includes(league)
   )
     return "baseball";
-  if (league === "nhl") return "hockey";
+  if (["nhl", "mch", "wch"].includes(league)) return "hockey";
   return "soccer";
 };
 
@@ -198,6 +212,9 @@ export function NotificationProvider({
   const [hasMore, setHasMore] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [leagueSubscriptions, setLeagueSubscriptions] = useState<
+    LeagueNotificationSubscription[]
+  >([]);
   const [teamSubscriptions, setTeamSubscriptions] = useState<
     TeamNotificationSubscription[]
   >([]);
@@ -208,6 +225,16 @@ export function NotificationProvider({
     useState<Set<string>>(new Set());
   const [notificationSettingsTarget, setNotificationSettingsTarget] =
     useState<NotificationSettingsTarget | null>(null);
+  const openLeagueNotificationSettings = useCallback(
+    (sport: NotificationTeamSport, league: string) => {
+      setNotificationSettingsTarget({
+        scope: "league",
+        sport,
+        league: league.toLowerCase(),
+      });
+    },
+    [],
+  );
   const [notificationSettingsSaving, setNotificationSettingsSaving] =
     useState(false);
 
@@ -217,6 +244,7 @@ export function NotificationProvider({
   const unreadCountRef = useRef(0);
   const pendingGameSubscriptionKeysRef = useRef(new Set<string>());
   const refreshRequestIdRef = useRef(0);
+  const teamSubscriptionRequestIdRef = useRef(0);
   const bannerTimersRef = useRef(
     new Map<string, ReturnType<typeof setTimeout>>(),
   );
@@ -289,6 +317,7 @@ export function NotificationProvider({
     setHasMore(false);
     setTeamSubscriptions([]);
     setGameSubscriptions([]);
+    setLeagueSubscriptions([]);
     pendingGameSubscriptionKeysRef.current.clear();
     setPendingGameSubscriptionKeys(new Set());
     setNotificationSettingsTarget(null);
@@ -306,6 +335,51 @@ export function NotificationProvider({
     },
     [],
   );
+
+  const applySavedTeamSubscriptions = useCallback(
+    (userId: number, subscriptions: TeamNotificationSubscription[]) => {
+      if (userIdRef.current !== userId) return;
+      // A GET that started before the favorite save may contain older settings.
+      teamSubscriptionRequestIdRef.current += 1;
+      setTeamSubscriptions(subscriptions);
+    },
+    [],
+  );
+
+  const refreshTeamSubscriptions = useCallback(async () => {
+    const generation = generationRef.current;
+    const userId = userIdRef.current;
+
+    if (!userId) return false;
+
+    const requestId = ++teamSubscriptionRequestIdRef.current;
+    try {
+      const subscriptions = await getTeamNotificationSubscriptions();
+      if (
+        generationRef.current !== generation ||
+        userIdRef.current !== userId ||
+        requestId !== teamSubscriptionRequestIdRef.current
+      ) {
+        return false;
+      }
+
+      setTeamSubscriptions(subscriptions);
+      return true;
+    } catch (caught) {
+      if (
+        generationRef.current === generation &&
+        userIdRef.current === userId &&
+        requestId === teamSubscriptionRequestIdRef.current
+      ) {
+        setError(
+          caught instanceof Error
+            ? caught.message
+            : "Failed to refresh team alerts",
+        );
+      }
+      return false;
+    }
+  }, []);
 
   const initializeNotifications = useCallback(
     async (userIdInput?: number | string | null) => {
@@ -329,6 +403,7 @@ export function NotificationProvider({
         setHasMore(false);
         setTeamSubscriptions([]);
         setGameSubscriptions([]);
+        setLeagueSubscriptions([]);
         pendingGameSubscriptionKeysRef.current.clear();
         setPendingGameSubscriptionKeys(new Set());
       }
@@ -343,11 +418,12 @@ export function NotificationProvider({
       const requestStartIds = new Set(requestStartVersions.keys());
 
       try {
-        const [page, subscriptions, gameSubscriptionResults] =
+        const [page, gameSubscriptionResults, leagueSubscriptionResults] =
           await Promise.all([
             getNotificationsPage({ limit: PAGE_SIZE }),
-            getTeamNotificationSubscriptions(),
             getGameNotificationSubscriptions(),
+            getLeagueNotificationSubscriptions(),
+            refreshTeamSubscriptions(),
           ]);
         if (
           generationRef.current !== generation ||
@@ -377,8 +453,8 @@ export function NotificationProvider({
         );
         setNextCursor(page.nextCursor);
         setHasMore(page.hasMore);
-        setTeamSubscriptions(subscriptions);
         setGameSubscriptions(gameSubscriptionResults);
+        setLeagueSubscriptions(leagueSubscriptionResults);
         return true;
       } catch (caught) {
         if (generationRef.current === generation) {
@@ -393,7 +469,12 @@ export function NotificationProvider({
         if (generationRef.current === generation) setLoading(false);
       }
     },
-    [clearCenterNotifications, updateCenterNotifications, updateUnreadCount],
+    [
+      clearCenterNotifications,
+      refreshTeamSubscriptions,
+      updateCenterNotifications,
+      updateUnreadCount,
+    ],
   );
 
   const refreshNotifications = useCallback(async () => {
@@ -411,11 +492,13 @@ export function NotificationProvider({
     setRefreshing(true);
     setError(null);
     try {
-      const [page, subscriptions, gameSubscriptionResults] = await Promise.all([
-        getNotificationsPage({ limit: PAGE_SIZE }),
-        getTeamNotificationSubscriptions(),
-        getGameNotificationSubscriptions(),
-      ]);
+      const [page, gameSubscriptionResults, leagueSubscriptionResults] =
+        await Promise.all([
+          getNotificationsPage({ limit: PAGE_SIZE }),
+          getGameNotificationSubscriptions(),
+          getLeagueNotificationSubscriptions(),
+          refreshTeamSubscriptions(),
+        ]);
       if (generationRef.current !== generation || userIdRef.current !== userId)
         return;
       const current = centerNotificationsRef.current;
@@ -437,8 +520,8 @@ export function NotificationProvider({
       );
       setNextCursor(page.nextCursor);
       setHasMore(page.hasMore);
-      setTeamSubscriptions(subscriptions);
       setGameSubscriptions(gameSubscriptionResults);
+      setLeagueSubscriptions(leagueSubscriptionResults);
     } catch (caught) {
       if (generationRef.current === generation) {
         setError(
@@ -452,7 +535,7 @@ export function NotificationProvider({
         setRefreshing(false);
       }
     }
-  }, [updateCenterNotifications, updateUnreadCount]);
+  }, [refreshTeamSubscriptions, updateCenterNotifications, updateUnreadCount]);
 
   const loadMoreNotifications = useCallback(async () => {
     const userId = userIdRef.current;
@@ -659,38 +742,6 @@ export function NotificationProvider({
     [],
   );
 
-  const refreshTeamSubscriptions = useCallback(async () => {
-    const generation = generationRef.current;
-    const userId = userIdRef.current;
-
-    if (!userId) return false;
-
-    try {
-      const subscriptions = await getTeamNotificationSubscriptions();
-      if (
-        generationRef.current !== generation ||
-        userIdRef.current !== userId
-      ) {
-        return false;
-      }
-
-      setTeamSubscriptions(subscriptions);
-      return true;
-    } catch (caught) {
-      if (
-        generationRef.current === generation &&
-        userIdRef.current === userId
-      ) {
-        setError(
-          caught instanceof Error
-            ? caught.message
-            : "Failed to refresh team alerts",
-        );
-      }
-      return false;
-    }
-  }, []);
-
   const toggleTeamNotifications = useCallback(
     async (
       sport: NotificationTeamSport,
@@ -864,11 +915,19 @@ export function NotificationProvider({
               subscription.league.toLowerCase() === league.toLowerCase() &&
               teamIds.has(String(subscription.teamId)),
           )
-          .map(notificationSettingsFromSubscription),
+          .map(notificationSettingsFromSubscription)
+          .concat(
+            leagueSubscriptions
+              .filter(
+                (sub) =>
+                  sub.sport === sport && sub.league === league.toLowerCase(),
+              )
+              .map(notificationSettingsFromSubscription),
+          ),
       );
       return hasEnabledNotificationSetting(inherited);
     },
-    [gameSubscriptions, teamSubscriptions],
+    [gameSubscriptions, teamSubscriptions, leagueSubscriptions],
   );
 
   const openGameNotificationSettings = useCallback(
@@ -1072,9 +1131,12 @@ export function NotificationProvider({
       removeCenterNotification,
       removeAllCenterNotifications,
       clearCenterNotifications,
+      leagueSubscriptions,
+      openLeagueNotificationSettings,
       teamSubscriptions,
       gameSubscriptions,
       removeUnfavoritedTeamSubscriptions,
+      applySavedTeamSubscriptions,
       refreshTeamSubscriptions,
       toggleTeamNotifications,
       isTeamNotified,
@@ -1093,6 +1155,8 @@ export function NotificationProvider({
       clearCenterNotifications,
       error,
       hasMore,
+      leagueSubscriptions,
+      openLeagueNotificationSettings,
       gameSubscriptions,
       initializeNotifications,
       isGameNotificationPending,
@@ -1108,6 +1172,7 @@ export function NotificationProvider({
       mergeRealtimeNotification,
       refreshing,
       removeUnfavoritedTeamSubscriptions,
+      applySavedTeamSubscriptions,
       refreshTeamSubscriptions,
       refreshNotifications,
       removeCenterNotification,
@@ -1172,32 +1237,61 @@ export function NotificationProvider({
             subscription.league.toLowerCase() === target.league &&
             teamIds.has(String(subscription.teamId)),
         )
-        .map(notificationSettingsFromSubscription),
+        .map(notificationSettingsFromSubscription)
+        .concat(
+          leagueSubscriptions
+            .filter(
+              (sub) =>
+                sub.sport === target.sport && sub.league === target.league,
+            )
+            .map(notificationSettingsFromSubscription),
+        ),
     );
-  }, [notificationSettingsTarget, teamSubscriptions]);
+  }, [notificationSettingsTarget, teamSubscriptions, leagueSubscriptions]);
 
+  const activeLeagueSubscription =
+    notificationSettingsTarget?.scope === "league"
+      ? leagueSubscriptions.find(
+          (sub) =>
+            sub.sport === notificationSettingsTarget.sport &&
+            sub.league === notificationSettingsTarget.league,
+        )
+      : null;
   const activeSheetSettings = useMemo(
     () =>
-      activeTeamSubscription
-        ? notificationSettingsFromSubscription(activeTeamSubscription)
-        : activeGameSubscription
-          ? notificationSettingsFromSubscription(activeGameSubscription)
-          : (inheritedGameSettings ?? DEFAULT_NOTIFICATION_EVENT_SETTINGS),
-    [activeGameSubscription, activeTeamSubscription, inheritedGameSettings],
+      activeLeagueSubscription
+        ? notificationSettingsFromSubscription(activeLeagueSubscription)
+        : activeTeamSubscription
+          ? notificationSettingsFromSubscription(activeTeamSubscription)
+          : activeGameSubscription
+            ? notificationSettingsFromSubscription(activeGameSubscription)
+            : (inheritedGameSettings ?? DEFAULT_NOTIFICATION_EVENT_SETTINGS),
+    [
+      activeLeagueSubscription,
+      activeGameSubscription,
+      activeTeamSubscription,
+      inheritedGameSettings,
+    ],
   );
 
   const activeSheetEnabled =
-    notificationSettingsTarget?.scope === "team"
+    notificationSettingsTarget?.scope === "league"
       ? hasEnabledNotificationSetting(
-          activeTeamSubscription
-            ? notificationSettingsFromSubscription(activeTeamSubscription)
+          activeLeagueSubscription
+            ? notificationSettingsFromSubscription(activeLeagueSubscription)
             : null,
         )
-      : hasEnabledNotificationSetting(
-          activeGameSubscription
-            ? notificationSettingsFromSubscription(activeGameSubscription)
-            : inheritedGameSettings,
-        );
+      : notificationSettingsTarget?.scope === "team"
+        ? hasEnabledNotificationSetting(
+            activeTeamSubscription
+              ? notificationSettingsFromSubscription(activeTeamSubscription)
+              : null,
+          )
+        : hasEnabledNotificationSetting(
+            activeGameSubscription
+              ? notificationSettingsFromSubscription(activeGameSubscription)
+              : inheritedGameSettings,
+          );
 
   const closeNotificationSettings = useCallback(() => {
     if (!notificationSettingsSaving) setNotificationSettingsTarget(null);
@@ -1210,49 +1304,56 @@ export function NotificationProvider({
       setNotificationSettingsSaving(true);
       setError(null);
       try {
-        if (target.scope === "team") {
+        if (target.scope === "league") {
+          if (enabled) {
+            const saved = await saveLeagueNotificationSubscription(
+              target.sport,
+              target.league,
+              settings,
+            );
+            setLeagueSubscriptions((current) => [
+              ...current.filter(
+                (sub) =>
+                  sub.sport !== target.sport || sub.league !== target.league,
+              ),
+              saved,
+            ]);
+          } else {
+            await deleteLeagueNotificationSubscription(
+              target.sport,
+              target.league,
+            );
+            setLeagueSubscriptions((current) =>
+              current.filter(
+                (sub) =>
+                  sub.sport !== target.sport || sub.league !== target.league,
+              ),
+            );
+          }
+        } else if (target.scope === "team") {
           const key = subscriptionKey(
             target.sport,
             target.league,
             target.teamId,
           );
-          if (!enabled) {
-            const saved = await saveTeamNotificationSubscription(
-              target.sport,
-              target.league,
-              target.teamId,
-              DISABLED_NOTIFICATION_EVENT_SETTINGS,
-            );
-            setTeamSubscriptions((current) => [
-              ...current.filter(
-                (subscription) =>
-                  subscriptionKey(
-                    subscription.sport,
-                    subscription.league,
-                    subscription.teamId,
-                  ) !== key,
-              ),
-              saved,
-            ]);
-          } else {
-            const saved = await saveTeamNotificationSubscription(
-              target.sport,
-              target.league,
-              target.teamId,
-              settings,
-            );
-            setTeamSubscriptions((current) => [
-              ...current.filter(
-                (subscription) =>
-                  subscriptionKey(
-                    subscription.sport,
-                    subscription.league,
-                    subscription.teamId,
-                  ) !== key,
-              ),
-              saved,
-            ]);
-          }
+          const saved = await saveTeamNotificationSubscription(
+            target.sport,
+            target.league,
+            target.teamId,
+            enabled ? settings : DISABLED_NOTIFICATION_EVENT_SETTINGS,
+          );
+          teamSubscriptionRequestIdRef.current += 1;
+          setTeamSubscriptions((current) => [
+            ...current.filter(
+              (subscription) =>
+                subscriptionKey(
+                  subscription.sport,
+                  subscription.league,
+                  subscription.teamId,
+                ) !== key,
+            ),
+            saved,
+          ]);
         } else {
           const key = gameSubscriptionKey(
             target.sport,
@@ -1348,9 +1449,11 @@ export function NotificationProvider({
         {notificationSettingsTarget ? (
           <NotificationSettingsModal
             key={
-              notificationSettingsTarget.scope === "team"
-                ? `team:${notificationSettingsTarget.sport}:${notificationSettingsTarget.league}:${notificationSettingsTarget.teamId}`
-                : `game:${notificationSettingsTarget.sport}:${notificationSettingsTarget.league}:${notificationSettingsTarget.gameId}`
+              notificationSettingsTarget.scope === "league"
+                ? `league:${notificationSettingsTarget.sport}:${notificationSettingsTarget.league}`
+                : notificationSettingsTarget.scope === "team"
+                  ? `team:${notificationSettingsTarget.sport}:${notificationSettingsTarget.league}:${notificationSettingsTarget.teamId}`
+                  : `game:${notificationSettingsTarget.sport}:${notificationSettingsTarget.league}:${notificationSettingsTarget.gameId}`
             }
             visible
             scope={notificationSettingsTarget.scope}

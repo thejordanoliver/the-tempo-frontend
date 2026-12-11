@@ -65,10 +65,9 @@ test("volleyball team search results open league pages instead of removed team s
       type: "team" as const,
       id: 221,
       name: "Pitt",
-      short_name: "Pitt",
-      affiliation: league,
-      isMCVB: league === "mcvb",
-      isWCVB: league === "wcvb",
+      shortName: "Pitt",
+      league: league,
+      sport: "volleyball" as const,
       matchClass: 4 as const,
       textScore: 1,
       score: 1,
@@ -91,7 +90,10 @@ test("volleyball team search results open league pages instead of removed team s
         `/(tabs)/${tab}/league/volleyball?league=${league}`,
       );
     }
-    assert.equal(existsSync(`app/(tabs)/(home)/team/${league}/[teamId].tsx`), false);
+    assert.equal(
+      existsSync(`app/(tabs)/(home)/team/${league}/[teamId].tsx`),
+      false,
+    );
   }
   assert.ok(existsSync("app/(tabs)/(home)/game/volleyball/[game].tsx"));
 });
@@ -181,7 +183,7 @@ test("volleyball deep links reject invalid leagues and mismatched serialized gam
 });
 
 test("standings preserve nested conference groups and skip empty headings", () => {
-  const entry = { team: { id: "221" }, stats: [] };
+  const entry = { team: { id: 221 }, stats: [] };
   const groups = [
     {
       id: "division",
@@ -198,7 +200,7 @@ test("standings preserve nested conference groups and skip empty headings", () =
 
 test("standings flatten backend conference groups and preserve display values", () => {
   const team = {
-    id: "221",
+    id: 221,
     name: "Pittsburgh",
     league: "wcvb",
   } as VolleyballGame["home"];
@@ -248,7 +250,7 @@ test("standings flatten backend conference groups and preserve display values", 
 
 test("rankings preserve tied ranks, absent previous positions and unavailable coverage", () => {
   const team = {
-    id: "221",
+    id: 221,
     name: "Pittsburgh",
     league: "wcvb",
   } as VolleyballGame["home"];
@@ -266,7 +268,7 @@ test("rankings preserve tied ranks, absent previous positions and unavailable co
               current: 4,
               previous: 5,
               recordSummary: null,
-              team: { ...team, id: "222" },
+              team: { ...team, id: 222 },
             },
           ],
         },

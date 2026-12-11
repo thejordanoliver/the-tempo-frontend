@@ -1,7 +1,9 @@
 // components/Forum/PostItem.tsx
 import ConfirmModal from "components/ConfirmModal";
-import { memo, useEffect, useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { useScopedRouter } from "hooks/useScopedRouter";
+import { memo, useState } from "react";
+import { View } from "react-native";
+import { applyForumPostEdit, useForumPostEdits } from "store/forumPostEdits";
 import { PostItemStyles } from "styles/ForumStyles/PostItemStyles";
 import type { ForumPostItemProps } from "types/forum";
 import { Interactions } from "./Interactions";
@@ -9,50 +11,26 @@ import { PostContent } from "./PostContent";
 import { UserHeader } from "./UserHeader";
 
 export const PostItem = memo(function PostItem({
-  item,
+  item: originalPost,
   isDark,
   currentUserId,
   deletePost,
-  editPost,
   onBookmarkChange,
   disableCommentNavigation,
 }: ForumPostItemProps) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [editText, setEditText] = useState(item.text);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [hidden, setHidden] = useState(false);
 
   const styles = PostItemStyles(isDark);
-
-  /* -------------------------------------------------------------------------- */
-  /*                                  Effects                                   */
-  /* -------------------------------------------------------------------------- */
-
-  useEffect(() => {
-    setEditText(item.text);
-  }, [item.text]);
-
-  /* -------------------------------------------------------------------------- */
-  /*                                    Edit                                    */
-  /* -------------------------------------------------------------------------- */
+  const router = useScopedRouter();
+  const edit = useForumPostEdits((edits) => edits[originalPost.id]);
+  const item = applyForumPostEdit(originalPost, edit);
 
   const handleStartEdit = () => {
-    setIsEditing(true);
-  };
-
-  const onSaveEdit = () => {
-    const nextText = editText.trim();
-
-    if (nextText && nextText !== item.text) {
-      editPost(item.id, nextText);
-    }
-
-    setIsEditing(false);
-  };
-
-  const onCancelEdit = () => {
-    setEditText(item.text);
-    setIsEditing(false);
+    router.push({
+      pathname: "/post/[postId]/edit",
+      params: { postId: item.id },
+    });
   };
 
   /* -------------------------------------------------------------------------- */
@@ -96,26 +74,11 @@ export const PostItem = memo(function PostItem({
           item={item}
           isDark={isDark}
           currentUserId={currentUserId}
-          isEditing={isEditing}
-          editText={editText}
-          onChangeEditText={setEditText}
           showFullText={disableCommentNavigation}
         />
 
         {/* Footer */}
         <View style={styles.postFooter}>
-          {isEditing && (
-            <View style={styles.editActionsContainer}>
-              <TouchableOpacity style={styles.button} onPress={onSaveEdit}>
-                <Text style={styles.saveText}>Save</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity style={styles.button} onPress={onCancelEdit}>
-                <Text style={styles.cancelText}>Cancel</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
           <Interactions
             item={item}
             isDark={isDark}

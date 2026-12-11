@@ -4,9 +4,6 @@ import { StyleSheet } from "react-native";
 export function PostItemStyles(isDark: boolean) {
   const textColor = isDark ? Colors.white : Colors.black;
   const mutedColor = Colors.midTone;
-  const surfaceColor = isDark
-    ? Colors.dark.itemBackground
-    : Colors.light.itemBackground;
   const borderColor = isDark ? Colors.darkGray : Colors.lightGray;
 
   return StyleSheet.create({
@@ -33,6 +30,10 @@ export function PostItemStyles(isDark: boolean) {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
+    },
+
+    userRowMenuOpen: {
+      zIndex: 1,
     },
 
     leftSide: {
@@ -117,7 +118,7 @@ export function PostItemStyles(isDark: boolean) {
       minHeight: 46,
       marginBottom: 12,
       borderWidth: StyleSheet.hairlineWidth,
-      borderRadius: 10,
+      borderRadius: 8,
       overflow: "hidden",
     },
 
@@ -126,7 +127,7 @@ export function PostItemStyles(isDark: boolean) {
       top: 0,
       bottom: 0,
       left: 0,
-      borderRadius: 10,
+      borderRadius: 8,
     },
 
     optionLabelRow: {
@@ -221,54 +222,6 @@ export function PostItemStyles(isDark: boolean) {
       flexDirection: "row",
       alignItems: "center",
       marginTop: 3,
-    },
-
-    /* -------------------------------------------------------------------------- */
-    /*                                    Edit                                    */
-    /* -------------------------------------------------------------------------- */
-
-    editPostText: {
-      minHeight: 110,
-      marginTop: 12,
-      paddingHorizontal: 12,
-      paddingVertical: 12,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor,
-      borderRadius: 12,
-      backgroundColor: surfaceColor,
-      fontFamily: Fonts.REGULAR,
-      fontSize: 16,
-      lineHeight: 22,
-      color: textColor,
-    },
-
-    editActionsContainer: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "flex-end",
-      gap: 10,
-      width: "100%",
-    },
-
-    button: {
-      alignItems: "center",
-      justifyContent: "center",
-      minHeight: 40,
-      paddingHorizontal: 18,
-      borderRadius: 10,
-      backgroundColor: surfaceColor,
-    },
-
-    saveText: {
-      fontFamily: Fonts.BOLD,
-      fontSize: 14,
-      color: textColor,
-    },
-
-    cancelText: {
-      fontFamily: Fonts.REGULAR,
-      fontSize: 14,
-      color: mutedColor,
     },
 
     /* -------------------------------------------------------------------------- */

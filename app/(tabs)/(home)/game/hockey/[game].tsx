@@ -16,7 +16,9 @@ import GameHeader from "@/components/Sports/Hockey/GameDetails/GameHeader";
 import GameSummary from "@/components/Sports/Hockey/GameDetails/GameSummary";
 import HockeyPlayByPlay from "@/components/Sports/Hockey/GameDetails/PlayByPlay/HockeyPlayByPlay";
 import ShotChart from "@/components/Sports/Hockey/GameDetails/ShotChart";
-import { Colors } from "@/constants/styles";
+import { Colors, globalStyles } from "@/constants/styles";
+import { getMCHTeam, getMCHTeamLogo } from "@/constants/teamsMCH";
+import { getWCHTeam, getWCHTeamLogo } from "@/constants/teamsWCH";
 import { useLiveVotes } from "@/hooks/FanPredictionHooks/useLiveVotes";
 import { useHockeyGameDetails } from "@/hooks/HockeyHooks/useHockeyGameDetails";
 import { useLastFiveGames } from "@/hooks/useLastFiveGames";
@@ -30,17 +32,16 @@ import {
 } from "@/utils/common/dateUtils";
 import CustomActivityIndicator from "components/CustomActivityIndicator";
 import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceholder";
+import Odds from "components/Sports/Basketball/GameDetails/Odds";
 import { getNHLTeam, getNHLTeamLogo } from "constants/teamsNHL";
-import { usePreferences } from "contexts/PreferencesContext";
 import { useNotifications } from "contexts/NotificationContext";
-import { isGameFinalStatus } from "utils/games/gameStatus";
+import { usePreferences } from "contexts/PreferencesContext";
 import { useLocalSearchParams, useNavigation } from "expo-router";
-import { useGameChatAvailability } from "hooks/useGameChatAvailability";
 import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
 import { useScrollFade } from "hooks/useScrollFade";
 import { useWeather } from "hooks/useWeather";
 import { useLayoutEffect, useMemo } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { gameDetailsScreenStyles } from "styles/GameDetailStyles/GameDetailsScreenStyles";
 import { emptyAwayTeam, emptyHomeTeam } from "types/team";
 import {
@@ -48,6 +49,11 @@ import {
   formatVenueAddress,
   getBroadcastDisplay,
 } from "utils/games/games";
+import { isGameFinalStatus } from "utils/games/gameStatus";
+import {
+  getFirstParam,
+  parseGameParam,
+} from "utils/navigation/gameRouteParams";
 
 type RouteParams = {
   game?: string | string[];
@@ -57,41 +63,6 @@ type RouteParams = {
 };
 
 type HockeyGame = HockeyGameCardProps["game"];
-
-function getFirstParam(value?: string | string[]) {
-  if (Array.isArray(value)) return value[0];
-  return value;
-}
-
-function safeDecode(value: string) {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
-}
-
-function parseGameParam(value?: string | string[]): HockeyGame | undefined {
-  const rawValue = getFirstParam(value);
-
-  if (!rawValue || rawValue === "undefined" || rawValue === "null") {
-    return undefined;
-  }
-
-  const decodedValue = safeDecode(rawValue).trim();
-
-  // Dynamic route params are often just the game id.
-  // Only JSON strings should be parsed into a full game object.
-  if (!decodedValue.startsWith("{")) {
-    return undefined;
-  }
-
-  try {
-    return JSON.parse(decodedValue) as HockeyGame;
-  } catch {
-    return undefined;
-  }
-}
 
 export default function GameDetailsScreen(
   props: Partial<HockeyGameCardProps> = {},
@@ -107,20 +78,32 @@ export default function GameDetailsScreen(
 
   const routeGame = useMemo(() => {
     return (
-      props.game ?? parseGameParam(params.data) ?? parseGameParam(params.game)
+      props.game ??
+      parseGameParam<HockeyGame>(params.data) ??
+      parseGameParam<HockeyGame>(params.game)
     );
   }, [params.data, params.game, props.game]);
 
-  const LEAGUE = routeGame?.league?.code ?? "nhl";
+  const routeLeague =
+    getFirstParam(params.league) ?? getFirstParam(params.leagueId);
+
+  const LEAGUE = routeGame?.league?.code ?? routeLeague ?? "nhl";
+  const isNHL = LEAGUE === "nhl";
+  const isMCH = LEAGUE === "mch";
+
   const parsedGameId = Number(routeGame?.id ?? getFirstParam(params.game));
   const gameId =
-    Number.isFinite(parsedGameId) && parsedGameId > 0 ? parsedGameId : 0;
-  const { details, score } = useHockeyGameDetails(LEAGUE, gameId);
+    Number.isSafeInteger(parsedGameId) && parsedGameId > 0 ? parsedGameId : 0;
+  const { details, score, warning, refresh } = useHockeyGameDetails(
+    LEAGUE,
+    gameId,
+  );
   const game = useMemo(() => {
     if (routeGame) return routeGame;
     if (!score) return undefined;
     return {
       id: Number(score.gameId),
+      odds: score.odds,
       league: { code: LEAGUE },
       date: score.date ?? "",
       home: { ...score.home, id: Number(score.home.id) },
@@ -128,55 +111,96 @@ export default function GameDetailsScreen(
     };
   }, [LEAGUE, routeGame, score]);
 
-  const gameDateObj = useMemo(() => {
-    return game?.date ? new Date(game.date) : null;
-  }, [game]);
-
+  const chatDate = score?.date || game?.date;
+  const gameDateObj = chatDate ? new Date(chatDate) : null;
   const gameDate = safeDate(game?.date);
   const formattedDate = formatDate(gameDate);
   const formattedTime = formatTime(gameDate);
   const holidayLabel = getHolidayLabel(gameDate);
-  const showGameChat = useGameChatAvailability(gameDateObj);
 
   const home = game?.home;
   const away = game?.away;
 
   const homeId = home?.id ?? 0;
   const awayId = away?.id ?? 0;
-  const homeTeam = getNHLTeam(homeId) ?? emptyHomeTeam;
-  const awayTeam = getNHLTeam(awayId) ?? emptyAwayTeam;
+
+  const homeTeam =
+    (isNHL
+      ? getNHLTeam(homeId)
+      : isMCH
+        ? getMCHTeam(homeId)
+        : getWCHTeam(homeId)) ?? emptyHomeTeam;
+
+  const awayTeam =
+    (isNHL
+      ? getNHLTeam(awayId)
+      : isMCH
+        ? getMCHTeam(awayId)
+        : getWCHTeam(awayId)) ?? emptyAwayTeam;
 
   const homeLogo =
     homeTeam.id === emptyHomeTeam.id
       ? emptyHomeTeam.logo
-      : getNHLTeamLogo(homeId, isDark);
+      : isNHL
+        ? getNHLTeamLogo(homeId, isDark)
+        : isMCH
+          ? getMCHTeamLogo(homeId, isDark)
+          : getWCHTeamLogo(homeId, isDark);
+
   const awayLogo =
-    awayTeam.id === emptyAwayTeam.id
-      ? emptyAwayTeam.logo
-      : getNHLTeamLogo(awayId, isDark);
+    homeTeam.id === emptyHomeTeam.id
+      ? emptyHomeTeam.logo
+      : isNHL
+        ? getNHLTeamLogo(awayId, isDark)
+        : isMCH
+          ? getMCHTeamLogo(awayId, isDark)
+          : getWCHTeamLogo(awayId, isDark);
+
   const homeHeaderLogo =
     homeTeam.id === emptyHomeTeam.id
       ? emptyHomeTeam.logo
-      : getNHLTeamLogo(homeId, true);
+      : isNHL
+        ? getNHLTeamLogo(homeId, true)
+        : isMCH
+          ? getMCHTeamLogo(homeId, true)
+          : getWCHTeamLogo(homeId, true);
+
   const awayHeaderLogo =
     awayTeam.id === emptyAwayTeam.id
       ? emptyAwayTeam.logo
-      : getNHLTeamLogo(awayId, true);
-  const awayCode = awayTeam.code ?? "";
-  const homeCode = homeTeam.code ?? "";
+      : isNHL
+        ? getNHLTeamLogo(awayId, true)
+        : isMCH
+          ? getMCHTeamLogo(awayId, true)
+          : getWCHTeamLogo(awayId, true);
 
-  const awayColor = awayTeam.primaryColor ?? Colors.midTone;
-  const homeColor = homeTeam.primaryColor ?? Colors.midTone;
+  const homeCode = home?.code ?? "";
+  const awayCode = away?.code ?? "";
+
+  const isHomeActive = homeTeam.isActive;
+  const isAwayActive = awayTeam.isActive;
+
+  const awayColor =
+    awayTeam?.primaryColor ??
+    away?.primaryColor ??
+    away?.secondaryColor ??
+    Colors.midTone;
+
+  const homeColor =
+    homeTeam?.primaryColor ??
+    home?.primaryColor ??
+    home?.secondaryColor ??
+    Colors.midTone;
 
   const { teamDetails: homeTeamDetails } = useTeams(LEAGUE, homeId);
   const { teamDetails: awayTeamDetails } = useTeams(LEAGUE, awayId);
+
   const homeLastGames = useLastFiveGames(homeId, "hockey", LEAGUE).games;
   const awayLastGames = useLastFiveGames(awayId, "hockey", LEAGUE).games;
 
   const homeCoach = homeTeamDetails?.coach;
   const awayCoach = awayTeamDetails?.coach;
 
-  const isLoading = !score || !details || !game || !home || !away;
   const status = score?.status;
   const gameStatusDescription = status?.gameStatusDescription ?? "";
   const gameStatusDetail = status?.gameStatusDetail ?? "";
@@ -199,6 +223,27 @@ export default function GameDetailsScreen(
   const isForfeited = gameStatusDescription === "Forfeit";
   const dontShowDetails =
     isCanceled || isPostponed || isSuspended || isForfeited;
+  const {
+    votes: liveVotes,
+    castVote: castLiveVote,
+    scoring,
+    scoringError,
+    retryScoring,
+    initialState,
+    loadError,
+    predictionLoading,
+  } = useLiveVotes(
+    gameId,
+    {
+      sport: "hockey",
+      league: LEAGUE,
+      state: state ?? undefined,
+      date: game?.date ?? undefined,
+    },
+    !dontShowDetails,
+  );
+  const isGameLoading = !score || !details || !game || !home || !away;
+  const isLoading = isGameLoading || predictionLoading;
   const headline = details?.headline ?? holidayLabel;
   const broadcast = getBroadcastDisplay(details?.broadcasts);
   const period = formatPeriod({ period: score?.status.period, isNHL: true });
@@ -223,18 +268,12 @@ export default function GameDetailsScreen(
       }
     : undefined;
 
-  const {
-    votes: liveVotes,
-    castVote: castLiveVote,
-    scoring,
-    scoringError,
-    retryScoring,
-  } = useLiveVotes(gameId, {
-    sport: "hockey",
-    league: LEAGUE,
-    state: state ?? undefined,
-    date: game?.date ?? undefined,
-  });
+  const odds =
+    details?.odds === undefined
+      ? game?.odds
+      : Array.isArray(details.odds)
+        ? null
+        : details.odds;
 
   const neutralSite = details?.neutralSite;
   const venue = details?.venueInfo;
@@ -321,6 +360,24 @@ export default function GameDetailsScreen(
     openGameNotificationSettings,
   ]);
 
+  if (isGameLoading && (!gameId || warning)) {
+    const global = globalStyles(isDark);
+    return (
+      <View style={global.emptyContainer}>
+        <Text style={global.errorText}>Couldn’t load game details</Text>
+        {gameId > 0 && (
+          <Text
+            accessibilityRole="button"
+            style={global.text}
+            onPress={refresh}
+          >
+            Try again
+          </Text>
+        )}
+      </View>
+    );
+  }
+
   if (isLoading) {
     return (
       <View style={styles.loadingContainer}>
@@ -341,8 +398,8 @@ export default function GameDetailsScreen(
         onMomentumScrollEnd={handleScrollEnd}
       >
         <GameHeader
-          isHomeActive={homeTeam.isActive}
-          isAwayActive={awayTeam.isActive}
+          isHomeActive={isHomeActive}
+          isAwayActive={isAwayActive}
           // Game details
           headline={headline}
           league={LEAGUE}
@@ -353,6 +410,7 @@ export default function GameDetailsScreen(
           // Away team
           awayId={awayId}
           awayName={awayCode}
+          awayRank={score.away.rank ?? undefined}
           awayLogo={awayLogo}
           awayScore={awayScore}
           awayRecord={awayRecord}
@@ -361,6 +419,7 @@ export default function GameDetailsScreen(
           // Home team
           homeId={homeId}
           homeName={homeCode}
+          homeRank={score.home.rank ?? undefined}
           homeLogo={homeLogo}
           homeScore={homeScore}
           homeRecord={homeRecord}
@@ -400,6 +459,8 @@ export default function GameDetailsScreen(
             />
 
             <FanPrediction
+              initialState={initialState}
+              loadError={loadError}
               scoring={scoring}
               scoringError={scoringError}
               retryScoring={retryScoring}
@@ -435,6 +496,17 @@ export default function GameDetailsScreen(
               state={state}
             />
 
+            <Odds
+              homeId={homeId}
+              homeCode={homeCode}
+              homeLogo={homeLogo}
+              awayId={awayId}
+              awayCode={awayCode}
+              awayLogo={awayLogo}
+              odds={odds}
+              isDark={isDark}
+            />
+
             <ShotChart
               plays={plays}
               homeId={homeId}
@@ -461,6 +533,7 @@ export default function GameDetailsScreen(
             />
 
             <GameSummary
+              league={LEAGUE}
               plays={plays}
               isDark={isDark}
               homeId={homeId}
@@ -474,6 +547,8 @@ export default function GameDetailsScreen(
               awayId={awayId}
               homeCode={homeCode}
               awayCode={awayCode}
+              homeLogo={homeLogo}
+              awayLogo={awayLogo}
               homeGames={homeLastGames}
               awayGames={awayLastGames}
               league={LEAGUE}
@@ -523,16 +598,16 @@ export default function GameDetailsScreen(
         )}
       </ScrollView>
 
-      {!dontShowDetails && showGameChat && (
+      {!dontShowDetails && gameDateObj && (
         <GameLiveChatOverlay
           context={{
             sport: "hockey",
             league: LEAGUE,
-            date: gameDateObj?.toISOString(),
+            date: gameDateObj.toJSON() ?? undefined,
           }}
           gameId={String(gameId)}
           opacityAnim={opacityAnim}
-          state={state}
+          isLive={state === "in"}
         />
       )}
     </>

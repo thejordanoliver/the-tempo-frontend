@@ -141,8 +141,8 @@ export const FanPredictionStyles = (isDark: boolean) =>
       minHeight: 132,
       justifyContent: "flex-start",
       backgroundColor: isDark
-        ? Colors.dark.transparentItemBackground
-        : Colors.light.transparentItemBackground,
+        ? Colors.dark.background
+        : Colors.light.background,
     },
     matchupCardContent: {
       flex: 1,
@@ -153,8 +153,8 @@ export const FanPredictionStyles = (isDark: boolean) =>
     matchupIdentity: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
-      minHeight: 40,
+      minHeight: 32,
+      paddingRight: 28,
     },
     matchupTeamLabel: {
       flex: 1,
@@ -167,23 +167,12 @@ export const FanPredictionStyles = (isDark: boolean) =>
     matchupAction: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "center",
-      gap: 6,
       minHeight: 36,
-      paddingHorizontal: 6,
-      paddingVertical: 7,
-      borderWidth: 1,
-      borderColor: isDark ? Colors.dark.gray : Colors.light.gray,
-      borderRadius: 6,
-      backgroundColor: isDark
-        ? Colors.dark.transparentBackground
-        : Colors.light.transparentBackground,
     },
     matchupActionText: {
       flexShrink: 1,
-      fontFamily: Fonts.MEDIUM,
-      fontSize: 12,
-      lineHeight: 18,
+      fontFamily: Fonts.BOLD,
+      fontSize: 20,
       color: isDark ? Colors.dark.text : Colors.light.text,
     },
     selectionRing: {
@@ -208,8 +197,7 @@ export const FanPredictionStyles = (isDark: boolean) =>
       color: isDark ? Colors.dark.secondaryText : Colors.light.secondaryText,
     },
     matchupSelectedBadge: {
-      top: "auto",
-      bottom: 12,
+      top: 12,
       right: 12,
     },
     predictionCard: {
@@ -276,11 +264,14 @@ export const FanPredictionStyles = (isDark: boolean) =>
       gap: 8,
       zIndex: 1,
     },
-    teamLogo: {
-      width: 40,
-      height: 40,
-      resizeMode: "contain",
-      zIndex: 1,
+    teamWatermark: {
+      position: "absolute",
+      right: -26,
+      bottom: -16,
+      width: 148,
+      height: 148,
+      opacity: isDark ? 0.2 : 0.16,
+      transform: [{ rotate: "-12deg" }],
     },
 
     teamLabel: {

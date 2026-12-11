@@ -3,13 +3,7 @@ import { StandingsSkeleton } from "components/Skeletons/StandingsSkeleton";
 import { globalStyles } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import { useVolleyballTable } from "hooks/VolleyballHooks/useVolleyballTable";
-import {
-  Image,
-  RefreshControl,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { Image, RefreshControl, ScrollView, Text, View } from "react-native";
 import { StandingsStyles } from "styles/LeagueStyles/StandingsStyles";
 import type { VolleyballLeagueKey } from "types/volleyball/volleyball";
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { AwardCategory, AwardSeason } from "types/types";
+import type { AwardCategory, AwardSeason } from "types/types";
 import { apiClient } from "utils/apiClient";
 
 type Options = {
@@ -9,6 +9,10 @@ type Options = {
   season?: string;
   enabled?: boolean;
 };
+
+type AwardSeasonsResponse =
+  | Partial<Record<Exclude<AwardCategory, "all">, AwardSeason[]>>
+  | { success: true; data: AwardSeason[] };
 
 export function useAwardSeasons(options: Options = {}) {
   const {
@@ -35,23 +39,24 @@ export function useAwardSeasons(options: Options = {}) {
       };
 
       if (league === "nba" && playerId) {
-        params.player_id = playerId;
+        params.playerId = playerId;
       }
 
       if (season) {
         params.season = season;
       }
 
-      const res = await apiClient.get(`api/${league}/award-seasons`, {
-        params,
-      });
-
-      const payload = res.data as Record<string, AwardSeason[]>;
+      const { data: payload } = await apiClient.get<AwardSeasonsResponse>(
+        `api/${league}/award-seasons`,
+        { params },
+      );
 
       const normalized =
-        category === "all"
-          ? Object.values(payload).flat()
-          : (payload[category] ?? []);
+        "success" in payload
+          ? payload.data
+          : category === "all"
+            ? Object.values(payload).flat()
+            : (payload[category] ?? []);
 
       setData(normalized);
     } catch (err) {

@@ -1,9 +1,9 @@
 import type {
   CollegePollType,
-  CollegeRankingsLeague,
-  CollegeRankPoll,
   CollegeTeamRank,
-} from "types/collegeRankings";
+  League,
+  RankPoll,
+} from "@/types/rankings";
 
 type PollType = CollegePollType;
 
@@ -25,6 +25,10 @@ const POLL_NAMES: Record<PollType, string> = {
   coaches: "Coaches Poll",
   cfp: "CFP Rankings",
   fcs: "FCS Coaches Poll",
+  uscho: "USCHO Poll",
+  d1baseball: "D1 Baseball Poll",
+  d1softball: "D1 Softball Poll",
+  tournament: "Tournament Seedings",
 };
 
 const POLL_TYPES: PollType[] = ["ap", "coaches", "cfp", "fcs"];
@@ -143,10 +147,7 @@ const getPollCandidates = (rawValue: unknown): RawPoll[] => {
   return [];
 };
 
-const normalizePoll = (
-  poll: RawPoll | undefined,
-  type: PollType,
-): CollegeRankPoll => {
+const normalizePoll = (poll: RawPoll | undefined, type: PollType): RankPoll => {
   if (!poll) {
     return {
       type,
@@ -170,7 +171,7 @@ const normalizePoll = (
   };
 };
 
-const normalizeRankings = (rawValue: unknown): CollegeRankPoll[] => {
+const normalizeRankings = (rawValue: unknown): RankPoll[] => {
   const candidates = getPollCandidates(rawValue);
 
   return POLL_TYPES.map((type) => {
@@ -180,13 +181,94 @@ const normalizeRankings = (rawValue: unknown): CollegeRankPoll[] => {
   });
 };
 
+const toNumberValue = (value: unknown): number => {
+  const number = Number(toStringValue(value));
+  return Number.isFinite(number) ? number : 0;
+};
+
+const normalizeBaseballRanks = (value: unknown): CollegeTeamRank[] => {
+  if (!Array.isArray(value)) return [];
+
+  return value.filter(isRecord).map((rank) => ({
+    current: toNumberValue(rank.current),
+    previous: toNumberValue(rank.previous),
+    points: toNumberValue(rank.points),
+    firstPlaceVotes: toNumberValue(rank.firstPlaceVotes),
+    trend: toStringValue(rank.trend),
+    recordSummary: toStringValue(rank.recordSummary),
+    team: isRecord(rank.team) ? (rank.team as CollegeTeamRank["team"]) : null,
+    date: toStringValue(rank.date),
+    lastUpdated: toStringValue(rank.lastUpdated),
+  }));
+};
+
+const isTournamentPoll = (poll: RawPoll) =>
+  toStringValue(poll.type).toLowerCase().includes("tournament") ||
+  getPollSearchText(poll).includes("tournament seed");
+
+function getBaseballPolls(response: unknown, league: "cb" | "sb"): RankPoll[] {
+  const byKey =
+    isRecord(response) && isRecord(response.rankings) ? response.rankings : {};
+  const candidates = getPollCandidates(byKey.all ?? response);
+  const isSoftball = league === "sb";
+
+  // The current softball response and older caches can use different keys.
+  const primary =
+    (isSoftball
+      ? [byKey.d1SoftballPoll, byKey.d1BaseballPoll]
+      : [byKey.d1BaseballPoll]
+    ).find(isRecord) ?? candidates.find((poll) => !isTournamentPoll(poll));
+  const tournament =
+    (isSoftball
+      ? [
+          byKey.sbTournamentPoll,
+          byKey.softballTournamentPoll,
+          byKey.cbTournamentPoll,
+        ]
+      : [byKey.cbTournamentPoll]
+    ).find(isRecord) ?? candidates.find(isTournamentPoll);
+
+  const polls: [RawPoll | undefined, PollType][] = [
+    [primary, isSoftball ? "d1softball" : "d1baseball"],
+    [tournament, "tournament"],
+  ];
+  return polls.flatMap(([poll, type]) =>
+    poll
+      ? [
+          {
+            ...normalizePoll(poll, type),
+            name: toStringValue(poll.name) || undefined,
+            ranks: normalizeBaseballRanks(poll.ranks),
+            droppedOut: normalizeBaseballRanks(poll.droppedOut),
+          },
+        ]
+      : [],
+  );
+}
+
 // These are backend poll responses; football keeps its four selector slots.
-export function getCollegeRankingPolls(
-  response: unknown,
-  league: CollegeRankingsLeague,
-): CollegeRankPoll[] {
+export function getRankingPolls(response: unknown, league: League): RankPoll[] {
   if (league === "cfb") return normalizeRankings(response);
+  if (league === "cb" || league === "sb")
+    return getBaseballPolls(response, league);
+  if (league === "mch" || league === "wch") {
+    const type = league === "mch" ? "uschomenspoll" : "uschowomenspoll";
+    const poll = getPollCandidates(response).find((poll) => {
+      const rawType = toStringValue(poll.type).trim().toLowerCase();
+      return rawType === type || rawType === "uscho";
+    });
+    return poll ? [normalizePoll(poll, "uscho")] : [];
+  }
   return isRecord(response) && Array.isArray(response.rankings)
-    ? (response.rankings as CollegeRankPoll[])
+    ? (response.rankings as RankPoll[])
     : [];
+}
+
+// Empty CFP selector slots do not count as published rankings.
+export function getDefaultCollegePollType(
+  rankings: readonly RankPoll[],
+): "ap" | "cfp" {
+  return rankings.some((poll) => poll.type === "cfp" && poll.ranks.length > 0)
+    ? "cfp"
+    : "ap";
 }

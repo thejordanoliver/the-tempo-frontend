@@ -217,6 +217,7 @@ function ConversationMessageItem({
             </>
           ) : showsBubble ? (
             <Pressable
+              accessibilityRole="button"
               style={({ pressed }) => [
                 bubbleStyle,
                 pressed && { opacity: activeOpacity },

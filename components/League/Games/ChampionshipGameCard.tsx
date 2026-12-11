@@ -437,6 +437,7 @@ export default function ChampionshipGameCard({
 
   return (
     <TouchableOpacity
+      accessibilityRole="button"
       activeOpacity={activeOpacity}
       onPress={handlePress}
       style={styles.container}

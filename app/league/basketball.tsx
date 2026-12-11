@@ -1,7 +1,9 @@
+import LeagueTicketsPage from "components/League/Tickets/LeagueTicketsPage";
 import { useBasketballGames } from "@/hooks/BasketballHooks/useBasketballGames";
 import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceholder";
 import { LeagueLoadingScreen } from "components/League/LeagueLoadingScreen";
-import WNBAPlayoffBracket from "components/Sports/Basketball/Playoffs/WNBAPlayoffs/WNBAPlayoffBracket";
+import LeaguePlayoffs from "components/League/Playoffs/LeaguePlayoffs";
+import PagerView from "components/PagerView";
 import dayjs from "dayjs";
 import timezone from "dayjs/plugin/timezone";
 import utc from "dayjs/plugin/utc";
@@ -16,7 +18,6 @@ import {
   useState,
 } from "react";
 import { View } from "react-native";
-import PagerView from "components/PagerView";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Shared                                   */
@@ -48,9 +49,6 @@ import Draft, {
   getDefaultDraftYear,
 } from "../../components/League/Draft/Draft";
 import { StandingsList } from "../../components/League/Standings/StandingsList";
-import { NBAPlayoffBracket } from "../../components/Sports/Basketball/Playoffs/NBAPlayoffs/NBAPlayoffBracket";
-
-import { useNBAPlayoffGames } from "../../hooks/BasketballHooks/useNBAPlayoffGames";
 
 /* -------------------------------------------------------------------------- */
 /*                                     MCBB/WCBB                                    */
@@ -59,15 +57,12 @@ import { useNBAPlayoffGames } from "../../hooks/BasketballHooks/useNBAPlayoffGam
 import ConferenceListModal, {
   ConferenceListModalRef,
 } from "@/components/League/ConferenceListModal";
+import { ConferenceStandings } from "@/components/League/Standings/ConferenceStandings";
 import TransactionList from "@/components/League/Transactions/TransactionList";
-import { ConferenceStandingsList } from "@/components/Sports/Basketball/Standings/ConferenceStandingsList";
 import { getWCBBConferenceSelectionName } from "@/constants/conferences/wcbbConferences";
-import { useConferenceStandings } from "@/hooks/BasketballHooks/useConferenceStandings";
 import { usePagerTabScrollProgress } from "@/hooks/usePagerTabScrollProgress";
 import { useLeagueFavoriteHeader } from "@/hooks/UserHooks/useLeagueFavoriteHeader";
 import SeasonLeadersList from "../../components/League/SeasonLeaders/SeasonLeaderList";
-import TournamentTreeBracket from "../../components/Sports/Basketball/Playoffs/MCBBTournament/TournamentTreeBracket";
-import { CollegeStandingsList } from "../../components/Sports/Basketball/Standings/CollegeStandingsList";
 import { getMCBBConferenceSelectionName } from "../../constants/conferences/mcbbConferences";
 import { useSeasonLeaders } from "../../hooks/LeagueHooks/useSeasonLeaders";
 import {
@@ -157,8 +152,6 @@ function NBALeagueScreen() {
   const [standingsYear, setStandingsYear] = useState(() =>
     getNBASeason().toString(),
   );
-
-  const selectedSeason = getNBASeason();
 
   const { tabs, selectedTab, setSelectedTab, hasVisitedTab } =
     useLeagueTabs(league);
@@ -299,21 +292,6 @@ function NBALeagueScreen() {
     summerUtahGamesError ??
     summerCaliforniaGamesError ??
     null;
-
-  /* ------------------------------------------------------------------------ */
-  /*                              NBA Playoffs                                */
-  /* ------------------------------------------------------------------------ */
-
-  const {
-    rounds: playoffRounds,
-    loading: playoffLoading,
-    error: playoffError,
-    refreshingGames: refreshingPlayoffGames,
-    refreshGames: refreshPlayoffGames,
-  } = useNBAPlayoffGames({
-    season: selectedSeason,
-    enabled: hasVisitedTab("playoffs"),
-  });
 
   /* ------------------------------------------------------------------------ */
   /*                              NBA Leaders                                 */
@@ -478,6 +456,7 @@ function NBALeagueScreen() {
 
       <View style={styles.container}>
         <PagerView
+          scrollEnabled={selectedTab !== "playoffs"}
           key={league}
           ref={pagerRef}
           style={styles.container}
@@ -530,14 +509,11 @@ function NBALeagueScreen() {
             ) : null}
           </View>
 
-          <View key="playoffs" style={styles.contentArea}>
+          <View key="playoffs" style={styles.contentArea} collapsable={false}>
             {hasVisitedTab("playoffs") ? (
-              <NBAPlayoffBracket
-                rounds={playoffRounds}
-                loading={playoffLoading}
-                error={playoffError}
-                refreshing={refreshingPlayoffGames}
-                onRefresh={refreshPlayoffGames}
+              <LeaguePlayoffs
+                league="nba"
+                active={selectedTab === "playoffs"}
               />
             ) : null}
           </View>
@@ -588,6 +564,16 @@ function NBALeagueScreen() {
 
           <View key="forum" style={styles.contentArea}>
             {hasVisitedTab("forum") ? <ForumFeed league={league} /> : null}
+          </View>
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
           </View>
         </PagerView>
       </View>
@@ -837,6 +823,7 @@ function WNBALeagueScreen() {
 
       <View style={styles.container}>
         <PagerView
+          scrollEnabled={selectedTab !== "playoffs"}
           key={league}
           ref={pagerRef}
           style={styles.container}
@@ -892,11 +879,10 @@ function WNBALeagueScreen() {
             ) : null}
           </View>
 
-          {/* PLAYOFFS */}
           <View collapsable={false} key="playoffs" style={styles.pagerPage}>
             {hasVisitedTab("playoffs") ? (
-              <WNBAPlayoffBracket
-                season={getWNBASeason()}
+              <LeaguePlayoffs
+                league="wnba"
                 active={selectedTab === "playoffs"}
               />
             ) : null}
@@ -939,6 +925,16 @@ function WNBALeagueScreen() {
           {/* FORUM */}
           <View collapsable={false} key="forum" style={styles.pagerPage}>
             {hasVisitedTab("forum") ? <ForumFeed league={league} /> : null}
+          </View>
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
           </View>
         </PagerView>
       </View>
@@ -1215,6 +1211,16 @@ function GLeagueScreen() {
           <View key="forum" style={styles.contentArea}>
             {hasVisitedTab("forum") ? <ForumFeed league={league} /> : null}
           </View>
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
+          </View>
         </PagerView>
       </View>
 
@@ -1271,8 +1277,8 @@ function MCBBLeagueScreen() {
   const [recruitYear, setRecruitYear] = useState(() =>
     String(getRecruitYear()),
   );
-  const [recruitView, setRecruitView] = useState<"players" | "teams">(
-    "players",
+  const [recruitView, setRecruitView] = useState<"recruits" | "teams">(
+    "recruits",
   );
   const { tabs, selectedTab, setSelectedTab, hasVisitedTab } =
     useLeagueTabs(league);
@@ -1311,16 +1317,6 @@ function MCBBLeagueScreen() {
 
     return Number.isFinite(conferenceId) ? conferenceId : null;
   }, [selectedConference]);
-
-  const {
-    conferences,
-    conferencesLoading,
-    ConferencesRefreshing,
-    conferencesError,
-    refresh: refreshConferenceStandings,
-  } = useConferenceStandings(league, selectedConferenceGroupId, {
-    enabled: hasVisitedTab("standings"),
-  });
 
   /* ------------------------------------------------------------------------ */
   /*                                Calendar                                  */
@@ -1498,18 +1494,10 @@ function MCBBLeagueScreen() {
   const standingsPage = (
     <View key="standings" style={styles.contentArea}>
       {hasVisitedTab("standings") ? (
-        !selectedConferenceGroupId ? (
-          <CollegeStandingsList league={league} />
-        ) : (
-          <ConferenceStandingsList
-            conferences={conferences}
-            loading={conferencesLoading}
-            refreshing={ConferencesRefreshing}
-            error={conferencesError}
-            onRefresh={refreshConferenceStandings}
-            league={league}
-          />
-        )
+        <ConferenceStandings
+          league={league}
+          groupId={selectedConferenceGroupId}
+        />
       ) : null}
     </View>
   );
@@ -1524,14 +1512,6 @@ function MCBBLeagueScreen() {
           league={league}
           season={currentSeason}
         />
-      ) : null}
-    </View>
-  );
-
-  const bracketPage = (
-    <View key="bracket" style={styles.contentArea}>
-      {hasVisitedTab("bracket") ? (
-        <TournamentTreeBracket league={league} season={2025} />
       ) : null}
     </View>
   );
@@ -1569,7 +1549,6 @@ function MCBBLeagueScreen() {
     newsPage,
     standingsPage,
     statsPage,
-    bracketPage,
     recruitsPage,
     awardsPage,
     forumPage,
@@ -1603,6 +1582,16 @@ function MCBBLeagueScreen() {
           }
         >
           {pagerPages}
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
+          </View>
         </PagerView>
       </View>
 
@@ -1700,16 +1689,6 @@ function WCBBLeagueScreen() {
 
     return Number.isFinite(conferenceId) ? conferenceId : null;
   }, [selectedConference]);
-
-  const {
-    conferences,
-    conferencesLoading,
-    ConferencesRefreshing,
-    conferencesError,
-    refresh: refreshConferenceStandings,
-  } = useConferenceStandings(league, selectedConferenceGroupId, {
-    enabled: hasVisitedTab("standings"),
-  });
 
   /* ------------------------------------------------------------------------ */
   /*                                Calendar                                  */
@@ -1887,18 +1866,10 @@ function WCBBLeagueScreen() {
   const standingsPage = (
     <View key="standings" style={styles.contentArea}>
       {hasVisitedTab("standings") ? (
-        !selectedConferenceGroupId ? (
-          <CollegeStandingsList league={league} />
-        ) : (
-          <ConferenceStandingsList
-            conferences={conferences}
-            loading={conferencesLoading}
-            refreshing={ConferencesRefreshing}
-            error={conferencesError}
-            onRefresh={refreshConferenceStandings}
-            league={league}
-          />
-        )
+        <ConferenceStandings
+          league={league}
+          groupId={selectedConferenceGroupId}
+        />
       ) : null}
     </View>
   );
@@ -1913,14 +1884,6 @@ function WCBBLeagueScreen() {
           league={league}
           season={currentSeason}
         />
-      ) : null}
-    </View>
-  );
-
-  const bracketPage = (
-    <View key="bracket" style={styles.contentArea}>
-      {hasVisitedTab("bracket") ? (
-        <TournamentTreeBracket league={league} season={currentSeason} />
       ) : null}
     </View>
   );
@@ -1942,7 +1905,6 @@ function WCBBLeagueScreen() {
     newsPage,
     standingsPage,
     statsPage,
-    bracketPage,
     awardsPage,
     forumPage,
   ];
@@ -1975,6 +1937,16 @@ function WCBBLeagueScreen() {
           }
         >
           {pagerPages}
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
+          </View>
         </PagerView>
       </View>
 

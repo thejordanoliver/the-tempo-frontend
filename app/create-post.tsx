@@ -179,7 +179,9 @@ export default function CreatePostScreen() {
 
   useLayoutEffect(() => {
     navigation.setOptions({
-      header: () => <CustomHeader title="New post" onBack={navigation.goBack} />,
+      header: () => (
+        <CustomHeader title="New post" onBack={navigation.goBack} />
+      ),
     });
   }, [navigation, router, createPost, loading, newPostText, poll, media]);
 
@@ -327,6 +329,8 @@ export default function CreatePostScreen() {
           }}
         >
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={`Edit ${item.type}, attachment ${index + 1}`}
             onLongPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
               drag();
@@ -366,6 +370,8 @@ export default function CreatePostScreen() {
 
           {!isActive && (
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={`Remove attachment ${index + 1}`}
               style={styles.removeButton}
               onPress={() => removeMedia(item.id)}
               hitSlop={10}
@@ -452,6 +458,7 @@ export default function CreatePostScreen() {
 
           <View style={styles.metaContainer}>
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={() => setPoll(null)}
               hitSlop={8}
               style={styles.pollRemoveContainer}
@@ -497,6 +504,7 @@ export default function CreatePostScreen() {
         {/* Media Button */}
         {!poll && (
           <TouchableOpacity
+            accessibilityState={{ disabled: loading }}
             onPress={pickMedia}
             disabled={loading}
             style={styles.toolBtn}
@@ -511,6 +519,7 @@ export default function CreatePostScreen() {
         {/* GIF Button */}
         {!poll && (
           <TouchableOpacity
+            accessibilityState={{ disabled: loading }}
             onPress={handleOpenGifPicker}
             disabled={loading}
             style={styles.toolBtn}
@@ -524,6 +533,7 @@ export default function CreatePostScreen() {
 
         {/* Poll Button */}
         <TouchableOpacity
+          accessibilityState={{ disabled: loading }}
           onPress={poll ? () => setPollEditorVisible(true) : handleAddPollPress}
           disabled={loading}
           style={[styles.toolBtn, poll ? styles.toolBtnActive : undefined]}

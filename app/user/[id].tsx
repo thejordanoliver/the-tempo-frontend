@@ -1,3 +1,5 @@
+import { useFavoritesDragScroll } from "hooks/useFavoritesDragScroll";
+import { getPredictionGameHref } from "utils/navigation/predictionGameNavigation";
 import BadgePreviewSection from "@/components/Badges/ProfileBadgeSection";
 import { CustomHeader } from "@/components/CustomHeader";
 import ProfilePredictions from "@/components/FanPrediction/ProfilePredictions";
@@ -47,6 +49,7 @@ export default function UserProfileScreen() {
 }
 
 function UserProfileContent() {
+  const { scrollProps, dragScroll } = useFavoritesDragScroll();
   const navigationContentStyle = useNavigationBarContentStyle();
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
@@ -85,6 +88,7 @@ function UserProfileContent() {
 
   const {
     isLoading,
+    isRefreshing,
     hasCachedProfile,
     fullName,
     username,
@@ -144,7 +148,6 @@ function UserProfileContent() {
     loadMore: loadMorePosts,
     updatePost,
     deletePost,
-    editPost,
   } = useUserPosts({
     userId,
     enabled: selectedTab === "posts" && Boolean(userId),
@@ -206,6 +209,7 @@ function UserProfileContent() {
           rightAction={
             !isCurrentUser ? (
               <TouchableOpacity
+                accessibilityState={{ disabled: safety.pending }}
                 onPress={safety.open}
                 disabled={safety.pending}
                 accessibilityRole="button"
@@ -288,12 +292,22 @@ function UserProfileContent() {
     initialFollowingCount === undefined &&
     !routeUsername
   ) {
-    return <SkeletonProfileScreen isDark={isDark} />;
+    return (
+      <SkeletonProfileScreen
+        isDark={isDark}
+        isCurrentUser={isCurrentUser}
+        showBookmarks={false}
+        fullName={fullName ?? undefined}
+        username={username ?? (routeUsername || undefined)}
+        bio={bio}
+      />
+    );
   }
 
   return (
     <>
       <ScrollView
+        {...scrollProps}
         contentContainerStyle={navigationContentStyle()}
         style={styles.container}
         contentInsetAdjustmentBehavior="never"
@@ -321,7 +335,13 @@ function UserProfileContent() {
           isCurrentUser={isCurrentUser}
           isFollowing={isFollowing}
           loading={followLoading}
-          onToggleFollow={canInteract ? handleToggleFollow : undefined}
+          onToggleFollow={
+            canInteract &&
+            currentUserIdString &&
+            (isFollowing !== null || isLoading || isRefreshing)
+              ? handleToggleFollow
+              : undefined
+          }
           onEditPress={isCurrentUser ? handleEditPress : undefined}
         />
 
@@ -344,6 +364,7 @@ function UserProfileContent() {
         >
           <FavoritesSection
             favoriteTeams={favoriteTeamsWithLeague}
+            dragScroll={dragScroll}
             favoriteSports={favoriteSports}
             favoriteSportsLoading={favoriteSportsLoading}
             favoriteSportsReady={favoriteSportsReady}
@@ -375,17 +396,7 @@ function UserProfileContent() {
               itemWidth={itemWidth}
               record={predictions.record}
               picks={predictions.picks}
-              onPick={(pick) =>
-                router.push({
-                  pathname: "/game/[sport]/[game]",
-                  params: {
-                    sport: pick.sport,
-                    game: pick.gameId,
-                    league: pick.league,
-                    date: pick.startsAt,
-                  },
-                })
-              }
+              onPick={(pick) => router.push(getPredictionGameHref(pick))}
               loading={predictions.loading}
               error={predictions.error}
               onRetry={predictions.refresh}
@@ -422,7 +433,6 @@ function UserProfileContent() {
               onLoadMore={loadMorePosts}
               onBookmarkChange={handlePostBookmarkChange}
               onDeletePost={deletePost}
-              onEditPost={editPost}
               showCreateButton={false}
               emptyTitle="No posts yet"
               emptyMessage="Posts from this user will appear here."

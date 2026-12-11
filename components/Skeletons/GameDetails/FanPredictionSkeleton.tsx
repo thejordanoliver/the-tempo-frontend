@@ -59,13 +59,12 @@ export default function FanPredictionSkeleton({
             />
             <View style={[styles.cardContent, styles.matchupCardContent]}>
               <View style={styles.matchupIdentity}>
-                <SkeletonCircle size={styles.teamLogo.width} />
                 <SkeletonBlock
-                  width={44}
+                  width={resultsRevealed ? 44 : 66}
                   height={styles.matchupTeamLabel.lineHeight}
                 />
               </View>
-              {resultsRevealed ? (
+              {resultsRevealed && (
                 <View>
                   <SkeletonBlock
                     width={60}
@@ -74,11 +73,6 @@ export default function FanPredictionSkeleton({
                   <SkeletonText textStyle={styles.matchupPercentageLabel}>
                     of fan picks
                   </SkeletonText>
-                </View>
-              ) : (
-                <View style={styles.matchupAction}>
-                  <SkeletonCircle size={14} />
-                  <SkeletonBlock width={48} height={12} />
                 </View>
               )}
             </View>
