@@ -11,7 +11,7 @@ import BigEastLogo from "../../assets/College/Conference_Logos/BigEast.png";
 import BigSkyLogo from "../../assets/College/Conference_Logos/BigSky.png";
 import BigSouthLogo from "../../assets/College/Conference_Logos/BigSouth.png";
 import BIG10Logo from "../../assets/College/Conference_Logos/BigTen.png";
-import BIG10Logolight from "../../assets/College/Conference_Logos/BIGTenLight.png";
+import BIG10Logolight from "../../assets/College/Conference_Logos/BigTenLight.png";
 import BigWestLogo from "../../assets/College/Conference_Logos/BigWest.png";
 import CAALogo from "../../assets/College/Conference_Logos/CAA.png";
 import MCBBLogo from "../../assets/College/Conference_Logos/MCBB.png";
@@ -24,6 +24,7 @@ import MEACLogo from "../../assets/College/Conference_Logos/MEAC.png";
 import MVFCLogo from "../../assets/College/Conference_Logos/MVFC.png";
 import NECLogo from "../../assets/College/Conference_Logos/NEC.png";
 import OVCLogo from "../../assets/College/Conference_Logos/OVC.png";
+import PAC12Logo from "../../assets/College/Conference_Logos/PAC12.png";
 import PatriotLeagueLogo from "../../assets/College/Conference_Logos/PatriotLeague.png";
 import SECLogo from "../../assets/College/Conference_Logos/SEC.png";
 import SLCLogo from "../../assets/College/Conference_Logos/SLC.png";
@@ -244,8 +245,8 @@ export const mcbbConferences: Conference[] = [
     id: 16,
     uid: "s:40~l:41~g:13",
     groupId: 13,
-    name: "Metro Atlantic Athletic Conference",
-    shortName: "MAAC",
+    name: "Metro Conference",
+    shortName: "Metro",
     parentGroupId: 50,
     logo: MAACLogo,
     logoLight: MAACLogo,
@@ -323,6 +324,18 @@ export const mcbbConferences: Conference[] = [
     logoLight: OVCLogo,
     color: "#9D2440",
     secondaryColor: "#D1AD85",
+  },
+  {
+    id: 32,
+    uid: "s:40~l:41~g:21",
+    groupId: 21,
+    name: "Pac-12 Conference",
+    shortName: "Pac-12",
+    parentGroupId: 50,
+    logo: PAC12Logo,
+    logoLight: PAC12Logo,
+    color: "#092346",
+    secondaryColor: "#FFFFFF",
   },
   {
     id: 23,
@@ -412,8 +425,8 @@ export const mcbbConferences: Conference[] = [
     id: 30,
     uid: "s:40~l:41~g:30",
     groupId: 30,
-    name: "Western Athletic Conference",
-    shortName: "WAC",
+    name: "United Athletic Conference",
+    shortName: "UAC",
     parentGroupId: 50,
     logo: WACLogo,
     logoLight: WACLogo,

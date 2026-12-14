@@ -82,15 +82,7 @@ export default function BasketballTeamScreen({
       infoEnabled: true,
     },
   });
-  const {
-    hasVisitedTab,
-    selectedTab,
-    refreshing,
-    isDark,
-    teamDetails,
-    teamDetailsLoading,
-    teamDetailsError,
-  } = screen;
+  const { hasVisitedTab, selectedTab, refreshing, isDark } = screen;
   const [conferenceSeason, setConferenceSeason] = useState<string>();
   const {
     season,
@@ -100,10 +92,11 @@ export default function BasketballTeamScreen({
     ConferencesRefreshing,
     conferencesError,
     refresh: refreshConferenceStandings,
-  } = useConferenceStandings(league, teamDetails?.conferenceId, {
+  } = useConferenceStandings(league, undefined, {
     enabled:
       isCollege && (selectedTab === "standings" || hasVisitedTab("standings")),
     season: conferenceSeason,
+    teamId: teamIdNum,
   });
 
   const {
@@ -236,13 +229,9 @@ export default function BasketballTeamScreen({
         {isCollege ? (
           <ConferenceStandingsList
             conferences={conferences}
-            loading={
-              conferencesLoading ||
-              teamDetailsLoading ||
-              (!teamDetails && !teamDetailsError)
-            }
+            loading={conferencesLoading}
             refreshing={ConferencesRefreshing}
-            error={conferencesError || teamDetailsError}
+            error={conferencesError}
             onRefresh={refreshConferenceStandings}
             league={league}
             seasonPicker={{

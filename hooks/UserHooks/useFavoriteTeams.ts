@@ -11,7 +11,6 @@ import { cfbTeams } from "constants/teamsCFB";
 import { mlbTeams } from "constants/teamsMLB";
 import { nflTeams } from "constants/teamsNFL";
 import { useHockeyTeamDirectory } from "hooks/HockeyHooks/useHockeyTeamDirectory";
-import { useInactiveTeams } from "hooks/TeamHooks/useInactiveTeams";
 import { getFavoriteTeamHref } from "utils/favorites/favoriteTeams";
 import { soccerTeams } from "@/constants/teamsSOCC";
 import { sbTeams } from "constants/teamsSB";
@@ -49,23 +48,17 @@ const getFavoritesStorageKey = (userId: number | string) =>
 export function useFavoriteTeams() {
   const volleyball = useVolleyballDirectory();
   const hockey = useHockeyTeamDirectory();
-  const inactive = useInactiveTeams();
   const { refresh: refreshHockeyDirectory } = hockey;
   const { refresh: refreshVolleyballDirectory } = volleyball;
-  const { refresh: refreshInactiveTeams } = inactive;
   const refreshDirectory = useCallback(async () => {
     refreshHockeyDirectory();
-    refreshInactiveTeams();
     await refreshVolleyballDirectory();
-  }, [
-    refreshHockeyDirectory,
-    refreshInactiveTeams,
-    refreshVolleyballDirectory,
-  ]);
+  }, [refreshHockeyDirectory, refreshVolleyballDirectory]);
   const [search, setSearch] = useState("");
   const [favorites, setFavorites] = useState<FavoriteTeamKey[]>([]);
   const [userId, setUserId] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [teamFavoritesError, setTeamFavoritesError] = useState(false);
   const [isGridView, setIsGridView] = useState(true);
   const [ready, setReady] = useState(false);
   const [previewTeam, setPreviewTeam] = useState<TeamWithLeague | null>(null);
@@ -89,27 +82,21 @@ export function useFavoriteTeams() {
   };
 
   const allTeams = useMemo(
-    () =>
-      [
-        ...nbaTeams,
-        ...wnbaTeams,
-        ...nflTeams,
-        ...cfbTeams,
-        ...mcbbTeams,
-        ...wcbbTeams,
-        ...cbTeams,
-        ...sbTeams,
-        ...mlbTeams,
-        ...hockey.teams,
-        ...soccerTeams,
-        ...volleyball.teams,
-      ].map((team) => {
-        const key = buildFavoriteTeamKey(team.league, team.id);
-        return key && inactive.keys.has(key)
-          ? { ...team, isActive: false }
-          : team;
-      }),
-    [hockey.teams, inactive.keys, volleyball.teams],
+    () => [
+      ...nbaTeams,
+      ...wnbaTeams,
+      ...nflTeams,
+      ...cfbTeams,
+      ...mcbbTeams,
+      ...wcbbTeams,
+      ...cbTeams,
+      ...sbTeams,
+      ...mlbTeams,
+      ...hockey.teams,
+      ...soccerTeams,
+      ...volleyball.teams,
+    ],
+    [hockey.teams, volleyball.teams],
   );
 
   const filteredTeams = useMemo(() => {
@@ -144,6 +131,7 @@ export function useFavoriteTeams() {
     setFavorites([]);
     setReady(false);
     setIsLoading(false);
+    setTeamFavoritesError(false);
     setPreviewTeam(null);
     setModalVisible(false);
     clearFavoriteSports();
@@ -195,6 +183,7 @@ export function useFavoriteTeams() {
           savedFavoritesRef.current = [];
           setUserId(null);
           setFavorites([]);
+          setTeamFavoritesError(false);
           setReady(true);
           return;
         }
@@ -202,6 +191,7 @@ export function useFavoriteTeams() {
         if (nextUserId !== currentUserIdRef.current) {
           savedFavoritesRef.current = [];
           setFavorites([]);
+          setTeamFavoritesError(false);
         }
 
         currentUserIdRef.current = nextUserId;
@@ -240,9 +230,12 @@ export function useFavoriteTeams() {
 
           savedFavoritesRef.current = serverFavorites;
           setFavorites(serverFavorites);
+          setTeamFavoritesError(false);
           await AsyncStorage.setItem(
             storageKey,
             JSON.stringify(serverFavorites),
+          ).catch((error) =>
+            console.warn("Failed to cache favorite teams:", error),
           );
         } catch (error: any) {
           if (requestId !== loadRequestId.current || isCancel(error)) {
@@ -255,6 +248,7 @@ export function useFavoriteTeams() {
             error?.response?.status === 403;
 
           if (!isAuthSessionError) {
+            setTeamFavoritesError(true);
             console.warn(
               "Failed to refresh favorite teams from the server; using the local cache:",
               error,
@@ -272,7 +266,7 @@ export function useFavoriteTeams() {
         }
 
         console.error("Failed to load favorites:", error);
-        setFavorites([]);
+        setTeamFavoritesError(true);
       } finally {
         const isCurrentRequest =
           requestId === null
@@ -310,12 +304,16 @@ export function useFavoriteTeams() {
 
       savedFavoritesRef.current = serverFavorites;
       setFavorites(serverFavorites);
+      setTeamFavoritesError(false);
       await AsyncStorage.setItem(
         getFavoritesStorageKey(requestUserId),
         JSON.stringify(serverFavorites),
+      ).catch((error) =>
+        console.warn("Failed to cache favorite teams:", error),
       );
     } catch (error) {
       if (requestId === loadRequestId.current && !isCancel(error)) {
+        setTeamFavoritesError(true);
         console.warn("Failed to refresh favorite teams:", error);
       }
     } finally {
@@ -379,6 +377,7 @@ export function useFavoriteTeams() {
         }
         savedFavoritesRef.current = savedFavorites;
         setFavorites(savedFavorites);
+        setTeamFavoritesError(false);
         await Promise.all([
           AsyncStorage.setItem(
             getFavoritesStorageKey(userId),
@@ -601,11 +600,11 @@ export function useFavoriteTeams() {
     setFavorites,
 
     userId,
-    isLoading:
-      isLoading || volleyball.loading || hockey.loading || inactive.loading,
+    isLoading: isLoading || volleyball.loading || hockey.loading,
     teamFavoritesLoading: isLoading,
-    directoryLoading: volleyball.loading || hockey.loading || inactive.loading,
-    directoryError: volleyball.error ?? hockey.error ?? inactive.error,
+    teamFavoritesError,
+    directoryLoading: volleyball.loading || hockey.loading,
+    directoryError: volleyball.error ?? hockey.error,
     refreshDirectory,
     isGridView,
     ready,

@@ -17,6 +17,7 @@ const validSignup = {
   favoriteSports: ["nba"],
   profileImage: null,
   bannerImage: null,
+  acceptedTerms: true,
 };
 
 test("signup schema normalizes submitted identity fields", () => {
@@ -43,6 +44,16 @@ test("signup schema requires a nonblank display name", () => {
     signupSchema.parse({ ...validSignup, fullName: "  Fan  " }).fullName,
     "Fan",
   );
+});
+
+test("signup schema requires explicit agreement to the terms and privacy policy", () => {
+  for (const acceptedTerms of [false, undefined, "true"]) {
+    const result = signupSchema.safeParse({ ...validSignup, acceptedTerms });
+    assert.equal(result.success, false);
+    assert.ok(
+      result.error.issues.some((issue) => issue.path[0] === "acceptedTerms"),
+    );
+  }
 });
 
 test("signup schema enforces backend limits and matching passwords", () => {

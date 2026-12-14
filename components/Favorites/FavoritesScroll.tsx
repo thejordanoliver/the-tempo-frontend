@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import ListStatus from "components/ListStatus";
 import FavoritesScrollSkeleton from "components/Skeletons/FavoritesScrollSkeleton";
 import { LEAGUE_CONFIG } from "constants/leagues";
 import { Colors } from "constants/styles";
@@ -6,7 +7,7 @@ import { useFavoriteTeamsContext } from "contexts/FavoriteTeamsContext";
 import * as Haptics from "expo-haptics";
 import type { Href } from "expo-router";
 import { useScopedRouter } from "hooks/useScopedRouter";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   Pressable,
@@ -62,16 +63,26 @@ export default function FavoritesScroll({
     favorites: favoriteTeamIds,
     allTeams,
     teamFavoritesLoading,
+    teamFavoritesError,
     directoryLoading,
     directoryError,
     refreshDirectory,
     ready: teamsReady,
+    loadFavorites,
+    refreshFavorites,
     favoriteSports,
-    favoriteSportsError,
+    favoriteSportsLoadError,
+    favoriteSportsLoading,
     loadFavoriteSports,
     favoriteSportsReady,
     userId,
   } = useFavoriteTeamsContext();
+
+  const [retry, setRetry] = useState<{
+    userId: number | null;
+    title: string;
+  } | null>(null);
+  const pendingRetry = retry?.userId === userId ? retry : null;
 
   const teamData = useMemo<FavoriteTeamItem[]>(() => {
     return favoriteTeamIds.reduce<FavoriteTeamItem[]>((teams, favorite) => {
@@ -208,6 +219,7 @@ export default function FavoritesScroll({
   );
 
   const hasFavorites = favoriteTeamIds.length > 0 || favoriteSports.length > 0;
+
   const renderFooter = useCallback(
     () => (
       <View style={styles.cell}>
@@ -238,10 +250,33 @@ export default function FavoritesScroll({
     [hasFavorites, isDark, pushOnce, styles],
   );
 
+  const hasMissingTeams = favoriteTeamIds.length > teamData.length;
+  const teamsUnavailable = hasMissingTeams && !directoryLoading;
+  const sportsLoading =
+    userId !== null && !favoriteSportsReady && !favoriteSportsLoadError;
+  const teamError = teamFavoritesError || teamsUnavailable;
+  let errorTitle = pendingRetry?.title ?? null;
+  if (!errorTitle) {
+    if (teamError && favoriteSportsLoadError) {
+      errorTitle = "Couldn’t load all favorites";
+    } else if (teamError) {
+      errorTitle =
+        teamData.length > 0
+          ? "Some favorite teams are unavailable"
+          : "Favorite teams are unavailable";
+    } else if (favoriteSportsLoadError) {
+      errorTitle = "Favorite sports are unavailable";
+    }
+  }
+  const canRetryDirectory = teamsUnavailable && !!directoryError;
+  const canRetry =
+    teamFavoritesError || !!favoriteSportsLoadError || canRetryDirectory;
   const favoritesLoading =
-    !teamsReady ||
-    (teamFavoritesLoading && favoriteTeamIds.length === 0) ||
-    (userId !== null && !favoriteSportsReady && !favoriteSportsError);
+    !pendingRetry &&
+    (!teamsReady ||
+      teamFavoritesLoading ||
+      sportsLoading ||
+      (hasMissingTeams && directoryLoading));
 
   // Release the Home pager if loading replaces the list during a touch.
   useEffect(() => {
@@ -249,11 +284,24 @@ export default function FavoritesScroll({
   }, [favoritesLoading, onInteractionChange]);
 
   if (favoritesLoading) {
-    return <FavoritesScrollSkeleton isDark={isDark} />;
+    return <FavoritesScrollSkeleton />;
   }
 
-  const hasMissingTeams = favoriteTeamIds.length > teamData.length;
-  const sportsUnavailable = !favoriteSportsReady && !!favoriteSportsError;
+  const retryFavorites = async () => {
+    if (!errorTitle || pendingRetry) return;
+    const request = { userId, title: errorTitle };
+    setRetry(request);
+    try {
+      await Promise.allSettled([
+        teamFavoritesError &&
+          (userId === null ? loadFavorites() : refreshFavorites()),
+        favoriteSportsLoadError && loadFavoriteSports(favoriteSportsReady),
+        canRetryDirectory && refreshDirectory(),
+      ]);
+    } finally {
+      setRetry((current) => (current === request ? null : current));
+    }
+  };
 
   return (
     <>
@@ -264,7 +312,11 @@ export default function FavoritesScroll({
         getItemLayout={getItemLayout}
         showsHorizontalScrollIndicator={false}
         contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={styles.container}
+        style={styles.scroll}
+        contentContainerStyle={[
+          styles.container,
+          errorTitle && styles.withStatus,
+        ]}
         directionalLockEnabled
         nestedScrollEnabled
         renderItem={renderItem}
@@ -276,40 +328,23 @@ export default function FavoritesScroll({
         onTouchEnd={() => onInteractionChange(false)}
         onTouchCancel={() => onInteractionChange(false)}
       />
-      {sportsUnavailable && (
-        <View style={styles.directoryStatus} accessibilityLiveRegion="polite">
-          <Text style={styles.statusText}>
-            Favorite sports are unavailable.
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Retry loading favorite sports"
-            onPress={() => void loadFavoriteSports()}
-            style={styles.retryButton}
-          >
-            <Text style={styles.retryLabel}>Retry</Text>
-          </Pressable>
-        </View>
-      )}
-      {hasMissingTeams && (
-        <View style={styles.directoryStatus} accessibilityLiveRegion="polite">
-          <Text style={styles.statusText}>
-            {directoryLoading
-              ? "Loading some favorite teams…"
-              : "Some favorite teams are unavailable."}
-          </Text>
-          {directoryError && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Retry loading favorite teams"
-              onPress={() => void refreshDirectory()}
-              style={styles.retryButton}
-            >
-              <Text style={styles.retryLabel}>Retry</Text>
-            </Pressable>
-          )}
-        </View>
-      )}
+      {errorTitle ? (
+        <ListStatus
+          isDark={isDark}
+          title={errorTitle}
+          retry={
+            canRetry || pendingRetry
+              ? {
+                  onPress: () => void retryFavorites(),
+                  label: "Try again to load favorites",
+                  pending:
+                    !!pendingRetry ||
+                    (!!favoriteSportsLoadError && favoriteSportsLoading),
+                }
+              : undefined
+          }
+        />
+      ) : null}
     </>
   );
 }

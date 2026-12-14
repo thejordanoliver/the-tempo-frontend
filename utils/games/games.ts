@@ -29,6 +29,7 @@ export function isGameLive(
 type FormatPeriodArgs = {
   period?: number | string | null;
   isMCBB?: boolean;
+  isVolleyball?: boolean;
   isNHL?: boolean;
   isMMA?: boolean;
   isSOCC?: boolean;
@@ -53,6 +54,7 @@ export const formatPeriod = ({
   isNHL = false,
   isMMA = false,
   isSOCC = false,
+  isVolleyball = false,
   statusText,
 }: FormatPeriodArgs = {}) => {
   const hasPeriod = period !== null && period !== undefined && period !== "";
@@ -117,6 +119,16 @@ export const formatPeriod = ({
     if (p === 3) return "ET";
     if (p === 4) return "ET";
     if (p === 5) return "Pens";
+
+    return statusText || "";
+  }
+  // Soccer: halves / extra time / penalties
+  if (isVolleyball) {
+    if (p === 1) return "1st Set";
+    if (p === 2) return "2nd Set";
+    if (p === 3) return "3rd Set";
+    if (p === 4) return "4th Set";
+    if (p === 5) return "5th Set";
 
     return statusText || "";
   }

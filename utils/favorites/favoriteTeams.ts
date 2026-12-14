@@ -104,13 +104,6 @@ export function getFavoriteTeamHref(
   teamId: string | number,
   tabGroup?: TabGroup,
 ) {
-  if (league === "mcvb" || league === "wcvb") {
-    const pathname = tabGroup
-      ? (`/(tabs)/${tabGroup}/league/[sport]` as const)
-      : ("/league/[sport]" as const);
-    return { pathname, params: { sport: "volleyball", league } };
-  }
-
   const sport = getTeamSport(league);
   if (!sport) throw new Error(`Unsupported favorite team league: ${league}`);
   return getTeamHref(sport, teamId, league, tabGroup);

@@ -1,5 +1,6 @@
 import CustomActivityIndicator from "@/components/CustomActivityIndicator";
 import { NotificationItem } from "@/components/Notifications/NotificationItem";
+import { useNotificationDay } from "@/components/Notifications/notificationClock";
 import {
   SkeletonBlock,
   SkeletonCircle,
@@ -11,10 +12,9 @@ import type { AppNotification } from "@/types/notifications";
 import { Ionicons } from "@expo/vector-icons";
 import { NavigationBarInsetContext } from "contexts/NavigationBarInsetContext";
 import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays";
-import { formatDistance } from "date-fns/formatDistance";
 import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
 import { useReducedMotion } from "hooks/useReducedMotion";
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useContext, useMemo } from "react";
 import {
   type ListRenderItem,
   Pressable,
@@ -26,7 +26,6 @@ import Animated, {
   Easing,
   FadeInDown,
   FadeOutDown,
-  FadeOutLeft,
   LinearTransition,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -52,15 +51,13 @@ type NotificationsListProps = {
   onLoadMore: (() => void) | undefined;
 };
 
-type NotificationListEntry =
-  | { key: string; heading: string }
-  | { key: string; notification: AppNotification };
+type NotificationListEntry = { key: string; heading: string } | AppNotification;
 
-const rowExit = FadeOutLeft.duration(220).easing(Easing.inOut(Easing.quad));
 const rowLayout = LinearTransition.duration(260).easing(
   Easing.out(Easing.cubic),
 );
-const entryKey = (entry: NotificationListEntry) => entry.key;
+const entryKey = (entry: NotificationListEntry) =>
+  "heading" in entry ? entry.key : `notification-${entry.id}`;
 
 function getRecencyLabel(createdAt: string, now: number) {
   const daysAgo = differenceInCalendarDays(now, Date.parse(createdAt));
@@ -69,7 +66,7 @@ function getRecencyLabel(createdAt: string, now: number) {
   return "Earlier";
 }
 
-export function NotificationsList({
+export const NotificationsList = memo(function NotificationsList({
   notifications,
   loading,
   refreshing,
@@ -98,15 +95,7 @@ export function NotificationsList({
   const insets = useSafeAreaInsets();
   const navigationBarInset = useContext(NavigationBarInsetContext);
   const bottomInset = navigationBarInset > 0 ? 0 : insets.bottom;
-  const [relativeTimeNow, setRelativeTimeNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    const intervalId = setInterval(() => {
-      setRelativeTimeNow(Date.now());
-    }, 60_000);
-
-    return () => clearInterval(intervalId);
-  }, []);
+  const today = useNotificationDay();
 
   const entries = useMemo(() => {
     const result: NotificationListEntry[] = [];
@@ -114,18 +103,18 @@ export function NotificationsList({
     let previousHeading: string | undefined;
 
     for (const notification of notifications) {
-      const heading = getRecencyLabel(notification.createdAt, relativeTimeNow);
+      const heading = getRecencyLabel(notification.createdAt, today);
       if (heading !== previousHeading) {
         const count = (groupCounts.get(heading) ?? 0) + 1;
         groupCounts.set(heading, count);
         result.push({ key: `heading-${heading}-${count}`, heading });
         previousHeading = heading;
       }
-      result.push({ key: `notification-${notification.id}`, notification });
+      result.push(notification);
     }
 
     return result;
-  }, [notifications, relativeTimeNow]);
+  }, [notifications, today]);
 
   const renderNotificationItem = useCallback<
     ListRenderItem<NotificationListEntry>
@@ -142,31 +131,18 @@ export function NotificationsList({
         );
       }
 
-      const { notification } = item;
-      const createdAt = Date.parse(notification.createdAt);
-      const timeAgo = Number.isNaN(createdAt)
-        ? null
-        : formatDistance(createdAt, relativeTimeNow, {
-            addSuffix: true,
-          }).replace(/^about /, "");
-
       return (
-        <Animated.View
-          collapsable={false}
-          exiting={reduceMotion ? undefined : rowExit}
-        >
-          <NotificationItem
-            notification={notification}
-            isDark={isDark}
-            timeAgo={timeAgo}
-            onPress={onNotificationPress}
-            isEditing={isSelectionMode}
-            isSelected={isAllSelected || selectedIds.has(notification.id)}
-            onToggleSelection={onToggleSelection}
-            onDelete={onDeleteNotification}
-            onSwipeableOpen={onSwipeableOpen}
-          />
-        </Animated.View>
+        <NotificationItem
+          notification={item}
+          isDark={isDark}
+          reduceMotion={reduceMotion}
+          onPress={onNotificationPress}
+          isEditing={isSelectionMode}
+          isSelected={isAllSelected || selectedIds.has(item.id)}
+          onToggleSelection={onToggleSelection}
+          onDelete={onDeleteNotification}
+          onSwipeableOpen={onSwipeableOpen}
+        />
       );
     },
     [
@@ -179,7 +155,6 @@ export function NotificationsList({
       isAllSelected,
       isSelectionMode,
       reduceMotion,
-      relativeTimeNow,
       selectedIds,
       styles.groupLabel,
     ],
@@ -220,8 +195,11 @@ export function NotificationsList({
         data={entries}
         keyExtractor={entryKey}
         renderItem={renderNotificationItem}
+        strictMode
         itemLayoutAnimation={reduceMotion ? undefined : rowLayout}
-        windowSize={9}
+        windowSize={5}
+        maxToRenderPerBatch={8}
+        scrollEventThrottle={32}
         ListHeaderComponent={
           isSelectionMode ? (
             <View style={styles.selectionHeader}>
@@ -369,4 +347,4 @@ export function NotificationsList({
       )}
     </View>
   );
-}
+});

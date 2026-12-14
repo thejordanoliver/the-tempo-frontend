@@ -1,4 +1,4 @@
-import { Colors, Fonts } from "constants/styles";
+import { Colors, Fonts, MIN_TOUCH_TARGET } from "constants/styles";
 import { StyleSheet } from "react-native";
 
 // ─── Design Tokens ───────────────────────────────────────────────────────────
@@ -96,6 +96,35 @@ export const formStyles = (isDark: boolean) => {
 
     reviewContainer: {
       justifyContent: "center",
+    },
+
+    agreementField: {
+      marginBottom: SPACING.sm,
+    },
+
+    agreementRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+      columnGap: SPACING.xs,
+    },
+
+    agreementCheckbox: {
+      minHeight: MIN_TOUCH_TARGET,
+      minWidth: MIN_TOUCH_TARGET,
+      flexDirection: "row",
+      alignItems: "center",
+      flexShrink: 1,
+      gap: SPACING.sm,
+    },
+
+    agreementLabel: {
+      flexShrink: 1,
+    },
+
+    agreementLink: {
+      paddingVertical: SPACING.sm,
+      textDecorationLine: "underline",
     },
 
     // ─── Inputs ──────────────────────────────────────────────────────────────

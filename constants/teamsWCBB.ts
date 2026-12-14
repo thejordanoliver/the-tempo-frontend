@@ -888,6 +888,8 @@ import WesternMichiganLogo from "assets/College/WesternMichiganLogo.png";
 import WesternMichiganLogoLight from "assets/College/WesternMichiganLogoLight.png";
 import WesternOregonLogo from "assets/College/WesternOregonLogo.png";
 import WesternOregonLogoLight from "assets/College/WesternOregonLogoLight.png";
+import WestFloridaLogo from "assets/College/WestFloridaLogo.png";
+import WestFloridaLogoLight from "assets/College/WestFloridaLogoLight.png";
 import WestGeorgiaLogo from "assets/College/WestGeorgiaLogo.png";
 import WestGeorgiaLogoLight from "assets/College/WestGeorgiaLogoLight.png";
 import WestLibertyLogo from "assets/College/WestLibertyLogo.png";
@@ -9228,6 +9230,24 @@ export const wcbbTeams: Team[] = [
     league: "wcbb",
     logo: PlaceholderLogo,
     logoLight: PlaceholderLogo,
+  },
+  {
+    id: 2697,
+    name: "West Florida",
+    fullName: "West Florida Argonauts",
+    shortName: "West Florida",
+    code: "UWF",
+    primaryColor: "#087dc2",
+    secondaryColor: "#03b186",
+    city: "Pensacola",
+    location: "Pensacola, FL",
+    established: 1967,
+    isActive: true,
+    isAllStar: false,
+    isNational: false,
+    league: "wcbb",
+    logo: WestFloridaLogo,
+    logoLight: WestFloridaLogoLight,
   },
 ];
 

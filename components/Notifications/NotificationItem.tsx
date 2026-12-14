@@ -1,4 +1,5 @@
 import { GameNotificationTeamLogos } from "@/components/Notifications/GameNotificationTeamLogos";
+import { useNotificationTimeAgo } from "@/components/Notifications/notificationClock";
 import { Colors, PLACEHOLDER_AVATAR } from "@/constants/styles";
 import { NotificationsCenterStyles } from "@/styles/NotificationCenterStyles";
 import type { AppNotification, NotificationType } from "@/types/notifications";
@@ -17,6 +18,9 @@ import { Image, Pressable, Text, View } from "react-native";
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
+import Animated, { Easing, FadeOutLeft } from "react-native-reanimated";
+
+const rowExit = FadeOutLeft.duration(220).easing(Easing.inOut(Easing.quad));
 
 const getNotificationIcon = (
   type: NotificationType,
@@ -57,7 +61,7 @@ const getNotificationIcon = (
 type NotificationItemProps = {
   notification: AppNotification;
   isDark: boolean;
-  timeAgo: string | null;
+  reduceMotion: boolean;
   onPress: (notification: AppNotification) => void;
   isEditing: boolean;
   isSelected: boolean;
@@ -69,7 +73,7 @@ type NotificationItemProps = {
 export const NotificationItem = memo(function NotificationItem({
   notification,
   isDark,
-  timeAgo,
+  reduceMotion,
   onPress,
   isEditing,
   isSelected,
@@ -80,6 +84,7 @@ export const NotificationItem = memo(function NotificationItem({
   const swipeable = useRef<SwipeableMethods>(null);
   const [isSwipeOpen, setIsSwipeOpen] = useState(false);
   const styles = NotificationsCenterStyles(isDark);
+  const timeAgo = useNotificationTimeAgo(notification.createdAt);
 
   const { title, body, type, readAt } = notification;
 
@@ -209,7 +214,7 @@ export const NotificationItem = memo(function NotificationItem({
     </Pressable>
   );
 
-  return (
+  const swipeableRow = (
     <ReanimatedSwipeable
       ref={swipeable}
       enabled={!isEditing}
@@ -245,5 +250,14 @@ export const NotificationItem = memo(function NotificationItem({
     >
       {row}
     </ReanimatedSwipeable>
+  );
+
+  return (
+    <Animated.View
+      collapsable={false}
+      exiting={reduceMotion ? undefined : rowExit}
+    >
+      {swipeableRow}
+    </Animated.View>
   );
 });

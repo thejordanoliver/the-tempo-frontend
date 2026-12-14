@@ -1,13 +1,10 @@
 import nfl2026 from "../fixtures/nfl2026Bracket.json";
 import templates from "../fixtures/playoffTemplates.json";
 import { expect, test } from "@playwright/test";
-import type {
-  PlayoffBracketData,
-  PlayoffLeague,
-  PlayoffTeam,
-} from "../../types/playoffs";
+import type { PlayoffBracketData, PlayoffTeam } from "../../types/playoffs";
 
-const sports: Record<PlayoffLeague, string> = {
+type FixtureLeague = Exclude<keyof typeof templates, "legacyCfb">;
+const sports: Record<FixtureLeague, string> = {
   cfb: "football",
   nba: "basketball",
   wnba: "basketball",
@@ -32,7 +29,7 @@ const makeTeam = (
   wins,
   isWinner,
 });
-function bracket(season: number, league: PlayoffLeague): PlayoffBracketData {
+function bracket(season: number, league: FixtureLeague): PlayoffBracketData {
   const singleGame = league === "nfl" || league === "cfb";
   const alpha = makeTeam(1, "Alpha", singleGame ? 1 : 4, true);
   const beta = makeTeam(2, "Beta", 0, false);
@@ -132,7 +129,7 @@ function bracket(season: number, league: PlayoffLeague): PlayoffBracketData {
     ],
   };
 }
-for (const league of Object.keys(sports) as PlayoffLeague[]) {
+for (const league of Object.keys(sports) as FixtureLeague[]) {
   test(`${league} bracket renders, recovers from errors and changes seasons`, async ({
     page,
   }, testInfo) => {

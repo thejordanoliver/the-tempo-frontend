@@ -4,23 +4,19 @@ import FootballGameCard from "@/components/Sports/Football/Games/FootballGameCar
 import FootballSquareGameCard from "@/components/Sports/Football/Games/FootballSquareGameCard";
 import { FootballGame } from "@/types/football/football";
 import HeadingTwo from "components/Headings/HeadingTwo";
+import {
+  GameListEmpty,
+  GameListError,
+} from "components/League/Games/GameListStatus";
 import GameCardSkeleton from "components/Skeletons/GameCards/GameCardSkeleton";
 import SquareGameCardSkeleton from "components/Skeletons/GameCards/SquareGameCardSkeleton";
 import StackedGameCardSkeleton from "components/Skeletons/GameCards/StackedGameCardSkeleton";
 import HeaderSkeleton from "components/Skeletons/HeaderSkeleton";
-import { Colors, globalStyles } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import * as Haptics from "expo-haptics";
 import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
 import React, { useCallback, useMemo, useState } from "react";
-import {
-  RefreshControl,
-  ScrollView,
-  SectionList,
-  SectionListData,
-  Text,
-  View,
-} from "react-native";
+import { SectionList, SectionListData, View } from "react-native";
 import { LongPressGestureHandler, State } from "react-native-gesture-handler";
 import { gameListStyles } from "styles/GamecardStyles/GameListStyles";
 import { chunkIntoGridRows } from "utils/games/gameGrid";
@@ -31,7 +27,7 @@ type Props = {
   loading: boolean;
   refreshing: boolean;
   onRefresh: () => void;
-  error?: string | null;
+  error?: Error | string | null;
   expectedCount?: number;
   day?: "todayTomorrow";
   showHeaders?: boolean;
@@ -58,7 +54,6 @@ export default function GamesList({
   onRefresh,
   error,
   expectedCount,
-  day,
   showHeaders,
   scrollEnabled,
   isNFL = false,
@@ -74,7 +69,6 @@ export default function GamesList({
   const isDark = resolvedColorScheme === "dark";
   const navigationContentStyle = useNavigationBarContentStyle();
   const styles = gameListStyles;
-  const global = useMemo(() => globalStyles(isDark), [isDark]);
   const { viewMode, viewModeReady } = usePreferences();
   const [previewGame, setPreviewGame] = useState<FootballGame | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
@@ -87,6 +81,7 @@ export default function GamesList({
 
   // Build sections AFTER pagination
   const sections: FootballGameSection[] = useMemo(() => {
+    if (paginatedGames.length === 0) return [];
     if (!showHeaders) {
       return [{ title: "All", data: paginatedGames }];
     }
@@ -308,20 +303,11 @@ export default function GamesList({
 
   if (error)
     return (
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={navigationContentStyle(global.emptyContainer)}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={isDark ? Colors.white : Colors.black}
-          />
-        }
-      >
-        <Text style={global.errorText}>Couldn’t load games</Text>
-      </ScrollView>
+      <GameListError
+        isDark={isDark}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+      />
     );
 
   return (
@@ -358,9 +344,7 @@ export default function GamesList({
             styles.gridListContainer,
           )}
           ListEmptyComponent={
-            <View style={global.emptyContainer}>
-              <Text style={global.emptyTitle}>No games scheduled</Text>
-            </View>
+            <GameListEmpty isDark={isDark} refreshing={refreshing} />
           }
         />
       ) : (
@@ -413,13 +397,7 @@ export default function GamesList({
             ) : undefined
           }
           ListEmptyComponent={
-            <View style={global.emptyContainer}>
-              <Text style={global.emptyTitle}>
-                {day === "todayTomorrow"
-                  ? "No games scheduled"
-                  : "No games on this date"}
-              </Text>
-            </View>
+            <GameListEmpty isDark={isDark} refreshing={refreshing} />
           }
         />
       )}

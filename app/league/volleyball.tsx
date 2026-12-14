@@ -1,8 +1,4 @@
-import LeagueTicketsPage from "components/League/Tickets/LeagueTicketsPage";
-import VolleyballTable from "components/Sports/Volleyball/VolleyballTable";
-import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceholder";
-import { LeagueLoadingScreen } from "components/League/LeagueLoadingScreen";
-import { useLeagueEntryLoading } from "hooks/LeagueHooks/useLeagueEntryLoading";
+import { ConferenceStandings } from "@/components/League/Standings/ConferenceStandings";
 import GamesList from "@/components/Sports/Volleyball/VolleyballGamesList";
 import MainScrollTabBar from "@/components/TabBars/MainTabScrollBar";
 import { Colors } from "@/constants/styles";
@@ -17,22 +13,29 @@ import {
 import { getLeagueCalendarDateKey } from "@/utils/teams/leagueCalendarCache";
 import CalendarModal from "components/CalendarModal";
 import { CustomHeader } from "components/CustomHeader";
+import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceholder";
 import DateNavigator from "components/DateNavigator";
 import ForumFeed from "components/Forum/ForumFeed";
+import ConferenceListModal from "components/League/ConferenceListModal";
+import { LeagueLoadingScreen } from "components/League/LeagueLoadingScreen";
+import LeaguePlayoffs from "components/League/Playoffs/LeaguePlayoffs";
+import LeagueTicketsPage from "components/League/Tickets/LeagueTicketsPage";
 import NewsList from "components/News/NewsList";
+import PagerView from "components/PagerView";
 import { usePreferences } from "contexts/PreferencesContext";
 import dayjs from "dayjs";
 import timezone from "dayjs/plugin/timezone";
 import utc from "dayjs/plugin/utc";
 import { useLocalSearchParams, useNavigation } from "expo-router";
+import { useCollegeConferenceSelector } from "hooks/LeagueHooks/useCollegeConferenceSelector";
 import { useLeagueCalendar } from "hooks/LeagueHooks/useLeagueCalendar";
+import { useLeagueEntryLoading } from "hooks/LeagueHooks/useLeagueEntryLoading";
 import { useLeagueTabs } from "hooks/LeagueHooks/useLeagueTabs";
 import { useScoreboardCalendar } from "hooks/LeagueHooks/useScoreboardCalendar";
 import { useLeaguesNews } from "hooks/NewsHooks/useLeaguesNews";
 import { useLeagueFavoriteHeader } from "hooks/UserHooks/useLeagueFavoriteHeader";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import PagerView from "components/PagerView";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -102,8 +105,11 @@ function MCVBLeagueScreen() {
     undefined,
     scoreboardCalendar,
   );
+
   const { tabs, selectedTab, setSelectedTab, hasVisitedTab } =
     useLeagueTabs(league);
+  const { conferenceGroupId, conferenceHeaderProps, conferenceModalProps } =
+    useCollegeConferenceSelector(league, selectedTab === "standings");
   const [selectedDate, setSelectedDate] = useState<Date>(
     dayjs().startOf("day").toDate(),
   );
@@ -188,10 +194,17 @@ function MCVBLeagueScreen() {
           league={league}
           onBack={navigation.goBack}
           {...favoriteHeaderProps}
+          {...conferenceHeaderProps}
         />
       ),
     });
-  }, [entryLoading, favoriteHeaderProps, navigation, league]);
+  }, [
+    entryLoading,
+    favoriteHeaderProps,
+    conferenceHeaderProps,
+    navigation,
+    league,
+  ]);
 
   /* ------------------------------------------------------------------------ */
   /*                                 Handlers                                 */
@@ -258,13 +271,16 @@ function MCVBLeagueScreen() {
 
   const standingsPage = (
     <View key="standings" style={styles.contentArea}>
-      {hasVisitedTab("standings") ? <VolleyballTable league={league} /> : null}
+      {hasVisitedTab("standings") && (
+        <ConferenceStandings league={league} groupId={conferenceGroupId} />
+      )}
     </View>
   );
-  const rankingsPage = (
-    <View key="rankings" style={styles.contentArea}>
-      {hasVisitedTab("rankings") ? (
-        <VolleyballTable league={league} kind="rankings" />
+
+  const tournamentPage = (
+    <View key="tournament" style={styles.contentArea} collapsable={false}>
+      {hasVisitedTab("tournament") ? (
+        <LeaguePlayoffs league={league} active={selectedTab === "tournament"} />
       ) : null}
     </View>
   );
@@ -279,7 +295,7 @@ function MCVBLeagueScreen() {
     scoresPage,
     newsPage,
     standingsPage,
-    rankingsPage,
+    tournamentPage,
     forumPage,
   ];
 
@@ -305,6 +321,7 @@ function MCVBLeagueScreen() {
           ref={pagerRef}
           style={styles.container}
           initialPage={tabToIndex(selectedTab)}
+          scrollEnabled={selectedTab !== "tournament"}
           onPageScroll={handlePageScroll}
           onPageSelected={(event) =>
             handlePageChange(event.nativeEvent.position)
@@ -323,6 +340,8 @@ function MCVBLeagueScreen() {
           </View>
         </PagerView>
       </View>
+
+      <ConferenceListModal {...conferenceModalProps} />
 
       <CalendarModal
         visible={showCalendarModal}
@@ -365,6 +384,8 @@ function WCVBLeagueScreen() {
   );
   const { tabs, selectedTab, setSelectedTab, hasVisitedTab } =
     useLeagueTabs(league);
+  const { conferenceGroupId, conferenceHeaderProps, conferenceModalProps } =
+    useCollegeConferenceSelector(league, selectedTab === "standings");
   const [selectedDate, setSelectedDate] = useState<Date>(
     dayjs().startOf("day").toDate(),
   );
@@ -449,10 +470,17 @@ function WCVBLeagueScreen() {
           league={league}
           onBack={navigation.goBack}
           {...favoriteHeaderProps}
+          {...conferenceHeaderProps}
         />
       ),
     });
-  }, [entryLoading, favoriteHeaderProps, navigation, league]);
+  }, [
+    entryLoading,
+    favoriteHeaderProps,
+    conferenceHeaderProps,
+    navigation,
+    league,
+  ]);
 
   /* ------------------------------------------------------------------------ */
   /*                                 Handlers                                 */
@@ -519,13 +547,16 @@ function WCVBLeagueScreen() {
 
   const standingsPage = (
     <View key="standings" style={styles.contentArea}>
-      {hasVisitedTab("standings") ? <VolleyballTable league={league} /> : null}
+      {hasVisitedTab("standings") ? (
+        <ConferenceStandings league={league} groupId={conferenceGroupId} />
+      ) : null}
     </View>
   );
-  const rankingsPage = (
-    <View key="rankings" style={styles.contentArea}>
-      {hasVisitedTab("rankings") ? (
-        <VolleyballTable league={league} kind="rankings" />
+
+  const tournamentPage = (
+    <View key="tournament" style={styles.contentArea} collapsable={false}>
+      {hasVisitedTab("tournament") ? (
+        <LeaguePlayoffs league={league} active={selectedTab === "tournament"} />
       ) : null}
     </View>
   );
@@ -540,7 +571,7 @@ function WCVBLeagueScreen() {
     scoresPage,
     newsPage,
     standingsPage,
-    rankingsPage,
+    tournamentPage,
     forumPage,
   ];
 
@@ -566,6 +597,7 @@ function WCVBLeagueScreen() {
           ref={pagerRef}
           style={styles.container}
           initialPage={tabToIndex(selectedTab)}
+          scrollEnabled={selectedTab !== "tournament"}
           onPageScroll={handlePageScroll}
           onPageSelected={(event) =>
             handlePageChange(event.nativeEvent.position)
@@ -584,6 +616,8 @@ function WCVBLeagueScreen() {
           </View>
         </PagerView>
       </View>
+
+      <ConferenceListModal {...conferenceModalProps} />
 
       <CalendarModal
         visible={showCalendarModal}

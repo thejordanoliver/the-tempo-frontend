@@ -18,8 +18,9 @@ export default function LeagueInfoModal({
   league,
   isDark,
 }: LeagueInfoModalProps) {
-  const teamCount = useTeams(league.id).teamCount;
-  
+  const showTeamCount = league.route !== "/league/mma" && league.id !== "f1";
+  const { teamCount } = useTeams(showTeamCount ? league.id : "");
+
   return (
     <InfoSheet sheetRef={sheetRef} isDark={isDark} snapPoints={snapPoints}>
       <CenteredHeader isDark={isDark}>{league.shortName}</CenteredHeader>
@@ -28,7 +29,9 @@ export default function LeagueInfoModal({
         value={league.established}
         teamColor={league.color}
       />
-      <InfoCard label="Teams" value={teamCount} teamColor={league.color} />
+      {showTeamCount && (
+        <InfoCard label="Teams" value={teamCount} teamColor={league.color} />
+      )}
     </InfoSheet>
   );
 }

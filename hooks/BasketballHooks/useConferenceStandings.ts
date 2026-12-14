@@ -49,7 +49,11 @@ interface ConferenceStandingsResponse {
 export const useConferenceStandings = (
   league: string,
   group?: number | string | null,
-  { enabled = true, season }: { enabled?: boolean; season?: string } = {},
+  {
+    enabled = true,
+    season,
+    teamId,
+  }: { enabled?: boolean; season?: string; teamId?: number } = {},
 ) => {
   const [conference, setConference] = useState<StandingConference | null>(null);
   const [conferences, setConferences] = useState<StandingConference[]>([]);
@@ -66,9 +70,11 @@ export const useConferenceStandings = (
   } | null>(null);
   const requestVersion = useRef(0);
 
-  const normalizedGroup = String(group ?? "").trim();
-  const canFetch = /^\d+$/.test(normalizedGroup);
-  const requestKey = `${league}:${normalizedGroup}:${season ?? ""}`;
+  const hasTeam =
+    teamId !== undefined && Number.isSafeInteger(teamId) && teamId > 0;
+  const normalizedGroup = hasTeam ? "" : String(group ?? "").trim();
+  const canFetch = hasTeam || /^\d+$/.test(normalizedGroup);
+  const requestKey = `${league}:${normalizedGroup}:${teamId ?? ""}:${season ?? ""}`;
 
   const fetchStandings = useCallback(
     async (isRefresh = false) => {
@@ -102,7 +108,8 @@ export const useConferenceStandings = (
           `/api/standings/${league}/conference`,
           {
             params: {
-              group: normalizedGroup,
+              group: normalizedGroup || undefined,
+              teamId,
               season,
             },
           },
@@ -120,16 +127,26 @@ export const useConferenceStandings = (
             ),
         );
 
-        const selectedConference =
-          data?.conference ??
-          validConferences.find(
-            (item) => String(item.id) === normalizedGroup,
-          ) ??
-          validConferences[0] ??
-          null;
+        const matchingConferences = hasTeam
+          ? validConferences.filter((item) =>
+              item.divisions.some((division) =>
+                division.teams.some(
+                  (team) => String(team.id) === String(teamId),
+                ),
+              ),
+            )
+          : validConferences;
+        const selectedConference = hasTeam
+          ? (matchingConferences[0] ?? null)
+          : (data?.conference ??
+            matchingConferences.find(
+              (item) => String(item.id) === normalizedGroup,
+            ) ??
+            matchingConferences[0] ??
+            null);
 
         setConference(selectedConference);
-        setConferences(validConferences);
+        setConferences(matchingConferences);
         setSeasonMetadata((previous) => ({
           league,
           season: data?.season ?? null,
@@ -159,7 +176,16 @@ export const useConferenceStandings = (
         }
       }
     },
-    [canFetch, enabled, league, normalizedGroup, requestKey, season],
+    [
+      canFetch,
+      enabled,
+      hasTeam,
+      league,
+      normalizedGroup,
+      requestKey,
+      season,
+      teamId,
+    ],
   );
 
   useEffect(() => {

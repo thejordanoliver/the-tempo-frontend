@@ -129,6 +129,7 @@ function setup(league, entries = [], storageFails = false) {
     );
     return exports;
   }
+  modules["utils/volleyball"] = load("utils/volleyball.ts");
   modules["utils/standings/collegeRankings"] = load(
     "utils/standings/collegeRankings.ts",
   );
@@ -372,6 +373,55 @@ for (const [league, apiType, normalizedType] of [
         JSON.parse(h.cache.get(`rankings_cache_${league}_v2`)).data,
         response,
       );
+
+      const pending = h.state.refresh();
+      await flush();
+      h.requests[1].resolve({ available: false, rankings: { all: [] } });
+      await pending;
+      await flush();
+      assert.equal(h.state.rankings.length, 0);
+      assert.equal(h.state.error, null);
+    } finally {
+      h.stop();
+    }
+  });
+}
+
+for (const league of ["mcvb", "wcvb"]) {
+  test(`${league} reads AVCA and tournament seedings from the shared rankings endpoint`, async () => {
+    const h = setup(league);
+    try {
+      const ranks = [
+        {
+          current: 4,
+          previous: null,
+          recordSummary: "15-2",
+          team: { id: 221, code: "PITT" },
+        },
+        { current: 4, previous: 5, team: { id: 222, code: "TEST" } },
+      ];
+
+      await flush();
+      assert.equal(h.requests[0].url, `/api/standings/${league}/rankings`);
+      h.requests[0].resolve({
+        rankings: {
+          all: [
+            { type: "coaches", name: "AVCA Poll", ranks },
+            {
+              type: "tournament",
+              name: "Tournament Seedings",
+              ranks: [{ ...ranks[0], current: 2 }],
+            },
+          ],
+        },
+      });
+      await flush();
+      assert.equal(h.state.rankings.length, 2);
+      assert.equal(h.state.rankings[1].type, "tournament");
+      assert.equal(h.state.rankings[1].ranks[0].current, 2);
+      assert.equal(h.state.rankings[0].type, "coaches");
+      assert.equal(h.state.rankings[0].shortName, "AVCA Poll");
+      assert.deepEqual(h.state.rankings[0].ranks, ranks);
 
       const pending = h.state.refresh();
       await flush();

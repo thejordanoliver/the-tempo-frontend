@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import GameTicketsLink from "components/Sports/Tickets/GameTicketsLink";
+import GameTicketsLink from "@/components/League/Tickets/GameTicketsLink";
 import { Colors, globalStyles } from "constants/styles";
 import { Image, StyleSheet, Text, View } from "react-native";
 import type { LeagueTicket } from "types/tickets";

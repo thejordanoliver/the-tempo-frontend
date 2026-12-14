@@ -1,18 +1,20 @@
-import { Colors, Fonts, MIN_TOUCH_TARGET } from "constants/styles";
+import { Colors, Fonts } from "constants/styles";
 import { StyleSheet } from "react-native";
 
 export const FAVORITES_RAIL_CELL_WIDTH = 92;
 export const FAVORITES_RAIL_HORIZONTAL_PADDING = 10;
-const FAVORITES_RAIL_ITEM_SIZE = 80;
+export const FAVORITES_RAIL_ITEM_SIZE = 80;
 
 export const FavoritesScrollStyles = (isDark: boolean) =>
   StyleSheet.create({
+    scroll: { flexGrow: 0, flexShrink: 0 },
     container: {
       flexDirection: "row",
       marginBottom: 20,
       paddingTop: 24,
       paddingHorizontal: FAVORITES_RAIL_HORIZONTAL_PADDING,
     },
+    withStatus: { marginBottom: 8 },
     cell: {
       alignItems: "center",
       width: FAVORITES_RAIL_CELL_WIDTH,
@@ -83,28 +85,5 @@ export const FavoritesScrollStyles = (isDark: boolean) =>
       height: FAVORITES_RAIL_ITEM_SIZE,
       zIndex: 20,
       overflow: "visible",
-    },
-
-    directoryStatus: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      alignItems: "center",
-      columnGap: 8,
-      paddingHorizontal: FAVORITES_RAIL_HORIZONTAL_PADDING,
-    },
-    statusText: {
-      fontFamily: Fonts.REGULAR,
-      color: isDark ? Colors.dark.secondaryText : Colors.light.secondaryText,
-    },
-    retryButton: {
-      minHeight: MIN_TOUCH_TARGET,
-      minWidth: MIN_TOUCH_TARGET,
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    retryLabel: {
-      fontFamily: Fonts.REGULAR,
-      color: isDark ? Colors.dark.text : Colors.light.text,
-      textDecorationLine: "underline",
     },
   });

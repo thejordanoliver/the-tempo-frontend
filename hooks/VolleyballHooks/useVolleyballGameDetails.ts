@@ -3,7 +3,7 @@ import type { VolleyballGameDetailsResponse } from "types/volleyball/volleyball"
 import { getVolleyballLeagueKey } from "utils/navigation/volleyballGame";
 import { useVolleyballResource } from "./useVolleyball";
 
-/** The details endpoint and live updates share the same normalized backend snapshot. */
+/** The details endpoint and live updates share the normalized score. */
 export function useVolleyballGameDetails(
   league: string | null,
   gameId?: string | number | null,
@@ -25,7 +25,6 @@ export function useVolleyballGameDetails(
   return {
     ...resource,
     score: resource.data?.score ?? null,
-    details: resource.data?.details ?? null,
     warning: resource.error?.message ?? null,
     isLive: resource.data?.score?.status.state === "in",
   };

@@ -25,7 +25,7 @@ import { StandingsStyles } from "styles/LeagueStyles/StandingsStyles";
 import { getFootballSeason, getMCBBSeason } from "utils/common/dateUtils";
 
 type Props = {
-  league: "cfb" | "mcbb" | "wcbb" | "cb" | "sb" | "mch" | "wch";
+  league: "cfb" | "mcbb" | "wcbb" | "cb" | "sb" | "mch" | "wch" | "wcvb" | "mcvb";
   selectedConference?: string | number;
   conferences: StandingConference[];
   loading: boolean;

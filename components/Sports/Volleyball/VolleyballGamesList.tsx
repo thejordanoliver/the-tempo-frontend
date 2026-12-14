@@ -1,23 +1,19 @@
 import CountdownClock from "@/components/CountdownClock";
 import { VolleyballGame } from "@/types/volleyball/volleyball";
 import HeadingTwo from "components/Headings/HeadingTwo";
+import {
+  GameListEmpty,
+  GameListError,
+} from "components/League/Games/GameListStatus";
 import GameCardSkeleton from "components/Skeletons/GameCards/GameCardSkeleton";
 import SquareGameCardSkeleton from "components/Skeletons/GameCards/SquareGameCardSkeleton";
 import StackedGameCardSkeleton from "components/Skeletons/GameCards/StackedGameCardSkeleton";
 import HeaderSkeleton from "components/Skeletons/HeaderSkeleton";
-import { Colors, globalStyles } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import * as Haptics from "expo-haptics";
 import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
 import React, { useCallback, useMemo, useState } from "react";
-import {
-  RefreshControl,
-  ScrollView,
-  SectionList,
-  SectionListData,
-  Text,
-  View,
-} from "react-native";
+import { SectionList, SectionListData, View } from "react-native";
 import { LongPressGestureHandler, State } from "react-native-gesture-handler";
 import { gameListStyles } from "styles/GamecardStyles/GameListStyles";
 import { chunkIntoGridRows } from "utils/games/gameGrid";
@@ -31,6 +27,7 @@ type Props = {
   error: Error | null;
   expectedCount?: number;
   day?: "todayTomorrow";
+  emptyMessage?: string;
   showHeaders?: boolean;
   scrollEnabled?: boolean;
   isMCVB?: boolean;
@@ -55,7 +52,7 @@ export default function GamesList({
   onRefresh,
   error,
   expectedCount,
-  day,
+  emptyMessage,
   showHeaders,
   scrollEnabled,
   isMCVB = false,
@@ -71,7 +68,6 @@ export default function GamesList({
   const isDark = resolvedColorScheme === "dark";
   const navigationContentStyle = useNavigationBarContentStyle();
   const styles = gameListStyles;
-  const global = useMemo(() => globalStyles(isDark), [isDark]);
   const { viewMode, viewModeReady } = usePreferences();
   const PAGE_SIZE = 20;
   const [page, setPage] = useState(1);
@@ -82,6 +78,7 @@ export default function GamesList({
 
   // Build sections AFTER pagination
   const sections: VolleyballGameSection[] = useMemo(() => {
+    if (paginatedGames.length === 0) return [];
     if (!showHeaders) {
       return [{ title: "All", data: paginatedGames }];
     }
@@ -95,6 +92,12 @@ export default function GamesList({
 
     const regularSeasonGames = paginatedGames.filter(
       (game) => game?.season.slug === "regular-season",
+    );
+    const otherGames = paginatedGames.filter(
+      (game) =>
+        !["pre-season", "regular-season", "post-season"].includes(
+          game.season.slug ?? "",
+        ),
     );
 
     const builtSections: VolleyballGameSection[] = [];
@@ -118,6 +121,10 @@ export default function GamesList({
         title: "Postseason",
         data: postseasonGames,
       });
+    }
+
+    if (otherGames.length > 0) {
+      builtSections.push({ title: "Other Matches", data: otherGames });
     }
 
     return builtSections;
@@ -301,20 +308,12 @@ export default function GamesList({
 
   if (error)
     return (
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={navigationContentStyle(global.emptyContainer)}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={isDark ? Colors.white : Colors.black}
-          />
-        }
-      >
-        <Text style={global.errorText}>Couldn’t load games</Text>
-      </ScrollView>
+      <GameListError
+        isDark={isDark}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        items="matches"
+      />
     );
 
   return (
@@ -351,9 +350,12 @@ export default function GamesList({
             styles.gridListContainer,
           )}
           ListEmptyComponent={
-            <View style={global.emptyContainer}>
-              <Text style={global.emptyTitle}>No games scheduled</Text>
-            </View>
+            <GameListEmpty
+              isDark={isDark}
+              refreshing={refreshing}
+              items="matches"
+              title={emptyMessage}
+            />
           }
         />
       ) : (
@@ -406,13 +408,12 @@ export default function GamesList({
             ) : undefined
           }
           ListEmptyComponent={
-            <View style={global.emptyContainer}>
-              <Text style={global.emptyTitle}>
-                {day === "todayTomorrow"
-                  ? "No games scheduled"
-                  : "No games on this date"}
-              </Text>
-            </View>
+            <GameListEmpty
+              isDark={isDark}
+              refreshing={refreshing}
+              items="matches"
+              title={emptyMessage}
+            />
           }
         />
       )}

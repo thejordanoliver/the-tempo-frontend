@@ -67,13 +67,7 @@ export default function ArticleScreen() {
       })
     : "";
 
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [hasPlayed, setHasPlayed] = useState(false);
-
-  const handlePlay = async () => {
-    setHasPlayed(true);
-    setIsPlaying(true);
-  };
+  const [showVideoPlayer, setShowVideoPlayer] = useState(false);
 
   const handleOpenTarget = (target: ArticleStoryLinkTarget) => {
     if (target.kind === "game") {
@@ -158,25 +152,21 @@ export default function ArticleScreen() {
 
       {hasVideo && videoUrl ? (
         <View style={styles.image}>
-          {hasPlayed ? (
+          {showVideoPlayer ? (
             <AppVideo
               uri={videoUrl}
               style={styles.image}
               contentFit="contain"
-              autoPlay={isPlaying}
+              autoPlay
               nativeControls
-              onPlayingChange={setIsPlaying}
-              onEnd={() => {
-                setIsPlaying(false);
-                setHasPlayed(false);
-              }}
+              onEnd={() => setShowVideoPlayer(false)}
             />
           ) : videoThumbnail ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Play article video"
               style={styles.image}
-              onPress={handlePlay}
+              onPress={() => setShowVideoPlayer(true)}
             >
               <Image source={{ uri: videoThumbnail }} style={styles.image} />
               <View

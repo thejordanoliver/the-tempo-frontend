@@ -17,6 +17,7 @@ import type { SoccerGame } from "@/types/soccer/soccer";
 import type { TennisMatch } from "@/types/tennis/tennis";
 import type { VolleyballGame } from "@/types/volleyball/volleyball";
 import { getHolidayLabel } from "@/utils/common/dateUtils";
+import ListStatus from "components/ListStatus";
 import GameCardSkeleton from "components/Skeletons/GameCards/GameCardSkeleton";
 import StackedGameCardSkeleton from "components/Skeletons/GameCards/StackedGameCardSkeleton";
 import BaseballGamePreviewModal from "components/Sports/Baseball/GamePreview/BaseballGamePreviewModal";
@@ -60,6 +61,9 @@ type ViewMode = "list" | "grid" | "stacked";
 type LeagueGamesListProps = {
   sections: HomeGameSection[];
   loading: boolean;
+  hasError: boolean;
+  refreshing: boolean;
+  onRetry: () => void;
   expectedCount?: number;
   showHeaders?: boolean;
   isDark: boolean;
@@ -467,6 +471,9 @@ const SkeletonCards = memo(function SkeletonCards({
 export default function LeagueGamesList({
   sections,
   loading,
+  hasError,
+  refreshing,
+  onRetry,
   expectedCount,
   showHeaders = true,
   viewMode,
@@ -536,7 +543,13 @@ export default function LeagueGamesList({
   if (loading || !viewModeReady) {
     const ids = sections.length ? sections.map(({ id }) => id) : ["loading"];
     return (
-      <View style={styles.contentContainer}>
+      <View
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel="Loading scores"
+        accessibilityState={{ busy: true }}
+        style={styles.contentContainer}
+      >
         {ids.map((id) => (
           <View key={id}>
             {showHeaders && (
@@ -551,8 +564,28 @@ export default function LeagueGamesList({
     );
   }
 
+  const hasGames = championshipGames.length > 0 || regularSections.length > 0;
+  const status = hasError ? (
+    <ListStatus
+      isDark={isDark}
+      title={
+        hasGames ? "Some scores are unavailable" : "Scores are unavailable"
+      }
+      retry={{
+        onPress: onRetry,
+        label: "Try again to load scores",
+        pending: refreshing,
+      }}
+    />
+  ) : !hasGames ? (
+    <ListStatus isDark={isDark} title="No games to show" variant="empty" />
+  ) : null;
+
+  if (!hasGames && !previewItem) return status;
+
   return (
     <>
+      {status}
       {championshipGames.length > 0 && (
         <View style={{ marginTop: 4, marginBottom: 4 }}>
           {championshipGames.map((item) => (

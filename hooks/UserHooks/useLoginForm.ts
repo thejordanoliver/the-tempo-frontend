@@ -33,6 +33,7 @@ const INITIAL_SIGNUP_DATA: SignupFormValues = {
   favoriteSports: [],
   profileImage: null,
   bannerImage: null,
+  acceptedTerms: false,
 };
 
 function getFileName(uri: string, target: CropTarget): string {

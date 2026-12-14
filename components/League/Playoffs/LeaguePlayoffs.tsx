@@ -1,5 +1,6 @@
 import { getTeamHref, getTeamSport } from "utils/navigation/teamNavigation";
 import Dropdown from "components/Dropdown";
+import Button from "components/Buttons/Button";
 import { Colors, globalStyles } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import { usePlayoffBracket } from "hooks/LeagueHooks/usePlayoffBracket";
@@ -29,12 +30,10 @@ function LeaguePlayoffSeason({ league, active }: Props) {
   const global = globalStyles(isDark);
   const navigationContentStyle = useNavigationBarContentStyle();
   const router = useScopedRouter();
+  const isVolleyball = league === "mcvb" || league === "wcvb";
   const [season, setSeason] = useState<number>();
-  const { data, template, loading, refreshing, refresh } = usePlayoffBracket(
-    league,
-    season,
-    active,
-  );
+  const { data, template, loading, refreshing, refresh, error } =
+    usePlayoffBracket(league, season, active);
   const options = data?.seasons ?? template?.seasons ?? [];
   const openTeam = (team: PlayoffTeam) => {
     if (team.id === null) return;
@@ -58,7 +57,9 @@ function LeaguePlayoffSeason({ league, active }: Props) {
           <Text style={global.title}>
             {league === "cfb"
               ? "College Football Playoff"
-              : `${league.toUpperCase()} Playoffs`}
+              : isVolleyball
+                ? "NCAA Volleyball Tournament"
+                : `${league.toUpperCase()} Playoffs`}
           </Text>
         </View>
         <Dropdown
@@ -69,11 +70,28 @@ function LeaguePlayoffSeason({ league, active }: Props) {
           onSelect={(value) => setSeason(Number(value))}
           isDark={isDark}
           width={132}
-          accessibilityLabel="Playoff season"
+          accessibilityLabel={
+            isVolleyball ? "Tournament season" : "Playoff season"
+          }
         />
       </View>
       {loading ? (
         <PlayoffBracketSkeleton rounds={template?.rounds} />
+      ) : isVolleyball && error && !data ? (
+        <View style={global.emptyContainer}>
+          <Text style={global.secondaryText}>
+            Couldn’t load the tournament.
+          </Text>
+          <Button isDark={isDark} variant="outline" onPress={refresh}>
+            <Text style={global.textMedium}>Try again</Text>
+          </Button>
+        </View>
+      ) : isVolleyball && data?.rounds.length === 0 ? (
+        <View style={global.emptyContainer}>
+          <Text style={global.secondaryText}>
+            No tournament matches for this season.
+          </Text>
+        </View>
       ) : data ? (
         <PlayoffBracket data={data} onTeamPress={openTeam} />
       ) : null}

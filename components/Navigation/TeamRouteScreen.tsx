@@ -4,6 +4,7 @@ import BasketballTeamScreen from "components/Sports/Basketball/BasketballTeamScr
 import FootballTeamScreen from "components/Sports/Football/FootballTeamScreen";
 import HockeyTeamScreen from "components/Sports/Hockey/HockeyTeamScreen";
 import SoccerTeamScreen from "components/Sports/Soccer/SoccerTeamScreen";
+import VolleyballTeamScreen from "components/Sports/Volleyball/VolleyballTeamScreen";
 import { globalStyles } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import { useLocalSearchParams, useNavigation } from "expo-router";
@@ -47,6 +48,10 @@ export default function TeamRouteScreen() {
     case "baseball":
       return (
         <BaseballTeamScreen key={key} teamId={teamId} league={route.league} />
+      );
+    case "volleyball":
+      return (
+        <VolleyballTeamScreen key={key} teamId={teamId} league={route.league} />
       );
   }
 }

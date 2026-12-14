@@ -241,6 +241,10 @@ function sortSessions(events: RacingEvent[]) {
   });
 }
 
+export function getRacingSessions(events: RacingEvent[]) {
+  return sortSessions(flattenRacingSessions(events));
+}
+
 export function useRacingEvents({
   date,
   league = "f1",
@@ -317,7 +321,7 @@ export function useRacingEvents({
           ? nextResponse.events
           : [];
 
-        const sessionEvents = sortSessions(flattenRacingSessions(rawEvents));
+        const sessionEvents = getRacingSessions(rawEvents);
 
         if (accept(request)) {
           onScoreboardCalendar?.(nextResponse);
@@ -415,7 +419,7 @@ export function useRacingEvents({
     onUpdate: (payload) => {
       if (!accept()) return;
       const rawEvents = Array.isArray(payload?.events) ? payload.events : [];
-      const sessionEvents = sortSessions(flattenRacingSessions(rawEvents));
+      const sessionEvents = getRacingSessions(rawEvents);
 
       setResponse(payload);
       setWeekendEvents(rawEvents);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { PlayoffLeague, PlayoffBracketData } from "../types/playoffs";
+import type { PlayoffBracketData } from "../types/playoffs";
 import templates from "./fixtures/playoffTemplates.json";
 import {
   BRACKET_CARD_HEIGHT,
@@ -9,14 +9,7 @@ import {
 } from "../utils/playoffs/bracketLayout";
 import { getBracketSkeletonLayout } from "../utils/playoffs/bracketSkeletonLayout";
 
-for (const league of [
-  "cfb",
-  "mlb",
-  "nba",
-  "wnba",
-  "nfl",
-  "nhl",
-] as PlayoffLeague[]) {
+for (const league of ["cfb", "mlb", "nba", "wnba", "nfl", "nhl"] as const) {
   test(`${league} skeleton has connected rounds, correct bye cards, and no overlapping placeholders`, () => {
     const layout = getBracketSkeletonLayout(
       (templates[league] as PlayoffBracketData).rounds,

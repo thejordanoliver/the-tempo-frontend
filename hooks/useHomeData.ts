@@ -26,12 +26,12 @@ import { useSoccerGames } from "./SoccerHooks/useSoccerGames";
 import { useTennisMatches } from "./TennisHooks/useTennisMatches";
 import { useVolleyballGames } from "./VolleyballHooks/useVolleyball";
 import { useForYouFeed } from "./useForYouFeed";
+import { useGeneralHomeScores } from "./useGeneralHomeScores";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
 const getStartOfToday = () => dayjs().startOf("day").toDate();
-const getGeneralSampleSeed = () => Math.floor(Math.random() * 2 ** 32);
 
 export function useHomeData(selectedTab: "scores" | "for you") {
   const {
@@ -44,7 +44,7 @@ export function useHomeData(selectedTab: "scores" | "for you") {
     refreshFavorites,
     loadFavoriteSports,
   } = useFavoriteTeamsContext();
-  const [refreshing, setRefreshing] = useState(false);
+  const [refreshMode, setRefreshMode] = useState<"pull" | "retry" | null>(null);
   const refreshInFlightRef = useRef(false);
   const dateRefreshRef = useRef<{
     userId: number | null;
@@ -56,10 +56,9 @@ export function useHomeData(selectedTab: "scores" | "for you") {
     leagueKey: string;
     sections: HomeGameSection[];
     loading: boolean;
+    error: boolean;
   } | null>(null);
   const [selectedDate, setSelectedDate] = useState(getStartOfToday);
-  const [generalSampleSeed, setGeneralSampleSeed] =
-    useState(getGeneralSampleSeed);
   const favoriteOrderReady =
     favoriteTeamsReady &&
     (userId === null || favoriteSportsReady || favoriteSportsError !== null);
@@ -79,6 +78,10 @@ export function useHomeData(selectedTab: "scores" | "for you") {
   });
   const isGeneralHome =
     favoriteOrderReady && favorites.length === 0 && favoriteSports.length === 0;
+  const generalScores = useGeneralHomeScores(
+    selectedTab === "scores" && isGeneralHome,
+    String(userId),
+  );
   const shouldResetDate = favoriteOrderReady && !isGeneralHome;
   const [previousShouldResetDate, setPreviousShouldResetDate] =
     useState(shouldResetDate);
@@ -103,11 +106,12 @@ export function useHomeData(selectedTab: "scores" | "for you") {
     JSON.stringify([favorites, favoriteSports]),
   );
 
-  const {
-    games: nbaGames,
-    loading: nbaLoading,
-    refreshGames: refreshNBAGames,
-  } = useBasketballGames(selectedDate, "nba", undefined, requestOptions("nba"));
+  const nba = useBasketballGames(
+    selectedDate,
+    "nba",
+    undefined,
+    requestOptions("nba"),
+  );
 
   const gleague = useBasketballGames(
     selectedDate,
@@ -116,149 +120,126 @@ export function useHomeData(selectedTab: "scores" | "for you") {
     requestOptions("gleague"),
   );
 
-  const {
-    games: mlbGames,
-    loading: mlbLoading,
-    refreshGames: refreshMLBGames,
-  } = useBaseballGames(selectedDate, "mlb", undefined, requestOptions("mlb"));
+  const mlb = useBaseballGames(
+    selectedDate,
+    "mlb",
+    undefined,
+    requestOptions("mlb"),
+  );
 
-  const {
-    games: cbGames,
-    loading: cbLoading,
-    refreshGames: refreshCBGames,
-  } = useBaseballGames(selectedDate, "cb", undefined, requestOptions("cb"));
+  const cb = useBaseballGames(
+    selectedDate,
+    "cb",
+    undefined,
+    requestOptions("cb"),
+  );
 
-  const {
-    games: sbGames,
-    loading: sbLoading,
-    refreshGames: refreshSBGames,
-  } = useBaseballGames(selectedDate, "sb", undefined, requestOptions("sb"));
+  const sb = useBaseballGames(
+    selectedDate,
+    "sb",
+    undefined,
+    requestOptions("sb"),
+  );
 
-  const {
-    games: nhlGames,
-    loading: nhlLoading,
-    refreshGames: refreshNHLGames,
-  } = useHockeyGames(selectedDate, "nhl", undefined, requestOptions("nhl"));
+  const nhl = useHockeyGames(
+    selectedDate,
+    "nhl",
+    undefined,
+    requestOptions("nhl"),
+  );
 
-  const {
-    games: mchGames,
-    loading: mchLoading,
-    refreshGames: refreshMCHGames,
-  } = useHockeyGames(selectedDate, "mch", undefined, requestOptions("mch"));
+  const mch = useHockeyGames(
+    selectedDate,
+    "mch",
+    undefined,
+    requestOptions("mch"),
+  );
 
-  const {
-    games: wchGames,
-    loading: wchLoading,
-    refreshGames: refreshWCHGames,
-  } = useHockeyGames(selectedDate, "wch", undefined, requestOptions("wch"));
+  const wch = useHockeyGames(
+    selectedDate,
+    "wch",
+    undefined,
+    requestOptions("wch"),
+  );
 
-  const {
-    games: cfbGames,
-    loading: cfbLoading,
-    refreshGames: refreshCFBGames,
-  } = useFootballGames({
+  const cfb = useFootballGames({
     date: selectedDate,
     league: "cfb",
     ...requestOptions("cfb"),
   });
 
-  const {
-    games: nflGames,
-    loading: nflLoading,
-    refreshGames: refreshNFLGames,
-  } = useFootballGames({
+  const nfl = useFootballGames({
     date: selectedDate,
     league: "nfl",
     ...requestOptions("nfl"),
   });
 
-  const {
-    games: uflGames,
-    loading: uflLoading,
-    refreshGames: refreshUFLGames,
-  } = useFootballGames({
+  const ufl = useFootballGames({
     date: selectedDate,
     league: "ufl",
     ...requestOptions("ufl"),
   });
 
-  const {
-    games: mensBasketballGames,
-    loading: mensMCBBLoading,
-    refreshGames: refreshMensMCBB,
-  } = useBasketballGames(
+  const mcbb = useBasketballGames(
     selectedDate,
     "mcbb",
     50, // All Division I teams
     requestOptions("mcbb"),
   );
-  const {
-    games: womensBasketballGames,
-    loading: womensMCBBLoading,
-    refreshGames: refreshWomensMCBB,
-  } = useBasketballGames(
+  const wcbb = useBasketballGames(
     selectedDate,
     "wcbb",
     50, // All Division I teams
     requestOptions("wcbb"),
   );
 
-  const {
-    games: wnbaGames,
-    loading: wnbaLoading,
-    refreshGames: refreshWNBA,
-  } = useBasketballGames(
+  const wnba = useBasketballGames(
     selectedDate,
     "wnba",
     undefined,
     requestOptions("wnba"),
   );
 
-  const {
-    games: mmaGames,
-    loading: mmaLoading,
-    error: mmaError,
-    refreshGames: refreshMMAGames,
-  } = useMMAEvents({
+  const ufc = useMMAEvents({
     date: selectedDate,
     league: "ufc",
     ...requestOptions("ufc"),
   });
 
-  const {
-    matches: atpMatches,
-    loading: atpLoading,
-    refreshMatches: refreshATPMatches,
-  } = useTennisMatches(selectedDate, "atp", undefined, requestOptions("atp"));
+  const atp = useTennisMatches(
+    selectedDate,
+    "atp",
+    undefined,
+    requestOptions("atp"),
+  );
 
-  const {
-    matches: wtaMatches,
-    loading: wtaLoading,
-    refreshMatches: refreshWTAMatches,
-  } = useTennisMatches(selectedDate, "wta", undefined, requestOptions("wta"));
+  const wta = useTennisMatches(
+    selectedDate,
+    "wta",
+    undefined,
+    requestOptions("wta"),
+  );
 
-  const {
-    games: mlsGames,
-    loading: mlsLoading,
-    refreshGames: refreshMLSGames,
-  } = useSoccerGames(selectedDate, "mls", undefined, requestOptions("mls"));
+  const mls = useSoccerGames(
+    selectedDate,
+    "mls",
+    undefined,
+    requestOptions("mls"),
+  );
 
-  const {
-    games: leaguesCupGames,
-    loading: leaguesCupLoading,
-    refreshGames: refreshLeaguesCupGames,
-  } = useSoccerGames(
+  const leaguescup = useSoccerGames(
     selectedDate,
     "leaguescup",
     undefined,
     requestOptions("leaguescup"),
   );
 
-  const {
-    games: fifaGames,
-    loading: fifaLoading,
-    refreshGames: refreshFIFAGames,
-  } = useSoccerGames(selectedDate, "fifa", undefined, requestOptions("fifa"));
+  const fifa = useSoccerGames(
+    selectedDate,
+    "fifa",
+    undefined,
+    requestOptions("fifa"),
+  );
 
   const fifaw = useSoccerGames(
     selectedDate,
@@ -267,89 +248,68 @@ export function useHomeData(selectedTab: "scores" | "for you") {
     requestOptions("fifaw"),
   );
 
-  const {
-    games: eplGames,
-    loading: eplLoading,
-    refreshGames: refreshEPLGames,
-  } = useSoccerGames(selectedDate, "epl", undefined, requestOptions("epl"));
+  const epl = useSoccerGames(
+    selectedDate,
+    "epl",
+    undefined,
+    requestOptions("epl"),
+  );
 
-  const {
-    games: championsGames,
-    loading: championsLoading,
-    refreshGames: refreshChampionsGames,
-  } = useSoccerGames(
+  const champions = useSoccerGames(
     selectedDate,
     "champions",
     undefined,
     requestOptions("champions"),
   );
 
-  const {
-    games: europaGames,
-    loading: europaLoading,
-    refreshGames: refreshEuropaGames,
-  } = useSoccerGames(
+  const europa = useSoccerGames(
     selectedDate,
     "europa",
     undefined,
     requestOptions("europa"),
   );
 
-  const {
-    games: bundesligaGames,
-    loading: bundesligaLoading,
-    refreshGames: refreshBundesligaGames,
-  } = useSoccerGames(
+  const bundesliga = useSoccerGames(
     selectedDate,
     "bundesliga",
     undefined,
     requestOptions("bundesliga"),
   );
 
-  const {
-    games: laligaGames,
-    loading: laligaLoading,
-    refreshGames: refreshLaligaGames,
-  } = useSoccerGames(
+  const laliga = useSoccerGames(
     selectedDate,
     "laliga",
     undefined,
     requestOptions("laliga"),
   );
 
-  const {
-    games: ligue1Games,
-    loading: ligue1Loading,
-    refreshGames: refreshLigue1Games,
-  } = useSoccerGames(
+  const ligue1 = useSoccerGames(
     selectedDate,
     "ligue1",
     undefined,
     requestOptions("ligue1"),
   );
 
-  const {
-    games: ligue2Games,
-    loading: ligue2Loading,
-    refreshGames: refreshLigue2Games,
-  } = useSoccerGames(
+  const ligue2 = useSoccerGames(
     selectedDate,
     "ligue2",
     undefined,
     requestOptions("ligue2"),
   );
 
-  const {
-    games: msocGames,
-    loading: msocLoading,
-    refreshGames: refreshMensSoccerGames,
-  } = useSoccerGames(selectedDate, "msoc", undefined, requestOptions("msoc"));
+  const msoc = useSoccerGames(
+    selectedDate,
+    "msoc",
+    undefined,
+    requestOptions("msoc"),
+  );
 
-  const {
-    games: wsocGames,
-    loading: wsocLoading,
-    refreshGames: refreshWomensSoccerGames,
-  } = useSoccerGames(selectedDate, "wsoc", undefined, requestOptions("wsoc"));
+  const wsoc = useSoccerGames(
+    selectedDate,
+    "wsoc",
+    undefined,
+    requestOptions("wsoc"),
+  );
 
   const mcvb = useVolleyballGames(
     selectedDate,
@@ -377,104 +337,110 @@ export function useHomeData(selectedTab: "scores" | "for you") {
   });
 
   const normalizedNBA = useMemo(
-    () => normalizeGames(nbaGames, "nba"),
-    [nbaGames],
+    () => normalizeGames(nba.games, "nba"),
+    [nba.games],
   );
   const normalizedNFL = useMemo(
-    () => normalizeGames(nflGames, "nfl"),
-    [nflGames],
+    () => normalizeGames(nfl.games, "nfl"),
+    [nfl.games],
   );
   const normalizedUFL = useMemo(
-    () => normalizeGames(uflGames, "ufl"),
-    [uflGames],
+    () => normalizeGames(ufl.games, "ufl"),
+    [ufl.games],
   );
   const normalizedMLB = useMemo(
-    () => normalizeGames(mlbGames, "mlb"),
-    [mlbGames],
+    () => normalizeGames(mlb.games, "mlb"),
+    [mlb.games],
   );
-  const normalizedCB = useMemo(() => normalizeGames(cbGames, "cb"), [cbGames]);
-  const normalizedSB = useMemo(() => normalizeGames(sbGames, "sb"), [sbGames]);
+  const normalizedCB = useMemo(
+    () => normalizeGames(cb.games, "cb"),
+    [cb.games],
+  );
+  const normalizedSB = useMemo(
+    () => normalizeGames(sb.games, "sb"),
+    [sb.games],
+  );
   const normalizedNHL = useMemo(
-    () => normalizeGames(nhlGames, "nhl"),
-    [nhlGames],
+    () => normalizeGames(nhl.games, "nhl"),
+    [nhl.games],
   );
 
   const normalizedMCH = useMemo(
-    () => normalizeGames(mchGames, "mch"),
-    [mchGames],
+    () => normalizeGames(mch.games, "mch"),
+    [mch.games],
   );
 
   const normalizedWCH = useMemo(
-    () => normalizeGames(wchGames, "wch"),
-    [wchGames],
+    () => normalizeGames(wch.games, "wch"),
+    [wch.games],
   );
   const normalizedCFB = useMemo(
-    () => normalizeGames(cfbGames, "cfb"),
-    [cfbGames],
+    () => normalizeGames(cfb.games, "cfb"),
+    [cfb.games],
   );
   const normalizedMensMCBB = useMemo(
-    () => normalizeGames(mensBasketballGames, "mcbb"),
-    [mensBasketballGames],
+    () => normalizeGames(mcbb.games, "mcbb"),
+    [mcbb.games],
   );
   const normalizedWomensMCBB = useMemo(
-    () => normalizeGames(womensBasketballGames, "wcbb"),
-    [womensBasketballGames],
+    () => normalizeGames(wcbb.games, "wcbb"),
+    [wcbb.games],
   );
   const normalizedWNBA = useMemo(
-    () => normalizeGames(wnbaGames, "wnba"),
-    [wnbaGames],
+    () => normalizeGames(wnba.games, "wnba"),
+    [wnba.games],
   );
   const normalizedMLS = useMemo(
-    () => normalizeGames(mlsGames, "mls"),
-    [mlsGames],
+    () => normalizeGames(mls.games, "mls"),
+    [mls.games],
   );
   const normalizedLeaguesCup = useMemo(
-    () => normalizeGames(leaguesCupGames, "leaguescup"),
-    [leaguesCupGames],
+    () => normalizeGames(leaguescup.games, "leaguescup"),
+    [leaguescup.games],
   );
   const normalizedFIFA = useMemo(
-    () => normalizeGames(fifaGames, "fifa"),
-    [fifaGames],
+    () => normalizeGames(fifa.games, "fifa"),
+    [fifa.games],
   );
   const normalizedEuropa = useMemo(
-    () => normalizeGames(europaGames, "europa"),
-    [europaGames],
+    () => normalizeGames(europa.games, "europa"),
+    [europa.games],
   );
   const normalizedChampions = useMemo(
-    () => normalizeGames(championsGames, "champions"),
-    [championsGames],
+    () => normalizeGames(champions.games, "champions"),
+    [champions.games],
   );
   const normalizedEPL = useMemo(
-    () => normalizeGames(eplGames, "epl"),
-    [eplGames],
+    () => normalizeGames(epl.games, "epl"),
+    [epl.games],
   );
   const normalizedBundesliga = useMemo(
-    () => normalizeGames(bundesligaGames, "bundesliga"),
-    [bundesligaGames],
+    () => normalizeGames(bundesliga.games, "bundesliga"),
+    [bundesliga.games],
   );
   const normalizedLaliga = useMemo(
-    () => normalizeGames(laligaGames, "laliga"),
-    [laligaGames],
+    () => normalizeGames(laliga.games, "laliga"),
+    [laliga.games],
   );
   const normalizedLigue1 = useMemo(
-    () => normalizeGames(ligue1Games, "ligue1"),
-    [ligue1Games],
+    () => normalizeGames(ligue1.games, "ligue1"),
+    [ligue1.games],
   );
   const normalizedLigue2 = useMemo(
-    () => normalizeGames(ligue2Games, "ligue2"),
-    [ligue2Games],
+    () => normalizeGames(ligue2.games, "ligue2"),
+    [ligue2.games],
   );
   const normalizedMensSoccer = useMemo(
-    () => normalizeGames(msocGames, "msoc"),
-    [msocGames],
+    () => normalizeGames(msoc.games, "msoc"),
+    [msoc.games],
   );
   const normalizedWomensSoccer = useMemo(
-    () => normalizeGames(wsocGames, "wsoc"),
-    [wsocGames],
+    () => normalizeGames(wsoc.games, "wsoc"),
+    [wsoc.games],
   );
   const normalizedMMA = useMemo(
-    () => normalizeGames(mmaGames, "ufc"),
-    [mmaGames],
+    () => normalizeGames(ufc.games, "ufc"),
+    [ufc.games],
   );
 
   const safeFilterByDate = useCallback(
@@ -649,8 +615,8 @@ export function useHomeData(selectedTab: "scores" | "for you") {
       wcbb: filteredWomensMCBB,
       wnba: filteredWNBA,
       ufc: filteredMMA,
-      atp: atpMatches,
-      wta: wtaMatches,
+      atp: atp.matches,
+      wta: wta.matches,
       f1: filteredF1,
       nascarpremier: filteredNASCAR,
     };
@@ -693,32 +659,84 @@ export function useHomeData(selectedTab: "scores" | "for you") {
     filteredWomensMCBB,
     filteredWNBA,
     filteredMMA,
-    atpMatches,
-    wtaMatches,
+    atp.matches,
+    wta.matches,
     filteredF1,
     filteredNASCAR,
   ]);
 
   const homeGameSections = useMemo(
     () =>
-      buildHomeGameSections({
-        sources: homeLeagueSources,
-        favoriteTeams: favorites,
-        favoriteSports,
-        favoriteSportsReady: favoriteOrderReady,
-        generalSampleSeed,
-      }),
+      isGeneralHome
+        ? generalScores.sections
+        : buildHomeGameSections({
+            sources: homeLeagueSources,
+            favoriteTeams: favorites,
+            favoriteSports,
+            favoriteSportsReady: favoriteOrderReady,
+          }),
     [
       favoriteSports,
       favoriteOrderReady,
       favorites,
-      generalSampleSeed,
+      generalScores.sections,
+      isGeneralHome,
       homeLeagueSources,
     ],
   );
 
-  const handleRefresh = async () => {
+  const scoreRequests = [
+    mcvb,
+    wcvb,
+    nba,
+    gleague,
+    mlb,
+    cb,
+    sb,
+    nhl,
+    mch,
+    wch,
+    nfl,
+    ufl,
+    cfb,
+    mcbb,
+    wcbb,
+    wnba,
+    msoc,
+    wsoc,
+    mls,
+    leaguescup,
+    epl,
+    fifa,
+    fifaw,
+    champions,
+    europa,
+    bundesliga,
+    laliga,
+    ligue1,
+    ligue2,
+    ufc,
+    { ...atp, refreshGames: atp.refreshMatches },
+    { ...wta, refreshGames: wta.refreshMatches },
+    f1,
+    nascar,
+  ];
+
+  // Wait for the league requests that affect the displayed sections and order.
+  const scoresLoading =
+    !favoriteOrderReady ||
+    (isGeneralHome
+      ? generalScores.loading
+      : scoreRequests.some(({ loading }) => loading));
+  const failedScoreRequests = scoreRequests.filter(({ error }) => !!error);
+  const scoresError = isGeneralHome
+    ? generalScores.error
+    : failedScoreRequests.length > 0;
+
+  const refreshHome = async (mode: "pull" | "retry") => {
     if (refreshInFlightRef.current) return;
+    if (mode === "retry" && (selectedTab !== "scores" || !scoresError)) return;
+
     refreshInFlightRef.current = true;
     if (selectedTab === "scores") {
       setRefreshSnapshot({
@@ -726,11 +744,32 @@ export function useHomeData(selectedTab: "scores" | "for you") {
         leagueKey: requiredLeagueKey,
         sections: homeGameSections,
         loading: scoresLoading,
+        error: scoresError,
       });
     }
-    setRefreshing(true);
+    setRefreshMode(mode);
 
     try {
+      if (selectedTab === "scores" && isGeneralHome) {
+        if (mode === "retry") {
+          await generalScores.refresh("retry");
+        } else {
+          await Promise.allSettled([
+            refreshFavorites(),
+            loadFavoriteSports(true),
+            generalScores.refresh("pull"),
+          ]);
+        }
+        return;
+      }
+
+      if (mode === "retry") {
+        await Promise.allSettled(
+          failedScoreRequests.map(({ refreshGames }) => refreshGames()),
+        );
+        return;
+      }
+
       const today = getStartOfToday();
       const shouldUpdateSelectedDate = !dayjs(selectedDate).isSame(
         today,
@@ -755,105 +794,22 @@ export function useHomeData(selectedTab: "scores" | "for you") {
       }
 
       if (selectedTab === "scores") {
-        setGeneralSampleSeed(getGeneralSampleSeed());
         await Promise.allSettled([
           refreshFavorites(),
           loadFavoriteSports(true),
           ...(dateRefresh
             ? [dateRefresh]
-            : [
-                mcvb.refreshGames(),
-                wcvb.refreshGames(),
-                refreshNBAGames(),
-                gleague.refreshGames(),
-                refreshMLBGames(),
-                refreshCBGames(),
-                refreshSBGames(),
-                refreshNHLGames(),
-                refreshMCHGames(),
-                refreshWCHGames(),
-                refreshNFLGames(),
-                refreshUFLGames(),
-                refreshCFBGames(),
-                refreshMensMCBB(),
-                refreshWomensMCBB(),
-                refreshWNBA(),
-                refreshMensSoccerGames(),
-                refreshWomensSoccerGames(),
-                refreshMLSGames(),
-                refreshLeaguesCupGames(),
-                refreshEPLGames(),
-                refreshFIFAGames(),
-                fifaw.refreshGames(),
-                refreshChampionsGames(),
-                refreshEuropaGames(),
-                refreshBundesligaGames(),
-                refreshLaligaGames(),
-                refreshLigue1Games(),
-                refreshLigue2Games(),
-                refreshMMAGames(),
-                refreshATPMatches(),
-                refreshWTAMatches(),
-                f1.refreshGames(),
-                nascar.refreshGames(),
-              ]),
+            : scoreRequests.map(({ refreshGames }) => refreshGames())),
         ]);
       } else {
         await forYouFeed.refresh();
       }
     } finally {
       refreshInFlightRef.current = false;
-      setRefreshing(false);
+      setRefreshMode(null);
       setRefreshSnapshot(null);
     }
   };
-
-  // Keep the list behind its loading state until every source that affects its
-  // contents and personalized order has settled. Otherwise the first completed
-  // request renders a partial list that visibly moves as later requests finish.
-  const scoresLoading =
-    !favoriteOrderReady ||
-    mcvb.loading ||
-    wcvb.loading ||
-    nbaLoading ||
-    gleague.loading ||
-    mlbLoading ||
-    cbLoading ||
-    sbLoading ||
-    nhlLoading ||
-    mchLoading ||
-    wchLoading ||
-    nflLoading ||
-    uflLoading ||
-    cfbLoading ||
-    mensMCBBLoading ||
-    womensMCBBLoading ||
-    wnbaLoading ||
-    msocLoading ||
-    wsocLoading ||
-    mlsLoading ||
-    leaguesCupLoading ||
-    fifaLoading ||
-    fifaw.loading ||
-    eplLoading ||
-    europaLoading ||
-    bundesligaLoading ||
-    laligaLoading ||
-    ligue1Loading ||
-    ligue2Loading ||
-    championsLoading ||
-    mmaLoading ||
-    atpLoading ||
-    wtaLoading ||
-    f1.loading ||
-    nascar.loading;
-
-  const searchingUpcoming =
-    isGeneralHome &&
-    !refreshing &&
-    !scoresLoading &&
-    homeGameSections.length === 0 &&
-    dayjs(selectedDate).diff(dayjs(getStartOfToday()), "day") < 7;
 
   useEffect(() => {
     const pending = dateRefreshRef.current;
@@ -882,32 +838,31 @@ export function useHomeData(selectedTab: "scores" | "for you") {
     [],
   );
 
-  useEffect(() => {
-    if (selectedTab !== "scores" || !searchingUpcoming) return;
-    const timer = setTimeout(
-      () => setSelectedDate((date) => dayjs(date).add(1, "day").toDate()),
-      250,
-    );
-    return () => clearTimeout(timer);
-  }, [selectedTab, searchingUpcoming, selectedDate]);
+  const scoresSnapshot =
+    refreshMode !== null &&
+    selectedTab === "scores" &&
+    refreshSnapshot?.userId === userId &&
+    refreshSnapshot.leagueKey === requiredLeagueKey
+      ? refreshSnapshot
+      : null;
 
   return {
     isGeneralHome,
-    selectedDate,
+    selectedDate:
+      isGeneralHome && generalScores.date
+        ? dayjs(generalScores.date).toDate()
+        : selectedDate,
     setSelectedDate,
     currentUserId: userId,
     favorites,
-    refreshing,
-    handleRefresh,
-    homeGameSections:
-      refreshing &&
-      selectedTab === "scores" &&
-      refreshSnapshot?.userId === userId &&
-      refreshSnapshot.leagueKey === requiredLeagueKey
-        ? refreshSnapshot.sections
-        : homeGameSections,
+    refreshing: refreshMode === "pull",
+    handleRefresh: () => refreshHome("pull"),
+    retryScores: () => refreshHome("retry"),
+    refreshingScores: scoresSnapshot !== null,
+    homeGameSections: scoresSnapshot?.sections ?? homeGameSections,
+    scoresError: scoresSnapshot?.error ?? scoresError,
     forYouError: forYouFeed.error,
-    errorFights: mmaError,
+    errorFights: ufc.error,
     forYouLoading: forYouFeed.loading,
     forYouArticles: forYouFeed.articles,
     forYouPosts: forYouFeed.posts,
@@ -915,12 +870,7 @@ export function useHomeData(selectedTab: "scores" | "for you") {
     favoriteLeagues: forYouFeed.favoriteLeagues,
     loading:
       selectedTab === "scores"
-        ? refreshing &&
-          selectedTab === "scores" &&
-          refreshSnapshot?.userId === userId &&
-          refreshSnapshot.leagueKey === requiredLeagueKey
-          ? refreshSnapshot.loading
-          : scoresLoading || searchingUpcoming
+        ? (scoresSnapshot?.loading ?? scoresLoading)
         : forYouFeed.loading,
   };
 }

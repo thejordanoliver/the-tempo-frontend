@@ -4,6 +4,7 @@ import type {
   League,
   RankPoll,
 } from "@/types/rankings";
+import { isVolleyballLeague } from "utils/volleyball";
 
 type PollType = CollegePollType;
 
@@ -251,6 +252,26 @@ export function getRankingPolls(response: unknown, league: League): RankPoll[] {
   if (league === "cfb") return normalizeRankings(response);
   if (league === "cb" || league === "sb")
     return getBaseballPolls(response, league);
+  if (isVolleyballLeague(league)) {
+    const polls =
+      isRecord(response) && isRecord(response.rankings)
+        ? response.rankings.all
+        : response;
+    const candidates = getPollCandidates(polls);
+    const coaches = candidates.find(
+      (poll) =>
+        matchesPollType(poll, "coaches") ||
+        /\bavca\b/i.test(getPollSearchText(poll)),
+    );
+    const seedings = candidates.find(isTournamentPoll);
+    const volleyballPolls = [
+      [coaches, "coaches"],
+      [seedings, "tournament"],
+    ] as const;
+    return volleyballPolls.flatMap(([poll, type]) =>
+      poll && toTeamRanks(poll.ranks).length ? [normalizePoll(poll, type)] : [],
+    );
+  }
   if (league === "mch" || league === "wch") {
     const type = league === "mch" ? "uschomenspoll" : "uschowomenspoll";
     const poll = getPollCandidates(response).find((poll) => {

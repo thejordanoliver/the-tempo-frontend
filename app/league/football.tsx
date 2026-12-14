@@ -227,6 +227,7 @@ function NFLLeagueScreen() {
     games: selectedWeekGames,
     loading: gamesLoading,
     refreshing: gamesRefreshing,
+    error: gamesError,
     refreshGames,
   } = useFootballGames({
     league,
@@ -337,6 +338,7 @@ function NFLLeagueScreen() {
 
             <GamesList
               games={selectedWeekGames}
+              error={gamesError}
               loading={gamesLoading || calendarLoading}
               refreshing={screenRefreshing || gamesRefreshing}
               onRefresh={handleRefresh}
@@ -575,6 +577,7 @@ function CFBLeagueScreen() {
     games: selectedWeekGames,
     loading: gamesLoading,
     refreshing: gamesRefreshing,
+    error: gamesError,
     refreshGames,
   } = useFootballGames({
     league: league,
@@ -718,6 +721,7 @@ function CFBLeagueScreen() {
 
             <GamesList
               games={selectedWeekGames}
+              error={gamesError}
               loading={gamesLoading || calendarLoading}
               refreshing={screenRefreshing || gamesRefreshing}
               onRefresh={handleRefresh}
@@ -738,6 +742,7 @@ function CFBLeagueScreen() {
               />
             ) : null}
           </View>
+          
           <View key="standings" style={styles.contentArea}>
             {hasVisitedTab("standings") ? (
               <ConferenceStandings
@@ -892,6 +897,7 @@ function UFLLeagueScreen() {
     games: selectedWeekGames,
     loading: gamesLoading,
     refreshing: gamesRefreshing,
+    error: gamesError,
     refreshGames,
   } = useFootballGames({
     onScoreboardCalendar,
@@ -1037,6 +1043,7 @@ function UFLLeagueScreen() {
 
             <GamesList
               games={selectedWeekGames}
+              error={gamesError}
               loading={gamesLoading}
               refreshing={screenRefreshing || gamesRefreshing}
               onRefresh={handleRefresh}

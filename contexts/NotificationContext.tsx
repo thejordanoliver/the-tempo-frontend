@@ -178,6 +178,7 @@ const inferSport = (leagueInput: string): NotificationTeamSport => {
   )
     return "baseball";
   if (["nhl", "mch", "wch"].includes(league)) return "hockey";
+  if (["mcvb", "wcvb",].includes(league)) return "volleyball";
   return "soccer";
 };
 

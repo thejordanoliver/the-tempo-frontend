@@ -17,6 +17,8 @@ const teamSports = {
   mlb: "baseball",
   cb: "baseball",
   sb: "baseball",
+  mcvb: "volleyball",
+  wcvb: "volleyball",
   socc: "soccer",
   msoc: "soccer",
   wsoc: "soccer",

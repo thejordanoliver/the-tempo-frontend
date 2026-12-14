@@ -19,7 +19,22 @@ const response = (id) => ({
 const { BROWSEABLE_LEAGUES, LEAGUE_CONFIG } = sportsHookHarness().load(
   "constants/leagues.ts",
 );
-const leagueCount = BROWSEABLE_LEAGUES.length;
+const homeScoresUrl = "/api/home/scores";
+function generalResponse(id, date = "2026-12-11", unavailableLeagues = []) {
+  return {
+    data: {
+      date,
+      unavailableLeagues,
+      sections: [
+        {
+          id: "general-upcoming",
+          title: "Upcoming",
+          data: [{ key: `nba:${id}`, league: "nba", game: game(id) }],
+        },
+      ],
+    },
+  };
+}
 const requestLeague = ({ url }) => url.split("/").at(-1);
 
 function setup(
@@ -29,7 +44,8 @@ function setup(
 ) {
   const h = sportsHookHarness();
   const requests = [],
-    subscriptions = [];
+    subscriptions = [],
+    liveSubscriptions = [];
   let refreshes = 0;
   const favorites = {
     favorites: [],
@@ -67,6 +83,20 @@ function setup(
         },
       },
     },
+    "expo-router": {
+      useFocusEffect(effect) {
+        h.react.useEffect(effect, [effect]);
+      },
+    },
+    "services/liveSportsSocket": {
+      subscribeSportsLive(options) {
+        const subscription = { ...options, active: true };
+        liveSubscriptions.push(subscription);
+        return () => {
+          subscription.active = false;
+        };
+      },
+    },
     "hooks/useLiveSportsSubscription": {
       useLiveSportsSubscription(options) {
         const record = h.react.useRef(null);
@@ -80,9 +110,14 @@ function setup(
     requests,
     favorites,
     subscriptions,
+    liveSubscriptions,
     getRefreshCount: () => refreshes,
     settle(id = "game") {
-      requests.forEach((request) => request.resolve(response(id)));
+      requests.forEach((request) =>
+        request.resolve(
+          request.url === homeScoresUrl ? generalResponse(id) : response(id),
+        ),
+      );
     },
     activeLeagues: () =>
       subscriptions
@@ -92,12 +127,13 @@ function setup(
   });
 }
 
-for (const [name, preferences, expected] of [
-  ["general Home", {}, leagueCount],
+for (const [name, preferences, expected, general] of [
+  ["general Home", {}, 1, true],
   [
     "guest waiting for authenticated-only sports preferences",
     { userId: null, favoriteSportsReady: false },
-    leagueCount,
+    1,
+    true,
   ],
   ["one favorite team", { favorites: ["nba:1"] }, 1],
   [
@@ -107,18 +143,15 @@ for (const [name, preferences, expected] of [
   ],
   ["preferences loading", { favoriteSportsReady: false }, 0],
   ["favorite teams loading", { ready: false }, 0],
-  [
-    "loaded empty favorites",
-    { favorites: [], favoriteSports: [] },
-    leagueCount,
-  ],
+  ["loaded empty favorites", { favorites: [], favoriteSports: [] }, 1, true],
   [
     "preference failure falls back without a permanent loader",
     { favoriteSportsReady: false, favoriteSportsError: "offline" },
-    leagueCount,
+    1,
+    true,
   ],
 ]) {
-  test(`${name}: requests ${expected} league feeds without rerender duplicates`, async () => {
+  test(`${name}: makes ${expected} score requests without rerender duplicates`, async () => {
     const h = setup(preferences);
     try {
       await flush();
@@ -130,8 +163,13 @@ for (const [name, preferences, expected] of [
       h.settle();
       await flush();
       if (expected) assert.equal(h.state.loading, false);
-      if (expected === leagueCount) {
-        assert.deepEqual(h.activeLeagues(), [...BROWSEABLE_LEAGUES].sort());
+      if (general) {
+        assert.equal(h.requests[0].url, homeScoresUrl);
+        assert.deepEqual(h.activeLeagues(), []);
+        assert.equal(
+          h.liveSubscriptions.filter(({ active }) => active).length,
+          1,
+        );
       }
     } finally {
       h.stop();
@@ -337,23 +375,73 @@ test("personalized empty results settle without starting an all-league fallback"
   }
 });
 
-test("general empty results keep the existing upcoming-date search across all leagues", async () => {
+test("general Home displays the server's next available date in one request", async () => {
   const h = setup();
   try {
     await flush();
-    const initialDay = h.state.selectedDate.getTime();
-    h.requests.forEach((request) =>
-      request.resolve({ data: { games: [], matches: [], events: [] } }),
-    );
+    assert.equal(h.requests.length, 1);
+    assert.equal(h.requests[0].url, homeScoresUrl);
+    h.requests[0].resolve(generalResponse("next-game", "2026-12-12"));
     await flush();
-    assert.equal(h.state.loading, true);
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    await flush();
-    assert.ok(h.state.selectedDate.getTime() > initialDay);
-    assert.equal(h.requests.length, leagueCount * 2);
-    h.settle();
-    await flush();
+    assert.equal(h.state.selectedDate.getDate(), 12);
+    assert.equal(h.state.homeGameSections[0].data[0].game.id, "next-game");
     assert.equal(h.state.loading, false);
+    assert.equal(h.requests.length, 1);
+  } finally {
+    h.stop();
+  }
+});
+
+test("general Home retains partial scores on retry and moves games live", async () => {
+  const h = setup();
+  try {
+    await flush();
+    const first = h.requests[0];
+    first.resolve(generalResponse("sample", "2026-12-11", ["nfl"]));
+    await flush();
+    assert.equal(h.state.scoresError, true);
+    const retry = h.state.retryScores();
+    assert.equal(h.requests.length, 2);
+    assert.equal(h.requests[1].url, homeScoresUrl);
+    assert.equal(h.requests[1].config.params.seed, first.config.params.seed);
+    assert.equal(h.state.homeGameSections[0].data[0].game.id, "sample");
+    const live = h.liveSubscriptions.find(({ active }) => active);
+    assert.equal(live.payload.date, "20261211");
+    live.listener({
+      payload: {
+        games: [
+          { ...game("sample"), status: { state: "in" } },
+          game("unselected"),
+        ],
+      },
+    });
+    h.requests[1].resolve(generalResponse("sample"));
+    await retry;
+    await flush();
+    assert.equal(h.state.scoresError, false);
+    assert.equal(h.state.homeGameSections[0].id, "general-live");
+    assert.equal(h.state.homeGameSections[0].data.length, 1);
+    assert.equal(h.requests.length, 2);
+  } finally {
+    h.stop();
+  }
+});
+
+test("general Home cancels its request when favorites become available", async () => {
+  const h = setup();
+  try {
+    await flush();
+    const general = h.requests[0];
+    h.favorites.favoriteSports = ["nfl"];
+    h.update();
+    await flush();
+    assert.equal(general.config.signal.aborted, true);
+    assert.equal(h.requests[1].url, "/api/games/football/nfl");
+    general.resolve(generalResponse("obsolete"));
+    h.requests[1].resolve(response("favorite"));
+    await flush();
+    assert.match(JSON.stringify(h.state.homeGameSections), /favorite/);
+    assert.doesNotMatch(JSON.stringify(h.state.homeGameSections), /obsolete/);
   } finally {
     h.stop();
   }

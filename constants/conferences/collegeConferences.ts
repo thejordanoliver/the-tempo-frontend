@@ -3,6 +3,8 @@ import { cfbConferences } from "./cfbConferences";
 import { mcbbConferences } from "./mcbbConferences";
 import { mchConferences } from "./mchConferences";
 import { sbConferences } from "./sbConferences";
+import { mcvbConferences } from "./mcvbConferences";
+import { wcvbConferences } from "./wcvbConferences";
 import { wcbbConferences } from "./wcbbConferences";
 import { wchConferences } from "./wchConferences";
 
@@ -14,6 +16,8 @@ export const COLLEGE_CONFERENCES = {
   sb: sbConferences,
   mch: mchConferences,
   wch: wchConferences,
+  mcvb: mcvbConferences,
+  wcvb: wcvbConferences,
 };
 
 export type CollegeConferenceLeague = keyof typeof COLLEGE_CONFERENCES;

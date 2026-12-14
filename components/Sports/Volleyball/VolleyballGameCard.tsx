@@ -21,7 +21,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useScopedRouter } from "hooks/useScopedRouter";
 import { memo } from "react";
 import { Image, Text, TouchableOpacity, View } from "react-native";
-import { getVolleyballGameRoute } from "utils/navigation/volleyballGame";
 import VolleyballSquareGameCard from "./VolleyballSquareGameCard";
 
 function VolleyballGameCard({
@@ -33,8 +32,16 @@ function VolleyballGameCard({
   const isDark = resolvedColorScheme === "dark";
   const isMCVB = game.league.code === "mcvb";
   const isWCVB = game.league.code === "wcvb";
+  const league = game.league.id;
   const handlePress = () => {
-    router.push(getVolleyballGameRoute(game));
+    router.push({
+      pathname: "/game/volleyball/[game]",
+      params: {
+        game: String(game.id),
+        leagueId: String(league),
+        data: encodeURIComponent(JSON.stringify(game)),
+      },
+    });
   };
 
   const gameDate = safeDate(game.date);
@@ -92,7 +99,10 @@ function VolleyballGameCard({
   const isForfeited = gameStatusDescription === "Forfeited";
   const isSuspended = gameStatusDescription === "Suspended";
   const endOfPeriod = gameStatusDescription === "End of Period";
-  const period = formatPeriod({ period: game.status.period });
+  const period = formatPeriod({
+    period: game.status.period,
+    isVolleyball: true,
+  });
   const broadcasts = game?.broadcasts;
   const broadcast = getBroadcastDisplay(broadcasts);
   const homeRecord = game?.home?.record ?? "0-0";

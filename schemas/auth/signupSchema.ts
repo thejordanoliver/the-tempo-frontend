@@ -62,6 +62,12 @@ export const signupSchema = z
     favoriteSports: z.array(favoriteSportSchema),
     profileImage: z.string().nullable(),
     bannerImage: z.string().nullable(),
+    acceptedTerms: z
+      .boolean()
+      .refine(
+        (accepted) => accepted,
+        "Agree to the Terms & Privacy Policy to continue.",
+      ),
   })
   .superRefine(({ confirmPassword, password }, context) => {
     if (confirmPassword !== password) {

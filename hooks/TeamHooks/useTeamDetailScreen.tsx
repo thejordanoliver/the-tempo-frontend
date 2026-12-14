@@ -17,6 +17,7 @@ type TeamHeaderConfig = {
   notificationTeamId?: number;
   teamName?: string | null;
   title?: string;
+  showTeamNameAsTitle?: boolean;
   teamColor: string;
   logo: HeaderImageSource;
   favorite?: { lookupId: number; toggleId: number };
@@ -70,6 +71,9 @@ export function useTeamDetailScreen({
     contentLoading || (useStoredTeamIdentity && teamDetailsLoading);
   const storedTeam = useStoredTeamIdentity ? teamDetails : null;
   const teamName = storedTeam?.name ?? header.teamName;
+  const title =
+    header.title ??
+    (header.showTeamNameAsTitle ? (teamName ?? undefined) : undefined);
   const teamColor = storedTeam?.primaryColor ?? header.teamColor;
   const logo = storedTeam?.logoDark || storedTeam?.logo || header.logo;
   const { tabs, selectedTab, setSelectedTab, hasVisitedTab } =
@@ -128,7 +132,7 @@ export function useTeamDetailScreen({
     navigation.setOptions({
       header: () => (
         <CustomHeader
-          title={header.title}
+          title={title}
           teamId={header.teamId}
           logo={logo}
           teamName={teamName}
@@ -167,7 +171,7 @@ export function useTeamDetailScreen({
     router,
     isDark,
     header.league,
-    header.title,
+    title,
     header.teamId,
     notificationTeamId,
     notificationLeague,

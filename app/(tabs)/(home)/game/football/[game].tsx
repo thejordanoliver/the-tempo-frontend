@@ -83,7 +83,6 @@ export default function GameDetailsScreen(
   const isDark = resolvedColorScheme === "dark";
   const navigation = useNavigation();
   const { opacityAnim, handleScrollStart, handleScrollEnd } = useScrollFade();
-
   const game = useMemo(() => {
     return (
       props.game ??
@@ -157,6 +156,7 @@ export default function GameDetailsScreen(
         : isCFB
           ? getCFBTeamLogo(homeId, true)
           : getUFLTeamLogo(homeId, true);
+
   const awayHeaderLogo =
     awayTeam.id === emptyAwayTeam.id
       ? emptyAwayTeam.logo
@@ -249,9 +249,11 @@ export default function GameDetailsScreen(
   const broadcast = getBroadcastDisplay(details?.broadcasts) ?? "";
   const scoringPlays = score?.scoringPlays;
   const lastPlay = score?.lastPlay ?? null;
+
   const drives = score?.drives;
   const currentDrives = drives?.current ?? [];
   const previousDrives = drives?.previous ?? [];
+
   const fieldPlay = (() => {
     const plays = score?.plays ?? [];
     const currentDrives = score?.drives?.current ?? [];
@@ -283,8 +285,7 @@ export default function GameDetailsScreen(
 
     return null;
   })();
-
-  const downDistance = currentDrives[0]?.end?.downDistanceText;
+  const downDistance = fieldPlay?.end?.downDistanceText;
 
   const odds =
     details?.odds === undefined

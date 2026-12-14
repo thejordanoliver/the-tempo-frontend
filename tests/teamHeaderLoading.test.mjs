@@ -239,8 +239,14 @@ test("unsupported team routes restore a visible error header and back navigation
     }
   }
   const { default: renderRoute } = loadModule(file, modules);
-  for (const sport of ["unsupported", "invalid-sport", "mcvb", "wcvb"]) {
-    params = { teamId: "12", sport };
+  for (const [sport, teamId] of [
+    ["unsupported", "12"],
+    ["invalid-sport", "12"],
+    ["volleyball", "12"],
+    ["mcvb", "0"],
+    ["wcvb", "9007199254740992"],
+  ]) {
+    params = { teamId, sport };
     const unavailable = renderRoute();
     const result = descendants(unavailable.type());
     assert.ok(
@@ -251,7 +257,7 @@ test("unsupported team routes restore a visible error header and back navigation
     assert.equal(header.props.title, "Team unavailable");
     header.props.onBack();
   }
-  assert.equal(backCount, 4);
+  assert.equal(backCount, 5);
   for (const [sport, league, component] of [
     [undefined, "nba", "Basketball"],
     ["wnba", "wnba", "Basketball"],
@@ -260,6 +266,8 @@ test("unsupported team routes restore a visible error header and back navigation
     ["hockey", "mch", "Hockey"],
     ["soccer", "epl", "Soccer"],
     ["baseball", "sb", "Baseball"],
+    ["mcvb", "mcvb", "Volleyball"],
+    ["volleyball", "wcvb", "Volleyball"],
   ]) {
     params = { teamId: "12", sport, league };
     options = undefined;

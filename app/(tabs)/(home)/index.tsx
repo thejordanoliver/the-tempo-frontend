@@ -54,6 +54,9 @@ export default function HomeScreen() {
     forYouPredictions,
     favoriteLeagues,
     currentUserId,
+    scoresError,
+    retryScores,
+    refreshingScores,
     forYouError,
     forYouLoading,
     loading: gamesLoading,
@@ -123,6 +126,9 @@ export default function HomeScreen() {
               <LeagueGamesList
                 sections={homeGameSections}
                 loading={gamesLoading}
+                hasError={scoresError}
+                refreshing={refreshingScores}
+                onRetry={() => void retryScores()}
                 isDark={isDark}
                 viewMode={viewMode}
               />

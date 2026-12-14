@@ -1,14 +1,17 @@
 import CountdownClock from "@/components/CountdownClock";
 import { HockeyGame } from "@/types/hockey/hockey";
+import {
+  GameListEmpty,
+  GameListError,
+} from "components/League/Games/GameListStatus";
 import GameCardSkeleton from "components/Skeletons/GameCards/GameCardSkeleton";
 import SquareGameCardSkeleton from "components/Skeletons/GameCards/SquareGameCardSkeleton";
 import StackedGameCardSkeleton from "components/Skeletons/GameCards/StackedGameCardSkeleton";
-import { Colors, globalStyles } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import * as Haptics from "expo-haptics";
 import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
 import React, { useCallback, useMemo, useState } from "react";
-import { FlatList, RefreshControl, ScrollView, Text, View } from "react-native";
+import { FlatList, View } from "react-native";
 import { LongPressGestureHandler, State } from "react-native-gesture-handler";
 import { gameListStyles } from "styles/GamecardStyles/GameListStyles";
 import HockeyGamePreviewModal from "../GamePreview/HockeyGamePreviewModal";
@@ -61,7 +64,6 @@ export default function GamesList({
   const isDark = resolvedColorScheme === "dark";
   const navigationContentStyle = useNavigationBarContentStyle();
   const styles = gameListStyles;
-  const global = useMemo(() => globalStyles(isDark), [isDark]);
   const { viewMode, viewModeReady } = usePreferences();
 
   const [previewGame, setPreviewGame] = useState<HockeyGame | null>(null);
@@ -191,20 +193,11 @@ export default function GamesList({
 
   if (error) {
     return (
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={navigationContentStyle(global.emptyContainer)}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={isDark ? Colors.white : Colors.black}
-          />
-        }
-      >
-        <Text style={global.errorText}>Couldn’t load games</Text>
-      </ScrollView>
+      <GameListError
+        isDark={isDark}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+      />
     );
   }
 
@@ -242,9 +235,7 @@ export default function GamesList({
         showsVerticalScrollIndicator={false}
         scrollEnabled={scrollEnabled}
         ListEmptyComponent={
-          <View style={global.emptyContainer}>
-            <Text style={global.emptyTitle}>No games scheduled</Text>
-          </View>
+          <GameListEmpty isDark={isDark} refreshing={refreshing} />
         }
       />
       {modalVisible && previewGame && (

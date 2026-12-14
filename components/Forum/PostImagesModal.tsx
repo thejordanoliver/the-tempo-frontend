@@ -1,11 +1,11 @@
-import { useReducedMotion } from "hooks/useReducedMotion";
-import { useForumMediaLike } from "hooks/ForumHooks/useForumMediaLike";
 import { supportsLiquidGlass } from "@/utils/ui/glass";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors, Fonts } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import { BlurView } from "expo-blur";
 import { GlassView } from "expo-glass-effect";
+import { useForumMediaLike } from "hooks/ForumHooks/useForumMediaLike";
+import { useReducedMotion } from "hooks/useReducedMotion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Animated,
@@ -57,7 +57,7 @@ export default function PostImagesModal({
   const reduceMotion = useReducedMotion();
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
-  const styles = getStyles();
+  const styles = PostImagesModalStyles(isDark);
 
   const flatListRef = useRef<FlatList<ForumDisplayMediaItem>>(null);
   const [opacity] = useState(() => new Animated.Value(0));
@@ -266,7 +266,11 @@ export default function PostImagesModal({
               accessibilityLabel="Close post media"
               onPress={onClose}
             >
-              <Ionicons name="close" size={28} color={Colors.white} />
+              <Ionicons
+                name="close"
+                size={28}
+                color={isDark ? Colors.white : Colors.black}
+              />
             </TouchableOpacity>
           </View>
 
@@ -403,7 +407,9 @@ export default function PostImagesModal({
                       ? Colors.dark.lightRed
                       : liked
                         ? Colors.light.red
-                        : Colors.white
+                        : isDark
+                          ? Colors.white
+                          : Colors.black
                   }
                 />
                 <Text style={styles.engagementText}>{likeCount}</Text>
@@ -413,7 +419,7 @@ export default function PostImagesModal({
                 <Ionicons
                   name="chatbubble-outline"
                   size={28}
-                  color={Colors.white}
+                  color={isDark ? Colors.white : Colors.black}
                 />
                 <Text style={styles.engagementText}>{commentsCount}</Text>
               </View>
@@ -427,7 +433,12 @@ export default function PostImagesModal({
 
 /* -------------------- Styles -------------------- */
 
-function getStyles() {
+const PostImagesModalStyles = (isDark: boolean) => {
+
+  const textColor = isDark ? Colors.dark.text : Colors.light.text;
+  const subTextColor = isDark ? Colors.lightGray : Colors.darkGray;
+  const borderColor = isDark ? Colors.lightGray : Colors.darkGray;
+
   return StyleSheet.create({
     modalContainer: {
       position: "relative",
@@ -500,19 +511,19 @@ function getStyles() {
       width: 40,
       height: 40,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: Colors.white,
+      borderColor: borderColor,
       borderRadius: 60,
     },
     username: {
       marginBottom: 4,
       fontFamily: Fonts.REGULAR,
-      color: Colors.white,
+      color: textColor,
     },
     captionText: {
       marginBottom: 10,
       fontFamily: Fonts.REGULAR,
       fontSize: 14,
-      color: Colors.white,
+      color: subTextColor,
       textAlign: "left",
     },
 
@@ -530,7 +541,7 @@ function getStyles() {
     engagementText: {
       fontFamily: Fonts.REGULAR,
       fontSize: 16,
-      color: Colors.white,
+      color: textColor,
     },
     closeButton: {
       zIndex: 10,
@@ -550,7 +561,7 @@ function getStyles() {
       marginVertical: 12,
       fontFamily: Fonts.REGULAR,
       fontSize: 13,
-      color: Colors.lightGray,
+      color: subTextColor,
     },
     playOverlay: {
       position: "absolute",
@@ -563,4 +574,4 @@ function getStyles() {
       backgroundColor: "rgba(0,0,0,0.25)",
     },
   });
-}
+};

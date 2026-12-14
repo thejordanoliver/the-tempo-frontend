@@ -293,7 +293,9 @@ function normalizeMMAEventToGames(
   );
 }
 
-function normalizeMMAGames(response: MMAGamesResponse | null): MMAEvent[] {
+export function normalizeMMAGames(
+  response: MMAGamesResponse | null,
+): MMAEvent[] {
   const events = getRawMMAEvents(response);
 
   return events.flatMap((event) => normalizeMMAEventToGames(event, response));

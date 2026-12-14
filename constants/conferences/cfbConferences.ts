@@ -8,7 +8,7 @@ import BIG12Logo from "../../assets/College/Conference_Logos/Big12.png";
 import BIG12Logolight from "../../assets/College/Conference_Logos/BIG12Light.png";
 import BigSkyLogo from "../../assets/College/Conference_Logos/BigSky.png";
 import BIG10Logo from "../../assets/College/Conference_Logos/BigTen.png";
-import BIG10Logolight from "../../assets/College/Conference_Logos/BIGTenLight.png";
+import BIG10Logolight from "../../assets/College/Conference_Logos/BigTenLight.png";
 import CAALogo from "../../assets/College/Conference_Logos/CAA.png";
 import CFBLogo from "../../assets/College/Conference_Logos/CFB.png";
 import CUSALogo from "../../assets/College/Conference_Logos/CUSA.png";

@@ -18,14 +18,6 @@ export function getExploreRouteForResult(item: ResultItem): ExploreRoute {
   }
 
   if (item.type === "team") {
-    // Volleyball teams have league pages rather than individual detail pages.
-    if (item.sport === "volleyball") {
-      return {
-        pathname: "/(tabs)/(explore)/league/[sport]",
-        params: { sport: item.sport, league: item.league },
-      };
-    }
-
     return getTeamHref(item.sport, item.id, item.league, "(explore)");
   }
 

@@ -1,6 +1,6 @@
 export const LEAGUE_TABS = {
-  mcvb: ["scores", "news", "standings", "rankings", "forum"],
-  wcvb: ["scores", "news", "standings", "rankings", "forum"],
+  mcvb: ["scores", "news", "standings", "tournament", "forum"],
+  wcvb: ["scores", "news", "standings", "tournament", "forum"],
   nba: [
     "scores",
     "news",
@@ -168,6 +168,10 @@ export const TEAM_TABS = {
   ],
   cb: ["schedule", "news", "standings", "forum"],
   sb: ["schedule", "news", "standings", "forum"],
+
+  // Volleyball
+  mcvb: ["schedule", "news", "standings", "rankings", "forum"],
+  wcvb: ["schedule", "news", "standings", "rankings", "forum"],
 
   // Hockey
   nhl: ["schedule", "news", "roster", "stats", "standings", "forum"],

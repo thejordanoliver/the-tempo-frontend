@@ -39,6 +39,7 @@ import {
   ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { getContrastingTextColor } from "utils/ui/color";
 import { CustomHeaderStyles } from "../../styles/CustomHeaderStyles";
 import { AuthHeader } from "./AuthHeader";
 import { ConferenceBackground } from "./ConferenceBackground";
@@ -449,7 +450,12 @@ export function CustomHeader({
   const textStyle: TextStyle = {
     fontFamily: Fonts.REGULAR,
     fontSize: 20,
-    color: isDark ? Colors.white : Colors.black,
+    color:
+      isTeamScreen && teamColor
+        ? getContrastingTextColor(teamColor)
+        : isDark
+          ? Colors.white
+          : Colors.black,
     textAlign: "center",
   };
 

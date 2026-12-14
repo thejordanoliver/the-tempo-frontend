@@ -38,7 +38,7 @@ export default function FollowersList({
   if (error && (!users || users.length === 0)) {
     return (
       <View style={global.emptyContainer}>
-        <Text style={global.emptyText}>{error}</Text>
+        <Text style={global.errorText}>{error}</Text>
       </View>
     );
   }

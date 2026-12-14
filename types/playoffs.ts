@@ -2,8 +2,19 @@ import type { BaseballGame } from "types/baseball/baseball";
 import type { BasketballGame } from "types/basketball/basketball";
 import type { FootballGame } from "types/football/football";
 import type { HockeyGame } from "types/hockey/hockey";
+import type {
+  VolleyballGame,
+  VolleyballLeagueKey,
+} from "types/volleyball/volleyball";
 
-export type PlayoffLeague = "cfb" | "mlb" | "nba" | "wnba" | "nfl" | "nhl";
+export type PlayoffLeague =
+  | "cfb"
+  | "mlb"
+  | "nba"
+  | "wnba"
+  | "nfl"
+  | "nhl"
+  | VolleyballLeagueKey;
 export type PlayoffTeamId = number | string;
 
 export interface PlayoffTeam {
@@ -63,7 +74,13 @@ export interface PlayoffMatchup {
   winnerAltId: PlayoffTeamId | null;
   nextSeriesId: string | null;
   teams: (PlayoffTeam | null)[];
-  games: (FootballGame | BaseballGame | BasketballGame | HockeyGame)[];
+  games: (
+    | FootballGame
+    | BaseballGame
+    | BasketballGame
+    | HockeyGame
+    | VolleyballGame
+  )[];
 }
 export interface PlayoffByeTeam extends PlayoffTeam {
   league?: string | null;

@@ -3,6 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiClient } from "utils/apiClient";
 import { getRankingPolls } from "utils/standings/collegeRankings";
+import { isVolleyballLeague } from "utils/volleyball";
 
 const CACHE_TTL = 6 * 60 * 60 * 1000;
 const BACKGROUND_REFRESH_INTERVAL = 5 * 60 * 1000;
@@ -70,7 +71,10 @@ export function useRankings(league: League) {
       const isCurrent = () =>
         generation.current === requestId && !abort.signal.aborted;
       const usesBaseballCache = league === "cb" || league === "sb";
-      const cacheVersion = league === "mch" || league === "wch" ? "v4" : "v3";
+      const cacheVersion =
+        league === "mch" || league === "wch" || isVolleyballLeague(league)
+          ? "v4"
+          : "v3";
       const cacheKey = usesBaseballCache
         ? `rankings_cache_${league}_v2`
         : `college_basketball_rankings_cache_${league}_${cacheVersion}`;

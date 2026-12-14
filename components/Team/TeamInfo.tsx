@@ -27,11 +27,13 @@ export default function TeamInfo({
 
   return (
     <View style={styles.infoCardContainer}>
-      <InfoCard
-        label={league === "mlb" ? "Manager" : "Coach"}
-        value={coachName}
-        teamColor={teamColor}
-      />
+      {league !== "cb" && league !== "sb" && (
+        <InfoCard
+          label={league === "mlb" ? "Manager" : "Coach"}
+          value={coachName}
+          teamColor={teamColor}
+        />
+      )}
 
       <InfoCard
         label="Location"

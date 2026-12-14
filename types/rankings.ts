@@ -1,6 +1,6 @@
 import type { StandingsTeamInfo } from "types/standings";
 
-export type League = "cfb" | "mcbb" | "wcbb" | "cb" | "sb" | "mch" | "wch";
+export type League = "cfb" | "mcbb" | "wcbb" | "cb" | "sb" | "mch" | "wch" | "mcvb" | "wcvb";
 export type CollegePollType =
   | "ap"
   | "coaches"

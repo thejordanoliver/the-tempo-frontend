@@ -74,7 +74,7 @@ export default function TeamInfoModal({
       snapPoints={teamInfoSnapPoints}
       onDismiss={handleDismiss}
     >
-      {!teamDetails && (loading || !error) ? (
+      {!teamDetails && loading ? (
         <View style={global.emptyContainer}>
           <CustomActivityIndicator />
         </View>
@@ -93,6 +93,10 @@ export default function TeamInfoModal({
             </Button>
           )}
         </>
+      ) : !teamDetails ? (
+        <View style={global.emptyContainer}>
+          <Text style={global.emptyTitle}>Team information unavailable</Text>
+        </View>
       ) : (
         <>
           <CenteredHeader isDark={isDark}>Championships</CenteredHeader>

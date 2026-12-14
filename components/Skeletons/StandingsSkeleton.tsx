@@ -33,7 +33,7 @@ export const StandingsSkeleton = ({
     : Colors.light.itemBackground;
   const borderColor = isDark ? Colors.darkGray : Colors.lightGray;
   const sectionCount = variant === "league" ? 2 : 1;
-  const rowCount = variant === "league" ? 5 : 8;
+  const rowCount = variant === "league" ? 16 : 8;
   const filterWidths =
     dropdownWidth !== undefined
       ? [dropdownWidth]

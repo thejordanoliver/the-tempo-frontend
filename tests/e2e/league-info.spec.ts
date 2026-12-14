@@ -1,11 +1,13 @@
 import { expect, test } from "@playwright/test";
 
 const leagues = [
-  { sport: "basketball", id: "nba", year: "1946", theme: "light", bell: true },
-  { sport: "volleyball", id: "wcvb", year: "1981", theme: "dark", bell: false },
+  { sport: "basketball", id: "nba", year: "1946", theme: "light", bell: true, showTeams: true },
+  { sport: "volleyball", id: "wcvb", year: "1981", theme: "dark", bell: false, showTeams: true },
+  { sport: "mma", id: "ufc", year: "1993", theme: "light", bell: false, showTeams: false },
+  { sport: "racing", id: "f1", year: "1950", theme: "dark", bell: false, showTeams: false },
 ] as const;
 
-for (const { sport, id, year, theme, bell } of leagues) {
+for (const { sport, id, year, theme, bell, showTeams } of leagues) {
   test(`${id} shows its established year in the league information sheet`, async ({
     page,
     baseURL,
@@ -17,8 +19,10 @@ for (const { sport, id, year, theme, bell } of leagues) {
       localStorage.setItem("@color_scheme_preference", preference);
     }, theme);
     await page.routeWebSocket(/.*/, (socket) => socket.close());
+    let teamsRequested = false;
     await page.route("**/*", (route) => {
       const url = new URL(route.request().url());
+      if (url.pathname === `/api/teams/${id}`) teamsRequested = true;
       if (url.origin === baseURL && !url.pathname.startsWith("/api/")) {
         return route.continue();
       }
@@ -52,6 +56,11 @@ for (const { sport, id, year, theme, bell } of leagues) {
     const establishedYear = page.getByText(year, { exact: true });
     await info.click();
     await expect(page.getByText("Established", { exact: true })).toBeVisible();
+    await expect(page.getByText("Teams", { exact: true })).toHaveCount(
+      showTeams ? 1 : 0,
+    );
+    if (showTeams) await expect.poll(() => teamsRequested).toBe(true);
+    else expect(teamsRequested).toBe(false);
     await expect(establishedYear).toBeVisible();
     await expect(page.getByText("Championships", { exact: true })).toHaveCount(
       0,

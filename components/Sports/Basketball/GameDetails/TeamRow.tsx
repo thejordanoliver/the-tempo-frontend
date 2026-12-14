@@ -1,4 +1,4 @@
-import { getTeamHref } from "utils/navigation/teamNavigation";
+import { getTeamHref, getTeamSport } from "utils/navigation/teamNavigation";
 import { Colors } from "constants/styles";
 import { useScopedRouter } from "hooks/useScopedRouter";
 import { Image, Pressable, Text, View } from "react-native";
@@ -44,7 +44,8 @@ export const TeamRow = ({
    * --------------------------------------------------- */
   const handleTeamPress = () => {
     if (id == null || !isActive) return;
-    router.push(getTeamHref("basketball", id, league));
+    const sport = getTeamSport(league);
+    if (sport) router.push(getTeamHref(sport, id, league));
   };
 
   /* -----------------------------------------------------

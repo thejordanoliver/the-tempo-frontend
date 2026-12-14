@@ -4,7 +4,7 @@ import { StyleSheet } from "react-native";
 const rowPaddingVertical = 12;
 const rowPaddingHorizontal = 11;
 
-export const NotificationsCenterStyles = (isDark: boolean) => {
+const createNotificationsCenterStyles = (isDark: boolean) => {
   const theme = isDark ? Colors.dark : Colors.light;
   const action = isDark ? theme.text : Colors.light.actionBackground;
   const pressedBackground = isDark ? Colors.darkGray : Colors.lightGray;
@@ -264,3 +264,9 @@ export const NotificationsCenterStyles = (isDark: boolean) => {
     },
   });
 };
+
+const lightStyles = createNotificationsCenterStyles(false);
+const darkStyles = createNotificationsCenterStyles(true);
+
+export const NotificationsCenterStyles = (isDark: boolean) =>
+  isDark ? darkStyles : lightStyles;

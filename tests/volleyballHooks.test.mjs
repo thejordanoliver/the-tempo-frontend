@@ -308,7 +308,7 @@ test("game hook disables HTTP and live updates without a game ID", async () => {
 });
 
 for (const league of ["mcvb", "wcvb"]) {
-  test(`${league} details hook uses the standard endpoint and exposes score and details`, async () => {
+  test(`${league} details hook uses the standard endpoint and exposes the score`, async () => {
     const h = setup([league, "401902970"], "useVolleyballGameDetails");
     await flush();
     assert.equal(
@@ -323,12 +323,10 @@ for (const league of ["mcvb", "wcvb"]) {
         status: { state: "in" },
         sets: [{ number: 1, home: 18, away: 20 }],
       },
-      details: { available: { playerStats: false } },
     };
     h.requests[0].resolve({ data });
     await flush();
     assert.equal(h.state.score, data.score);
-    assert.equal(h.state.details, data.details);
     assert.equal(h.state.isLive, true);
     assert.equal(h.state.loading, false);
     const updated = {
@@ -351,24 +349,22 @@ test("details hook ignores a previous match response after route changes", async
   assert.equal(h.requests[0].signal.aborted, true);
   const current = {
     score: { gameId: "401902970", status: { state: "pre" } },
-    details: {},
   };
   h.requests[1].resolve({ data: current });
   await flush();
   h.requests[0].resolve({
-    data: { score: { gameId: "old", status: { state: "post" } }, details: {} },
+    data: { score: { gameId: "old", status: { state: "post" } } },
   });
   await flush();
   assert.equal(h.state.score.gameId, "401902970");
   h.stop();
 });
 
-test("details hook keeps loaded details visible if pull to refresh fails", async () => {
+test("details hook keeps the score if pull to refresh fails", async () => {
   const h = setup(["wcvb", 401902970], "useVolleyballGameDetails");
   await flush();
   const data = {
-    score: { status: { state: "in" } },
-    details: { headline: "Match" },
+    score: { status: { state: "in" }, headline: "Match" },
   };
   h.requests[0].resolve({ data });
   await flush();
@@ -377,7 +373,6 @@ test("details hook keeps loaded details visible if pull to refresh fails", async
   await refresh;
   await flush();
   assert.equal(h.state.score, data.score);
-  assert.equal(h.state.details, data.details);
   assert.equal(h.state.error.message, "offline");
   assert.equal(h.state.refreshing, false);
   h.stop();

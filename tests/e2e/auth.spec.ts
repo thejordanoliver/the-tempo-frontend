@@ -266,6 +266,77 @@ test("auth tabs work on mobile web and validate empty submissions", async ({
   expect(errors).toEqual([]);
 });
 
+test("sign-up requires agreement before submitting the registration", async ({
+  page,
+}) => {
+  let signupRequests = 0;
+  await page.route("**/api/signup/check-availability", (route) =>
+    route.fulfill({ json: { available: true } }),
+  );
+  await page.route("**/api/signup", (route) => {
+    signupRequests += 1;
+    return route.fulfill({
+      status: 503,
+      json: { error: "Test registration response" },
+    });
+  });
+
+  await page.goto("/login");
+  await page.getByRole("tab", { name: "Switch to sign up tab" }).click();
+  await page.getByPlaceholder("Display name").fill("Tempo Fan");
+  await page
+    .getByPlaceholder("Username", { exact: true })
+    .last()
+    .fill("tempo.fan");
+
+  const next = page.getByRole("button", { name: "Next", exact: true });
+  await next.click();
+  await page.getByPlaceholder("johndoe@example.com").fill("fan@example.com");
+  await page
+    .getByPlaceholder("Password", { exact: true })
+    .last()
+    .fill("TempoFan123!");
+  await page.getByPlaceholder("Confirm Password").fill("TempoFan123!");
+  await next.click();
+  await expect(
+    page.getByText("Select Favorites", { exact: true }),
+  ).toBeVisible();
+  await next.click();
+  await expect(page.getByText("Upload Images", { exact: true })).toBeVisible();
+  await next.click();
+
+  const agreement = page.getByRole("checkbox", {
+    name: "I agree to the Terms & Privacy Policy",
+  });
+  const signup = page.getByRole("button", { name: "Sign Up", exact: true });
+  const error = page.getByText(
+    "Agree to the Terms & Privacy Policy to continue.",
+  );
+  await expect(agreement).toBeVisible();
+  await expect(agreement).not.toBeChecked();
+  await expect(
+    page.getByRole("link", { name: "Privacy Policy" }),
+  ).toHaveAttribute("href", "https://thetemposports.com/privacy/");
+
+  await signup.click();
+  await expect(error).toBeVisible();
+  expect(signupRequests).toBe(0);
+
+  await agreement.press("Space");
+  await expect(agreement).toBeChecked();
+  await expect(error).toBeHidden();
+  await agreement.click();
+  await expect(agreement).not.toBeChecked();
+  await signup.click();
+  await expect(error).toBeVisible();
+  expect(signupRequests).toBe(0);
+
+  await agreement.click();
+  await signup.click();
+  await expect(page.getByText("Test registration response")).toBeVisible();
+  expect(signupRequests).toBe(1);
+});
+
 test("password recovery opens from sign in without an account", async ({
   page,
 }) => {

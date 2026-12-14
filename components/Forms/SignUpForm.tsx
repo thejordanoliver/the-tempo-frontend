@@ -2,17 +2,20 @@ import { useReducedMotion } from "hooks/useReducedMotion";
 import AuthFormLayout from "./AuthFormLayout";
 import { LEAGUE_CONFIG, type FavoriteSportId } from "@/constants/leagues";
 import { useFavoriteTeamsContext } from "@/contexts/FavoriteTeamsContext";
+import { Ionicons } from "@expo/vector-icons";
 import FavoriteSportsSelector from "components/Favorites/FavoriteSportsSelector";
 import FavoriteTeamsSelector from "components/Favorites/FavoriteTeamsSelector";
-import { globalStyles } from "constants/styles";
+import { activeOpacity, Colors, globalStyles } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
+import { Link } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useWatch, type Control } from "react-hook-form";
+import { Controller, useWatch, type Control } from "react-hook-form";
 import {
   Animated,
   Easing,
   Image,
   ImageSourcePropType,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -540,6 +543,72 @@ export default function SignUpForm({
             />
           </View>
         </View>
+      )}
+
+      {signupStep === TOTAL_STEPS && (
+        <Controller
+          control={control}
+          name="acceptedTerms"
+          render={({ field, fieldState }) => (
+            <View style={[styles.field, styles.agreementField]}>
+              <View style={styles.agreementRow}>
+                <Pressable
+                  ref={field.ref}
+                  accessibilityRole="checkbox"
+                  accessibilityLabel="I agree to the Terms & Privacy Policy"
+                  accessibilityState={{
+                    checked: field.value,
+                    disabled: isSubmitting,
+                  }}
+                  aria-checked={field.value}
+                  aria-required
+                  aria-invalid={fieldState.invalid}
+                  disabled={isSubmitting}
+                  onPress={() => field.onChange(!field.value)}
+                  {...(Platform.OS === "web" && {
+                    onKeyDown: (event) => {
+                      if (event.nativeEvent.key === " " && !isSubmitting) {
+                        event.preventDefault();
+                        field.onChange(!field.value);
+                      }
+                    },
+                  })}
+                  style={({ pressed }) => [
+                    styles.agreementCheckbox,
+                    pressed && { opacity: activeOpacity },
+                  ]}
+                >
+                  <Ionicons
+                    name={field.value ? "checkbox" : "square-outline"}
+                    size={22}
+                    color={Colors[resolvedColorScheme].text}
+                    aria-hidden
+                  />
+                  <Text style={[global.text, styles.agreementLabel]}>
+                    I agree to the Terms &amp;
+                  </Text>
+                </Pressable>
+                <Link
+                  href="https://thetemposports.com/privacy/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={[global.textMedium, styles.agreementLink]}
+                >
+                  Privacy Policy
+                </Link>
+              </View>
+              {fieldState.error?.message && (
+                <Text
+                  accessibilityRole="alert"
+                  accessibilityLiveRegion="polite"
+                  style={styles.fieldErrorText}
+                >
+                  {fieldState.error.message}
+                </Text>
+              )}
+            </View>
+          )}
+        />
       )}
 
       <Button

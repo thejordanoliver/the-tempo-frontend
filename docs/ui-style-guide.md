@@ -139,6 +139,15 @@ when an approved redesign changes a shared pattern.
   development routes `/design-preview/ticker` and
   `/design-preview/notification-banners` to preview those surfaces.
 
+## Home loading and errors
+
+The favorites strip and scores list use their matching skeletons on initial
+load and [ListStatus](../components/ListStatus.tsx) for feedback
+alongside content. Keep available favorites and game cards visible through
+partial failures. While retrying, keep the status in place and disable its
+action. Show the scores empty state after the schedule requests succeed and
+there are no games to show.
+
 ## Playoff matchup cards
 
 Bracket cards follow the square game card composition: a compact headline above

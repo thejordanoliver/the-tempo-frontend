@@ -1,4 +1,3 @@
-import { getTeamHref, getTeamSport } from "utils/navigation/teamNavigation";
 import Dropdown from "@/components/Dropdown";
 import HeadingTwo from "@/components/Headings/HeadingTwo";
 import { StandingsSkeleton } from "@/components/Skeletons/StandingsSkeleton";
@@ -25,7 +24,9 @@ import {
   View,
 } from "react-native";
 import { StandingsStyles } from "styles/LeagueStyles/StandingsStyles";
+import { getTeamHref, getTeamSport } from "utils/navigation/teamNavigation";
 import { getDefaultCollegePollType } from "utils/standings/collegeRankings";
+import { isVolleyballLeague } from "utils/volleyball";
 
 type Props = {
   league: League;
@@ -69,15 +70,26 @@ export default function Rankings({ league }: Props) {
     null,
   );
   const isHockey = league === "mch" || league === "wch";
+  const isVolleyball = isVolleyballLeague(league);
   const baseballPollType =
     league === "cb" ? "d1baseball" : league === "sb" ? "d1softball" : null;
+
+  const volleyballPollOptions: { label: string; value: CollegePollType }[] =
+    rankings.length
+      ? rankings.map((poll) => ({
+          label: poll.type === "coaches" ? "AVCA Poll" : POLL_TITLES[poll.type],
+          value: poll.type,
+        }))
+      : [{ label: "AVCA Poll", value: "coaches" }];
 
   const pollOptions: { label: string; value: CollegePollType }[] =
     baseballPollType
       ? [{ label: POLL_TITLES[baseballPollType], value: baseballPollType }]
-      : POLL_OPTIONS.filter(
-          (option) => !option.league || option.league === league,
-        );
+      : isVolleyball
+        ? volleyballPollOptions
+        : POLL_OPTIONS.filter(
+            (option) => !option.league || option.league === league,
+          );
   if (
     league === "cb" ||
     (league === "sb" && rankings.some((poll) => poll.type === "tournament"))
@@ -96,7 +108,10 @@ export default function Rankings({ league }: Props) {
     : selectedPollMode &&
         pollOptions.some((option) => option.value === selectedPollMode)
       ? selectedPollMode
-      : (baseballPollType ?? getDefaultCollegePollType(rankings));
+      : (baseballPollType ??
+          (isVolleyball
+            ? volleyballPollOptions[0].value
+            : getDefaultCollegePollType(rankings)));
 
   if (loading) {
     return <StandingsSkeleton variant="rankings" />;

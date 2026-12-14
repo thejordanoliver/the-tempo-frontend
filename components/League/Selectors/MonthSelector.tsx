@@ -153,6 +153,8 @@ export default function MonthSelector({
       <ScrollView
         ref={scrollRef}
         horizontal
+        accessibilityRole="tablist"
+        accessibilityLabel="Schedule months"
         showsHorizontalScrollIndicator={false}
         snapToInterval={itemStep}
         decelerationRate="fast"
@@ -183,6 +185,7 @@ export default function MonthSelector({
               style={styles.item}
               accessibilityRole="tab"
               accessibilityState={{ selected: isSelected }}
+              aria-selected={isSelected}
               accessibilityLabel={`${label}, ${count} ${gameLabel}`}
             >
               <Text

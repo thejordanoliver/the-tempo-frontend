@@ -64,7 +64,8 @@ export type NotificationTeamSport =
   | "football"
   | "baseball"
   | "hockey"
-  | "soccer";
+  | "soccer"
+  | "volleyball";
 
 export type TeamNotificationSubscription = {
   sport: NotificationTeamSport;
