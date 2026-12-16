@@ -29,6 +29,7 @@ import {
 } from "types/favorites";
 import type { Team } from "types/types";
 import { subscribeAuthSession } from "utils/apiClient";
+import { getAuthSessionVersion } from "utils/auth/authSessionLifecycle";
 import { removeCachedUserProfile } from "utils/profile/userProfileCache";
 import { useNotifications } from "contexts/NotificationContext";
 import { useFavoriteSports } from "./useFavoriteSports";
@@ -57,6 +58,7 @@ export function useFavoriteTeams() {
   const [search, setSearch] = useState("");
   const [favorites, setFavorites] = useState<FavoriteTeamKey[]>([]);
   const [userId, setUserId] = useState<number | null>(null);
+  const [sessionVersion, setSessionVersion] = useState(getAuthSessionVersion);
   const [isLoading, setIsLoading] = useState(false);
   const [teamFavoritesError, setTeamFavoritesError] = useState(false);
   const [isGridView, setIsGridView] = useState(true);
@@ -74,7 +76,7 @@ export function useFavoriteTeams() {
     refreshTeamSubscriptions,
     removeUnfavoritedTeamSubscriptions,
   } = useNotifications();
-  const favoriteSportsState = useFavoriteSports(userId);
+  const favoriteSportsState = useFavoriteSports(userId, sessionVersion);
   const { clearFavoriteSports } = favoriteSportsState;
 
   const getTeamId = (team: TeamWithLeague) => {
@@ -197,6 +199,7 @@ export function useFavoriteTeams() {
         currentUserIdRef.current = nextUserId;
         hasLoadedFavoritesRef.current = true;
         setUserId(nextUserId);
+        setSessionVersion(getAuthSessionVersion());
 
         const storageKey = getFavoritesStorageKey(nextUserId);
 

@@ -1,24 +1,54 @@
 import { Ionicons } from "@expo/vector-icons";
+import Button from "components/Buttons/Button";
+import CropEditorSlider from "components/CropEditorSlider";
 import { Colors } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
-import * as ImageManipulator from "expo-image-manipulator";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ImageManipulator,
+  SaveFormat,
+  type ImageManipulatorContext,
+  type ImageRef,
+} from "expo-image-manipulator";
+import { useCropFilterPreview } from "hooks/useCropFilterPreview";
+import { useReducedMotion } from "hooks/useReducedMotion";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   ActivityIndicator,
-  Alert,
   Animated,
   Image,
   Modal,
-  PanResponder,
-  Pressable,
   Text,
-  TouchableOpacity,
   useWindowDimensions,
   View,
+  type GestureResponderEvent,
+  type NativeTouchEvent,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Svg, { Circle, Defs, G, Line, Mask, Rect } from "react-native-svg";
 import { cropEditorModalStyles } from "styles/ModalsStyles/CropEditorModalStyles";
 import { PROFILE_BANNER_HEIGHT } from "styles/ProfileStyles/ProfileScreenStyles";
+import {
+  cropFilters,
+  releaseCropPreview,
+  saveCropFilter,
+  type CropFilter,
+} from "utils/ui/cropFilters";
+import {
+  calculateCropRect,
+  initialCropTransform,
+  MAX_CROP_ZOOM,
+  transformCrop,
+  type CropTransform,
+  type Point,
+  type Size,
+} from "utils/ui/cropGeometry";
 
 type CropMode = "profile" | "banner" | "post";
 
@@ -30,22 +60,12 @@ type CropEditorModalProps = {
   mode: CropMode;
 };
 
-type Coordinate = { x: number; y: number };
-type Size = { width: number; height: number };
-
 type CropConfig = {
   cropWidth: number;
   cropHeight: number;
   outputWidth: number;
   outputHeight: number;
   isProfile: boolean;
-};
-
-type CropRect = {
-  originX: number;
-  originY: number;
-  width: number;
-  height: number;
 };
 
 const PROFILE_VIEWPORT_SIZE = 300;
@@ -57,53 +77,54 @@ const BANNER_OUTPUT_WIDTH = 1500;
 const POST_WIDTH = 1080;
 const POST_HEIGHT = 1350;
 
-const MIN_SCALE = 1;
-const MAX_SCALE = 4;
+const STAGE_GUTTER = 16;
+const CENTER = { x: 0, y: 0 };
 
-// Rotation is disabled until the crop mapper supports rotated viewports with
-// the same precision as pan and pinch. Shipping inaccurate rotation would make
-// the saved image diverge from the visible crop box.
-const ROTATION_ENABLED = false;
+const CROP_TITLES: Record<CropMode, string> = {
+  profile: "Crop profile photo",
+  banner: "Crop banner",
+  post: "Crop post photo",
+};
 
-const clamp = (value: number, min: number, max: number) =>
-  Math.min(max, Math.max(min, value));
-
-const getCropConfig = (mode: CropMode, windowWidth: number): CropConfig => {
+const getCropConfig = (
+  mode: CropMode,
+  windowWidth: number,
+  stage: Size,
+): CropConfig => {
   const safeWindowWidth = Math.max(1, windowWidth);
-
-  if (mode === "profile") {
-    const cropSize = Math.min(PROFILE_VIEWPORT_SIZE, safeWindowWidth * 0.82);
-
-    return {
-      cropWidth: cropSize,
-      cropHeight: cropSize,
+  const formats = {
+    profile: {
+      aspectRatio: 1,
+      preferredWidth: Math.min(PROFILE_VIEWPORT_SIZE, safeWindowWidth * 0.82),
       outputWidth: PROFILE_OUTPUT_SIZE,
-      outputHeight: PROFILE_OUTPUT_SIZE,
-      isProfile: true,
-    };
-  }
-
-  if (mode === "banner") {
-    const bannerAspectRatio = safeWindowWidth / PROFILE_BANNER_HEIGHT;
-    const cropWidth = safeWindowWidth * BANNER_VIEWPORT_WIDTH_RATIO;
-
-    return {
-      cropWidth,
-      cropHeight: cropWidth / bannerAspectRatio,
+    },
+    banner: {
+      aspectRatio: safeWindowWidth / PROFILE_BANNER_HEIGHT,
+      preferredWidth: safeWindowWidth * BANNER_VIEWPORT_WIDTH_RATIO,
       outputWidth: BANNER_OUTPUT_WIDTH,
-      outputHeight: Math.round(BANNER_OUTPUT_WIDTH / bannerAspectRatio),
-      isProfile: false,
-    };
-  }
-
-  const cropWidth = Math.min(safeWindowWidth * 0.9, POST_WIDTH);
+    },
+    post: {
+      aspectRatio: POST_WIDTH / POST_HEIGHT,
+      preferredWidth: Math.min(safeWindowWidth * 0.9, POST_WIDTH),
+      outputWidth: POST_WIDTH,
+    },
+  };
+  const { aspectRatio, preferredWidth, outputWidth } = formats[mode];
+  const cropWidth = Math.max(
+    0,
+    Math.min(
+      preferredWidth,
+      stage.width - 2 * STAGE_GUTTER,
+      (stage.height - 2 * STAGE_GUTTER) * aspectRatio,
+    ),
+  );
 
   return {
     cropWidth,
-    cropHeight: (cropWidth * POST_HEIGHT) / POST_WIDTH,
-    outputWidth: POST_WIDTH,
-    outputHeight: POST_HEIGHT,
-    isProfile: false,
+    cropHeight: cropWidth / aspectRatio,
+    outputWidth,
+    outputHeight: Math.max(1, Math.round(outputWidth / aspectRatio)),
+    isProfile: mode === "profile",
   };
 };
 
@@ -124,59 +145,126 @@ const getCoverSize = (
   return { width, height: width / imageRatio };
 };
 
-const getDistance = (
-  touches: readonly Readonly<{ pageX: number; pageY: number }>[],
-) => {
-  const [a, b] = touches;
-  return Math.hypot(b.pageX - a.pageX, b.pageY - a.pageY);
+type TouchPose = {
+  key: string;
+  midpoint: Point;
+  anchor: Point;
+  distance: number;
 };
 
-const calculateCropRect = (
-  imageSize: Size,
-  displayedImageSize: Size,
-  cropSize: Size,
-  offset: Coordinate,
-  scale: number,
-): CropRect => {
-  const imagePixelsPerScreenX = imageSize.width / displayedImageSize.width;
-  const imagePixelsPerScreenY = imageSize.height / displayedImageSize.height;
+function getTouchPose(
+  touches: readonly NativeTouchEvent[],
+  stage: Size,
+): TouchPose | null {
+  const [a, b] = touches;
+  if (!a || touches.length > 2) return null;
 
-  const width = clamp(
-    Math.round((cropSize.width / scale) * imagePixelsPerScreenX),
-    1,
-    imageSize.width,
-  );
-  const height = clamp(
-    Math.round((cropSize.height / scale) * imagePixelsPerScreenY),
-    1,
-    imageSize.height,
-  );
-
-  // The preview is a clipped viewport. The image is rendered with cover sizing,
-  // centered in that viewport, scaled around its center, then translated by
-  // offset. This inverts that exact visual transform back into source pixels.
-  const sourceX =
-    (displayedImageSize.width / 2 - (cropSize.width / 2 + offset.x) / scale) *
-    imagePixelsPerScreenX;
-  const sourceY =
-    (displayedImageSize.height / 2 - (cropSize.height / 2 + offset.y) / scale) *
-    imagePixelsPerScreenY;
+  // Keep the same finger order even if the platform reorders the touch list.
+  const [first, second] = b && b.identifier < a.identifier ? [b, a] : [a, b];
+  const dx = second ? second.pageX - first.pageX : 0;
+  const dy = second ? second.pageY - first.pageY : 0;
+  const distance = second ? Math.hypot(dx, dy) : 1;
+  if (!distance) return null;
 
   return {
-    originX: clamp(
-      Math.round(sourceX),
-      0,
-      Math.max(0, imageSize.width - width),
-    ),
-    originY: clamp(
-      Math.round(sourceY),
-      0,
-      Math.max(0, imageSize.height - height),
-    ),
-    width,
-    height,
+    key: second
+      ? `${first.identifier}:${second.identifier}`
+      : String(first.identifier),
+    midpoint: { x: first.pageX + dx / 2, y: first.pageY + dy / 2 },
+    anchor: {
+      x: first.locationX + dx / 2 - stage.width / 2,
+      y: first.locationY + dy / 2 - stage.height / 2,
+    },
+    distance,
   };
-};
+}
+
+function CropGuide({
+  stage,
+  cropSize,
+  isProfile,
+}: {
+  stage: Size;
+  cropSize: Size;
+  isProfile: boolean;
+}) {
+  const maskId = useId();
+  const left = (stage.width - cropSize.width) / 2;
+  const top = (stage.height - cropSize.height) / 2;
+  const frame = isProfile ? (
+    <Circle
+      cx={stage.width / 2}
+      cy={stage.height / 2}
+      r={cropSize.width / 2}
+      fill="#000"
+    />
+  ) : (
+    <Rect
+      x={left}
+      y={top}
+      width={cropSize.width}
+      height={cropSize.height}
+      fill="#000"
+    />
+  );
+
+  return (
+    <Svg width={stage.width} height={stage.height} accessible={false}>
+      <Defs>
+        <Mask
+          id={maskId}
+          x={0}
+          y={0}
+          width={stage.width}
+          height={stage.height}
+          maskUnits="userSpaceOnUse"
+        >
+          <Rect width={stage.width} height={stage.height} fill={Colors.white} />
+          {frame}
+        </Mask>
+      </Defs>
+      <Rect
+        width={stage.width}
+        height={stage.height}
+        fill={Colors.black}
+        opacity={0.76}
+        mask={`url(#${maskId})`}
+      />
+      {!isProfile &&
+        [1 / 3, 2 / 3].map((fraction) => {
+          const x = left + cropSize.width * fraction;
+          const y = top + cropSize.height * fraction;
+
+          return (
+            <G key={fraction} stroke={Colors.white} opacity={0.44}>
+              <Line x1={x} y1={top} x2={x} y2={top + cropSize.height} />
+              <Line x1={left} y1={y} x2={left + cropSize.width} y2={y} />
+            </G>
+          );
+        })}
+      {isProfile ? (
+        <Circle
+          cx={stage.width / 2}
+          cy={stage.height / 2}
+          r={cropSize.width / 2}
+          fill="none"
+          stroke={Colors.white}
+          strokeWidth={1.5}
+        />
+      ) : (
+        <Rect
+          x={left}
+          y={top}
+          width={cropSize.width}
+          height={cropSize.height}
+          fill="none"
+          stroke={Colors.white}
+          strokeWidth={1.5}
+        />
+      )}
+    </Svg>
+  );
+}
 
 export default function CropEditorModal({
   visible,
@@ -188,339 +276,452 @@ export default function CropEditorModal({
   const { width: windowWidth } = useWindowDimensions();
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
+  const iconColor = Colors[resolvedColorScheme].text;
+  const reduceMotion = useReducedMotion();
+  const styles = useMemo(() => cropEditorModalStyles(isDark), [isDark]);
 
+  const [stage, setStage] = useState<Size>({ width: 0, height: 0 });
   const [imageSize, setImageSize] = useState<Size | null>(null);
+  const [imageLoadFailed, setImageLoadFailed] = useState(false);
+  const [cropFailed, setCropFailed] = useState(false);
   const [isCropping, setIsCropping] = useState(false);
+  const [selectedTool, setSelectedTool] = useState<"adjust">();
+  const tool = selectedTool ?? "adjust";
+  const [selectedFilter, setSelectedFilter] = useState<CropFilter>(
+    cropFilters[0],
+  );
+  const [rotation, setRotation] = useState(0);
+  const [zoom, setZoom] = useState(1);
 
-  const currentScale = useRef(MIN_SCALE);
-  const currentOffset = useRef<Coordinate>({ x: 0, y: 0 });
-  const gestureStartOffset = useRef<Coordinate>({ x: 0, y: 0 });
-  const gestureStartScale = useRef(MIN_SCALE);
-  const initialDistance = useRef(0);
-
-  const [animatedOffset] = useState(() => new Animated.ValueXY({ x: 0, y: 0 }));
-  const [animatedScale] = useState(() => new Animated.Value(MIN_SCALE));
+  const currentTransform = useRef(initialCropTransform);
+  const gestureStart = useRef<{
+    pose: TouchPose;
+    transform: CropTransform;
+  } | null>(null);
+  const activeCrop = useRef<symbol | null>(null);
+  const [animatedOffset] = useState(
+    () => new Animated.ValueXY(initialCropTransform.offset),
+  );
+  const [animatedScale] = useState(
+    () => new Animated.Value(initialCropTransform.scale),
+  );
+  const [animatedAngle] = useState(() => new Animated.Value(0));
+  const animatedRotation = useMemo(
+    () =>
+      animatedAngle.interpolate({
+        inputRange: [-180, 180],
+        outputRange: ["-180deg", "180deg"],
+      }),
+    [animatedAngle],
+  );
 
   const cropConfig = useMemo(
-    () => getCropConfig(mode, windowWidth),
-    [mode, windowWidth],
+    () => getCropConfig(mode, windowWidth, stage),
+    [mode, stage, windowWidth],
   );
-
   const cropSize = useMemo(
-    () => ({
-      width: cropConfig.cropWidth,
-      height: cropConfig.cropHeight,
-    }),
+    () => ({ width: cropConfig.cropWidth, height: cropConfig.cropHeight }),
     [cropConfig.cropHeight, cropConfig.cropWidth],
   );
-
   const displayedImageSize = useMemo(
     () =>
-      imageSize
-        ? getCoverSize(imageSize, cropConfig.cropWidth, cropConfig.cropHeight)
-        : { width: 0, height: 0 },
-    [cropConfig.cropHeight, cropConfig.cropWidth, imageSize],
+      imageSize && cropSize.width > 0
+        ? getCoverSize(imageSize, cropSize.width, cropSize.height)
+        : null,
+    [cropSize, imageSize],
+  );
+  const canEdit = !!displayedImageSize && !isCropping;
+  const preview = useCropFilterPreview(
+    imageUri,
+    imageSize,
+    visible && selectedTool !== undefined,
+    selectedFilter,
   );
 
-  const styles = cropEditorModalStyles(
-    isDark,
-    cropConfig.isProfile,
-    cropConfig.cropWidth,
-    cropConfig.cropHeight,
-  );
-
-  const isImageReady =
-    !!imageSize &&
-    displayedImageSize.width > 0 &&
-    displayedImageSize.height > 0;
-  const canSave = isImageReady && !isCropping;
-
-  const clampOffset = useCallback(
-    (offset: Coordinate, scale: number): Coordinate => {
-      if (!displayedImageSize.width || !displayedImageSize.height) {
-        return { x: 0, y: 0 };
-      }
-
-      const scaledWidth = displayedImageSize.width * scale;
-      const scaledHeight = displayedImageSize.height * scale;
-      const maxX = Math.max(0, (scaledWidth - cropConfig.cropWidth) / 2);
-      const maxY = Math.max(0, (scaledHeight - cropConfig.cropHeight) / 2);
-
-      return {
-        x: clamp(offset.x, -maxX, maxX),
-        y: clamp(offset.y, -maxY, maxY),
-      };
+  const updatePreview = useCallback(
+    (transform: CropTransform) => {
+      currentTransform.current = transform;
+      animatedOffset.setValue(transform.offset);
+      animatedScale.setValue(transform.scale);
+      const degrees = (transform.rotation * 180) / Math.PI;
+      animatedAngle.setValue(degrees);
+      setRotation(Math.round(degrees));
+      setZoom(Math.round(transform.zoom * 100) / 100);
     },
-    [cropConfig.cropHeight, cropConfig.cropWidth, displayedImageSize],
+    [animatedAngle, animatedOffset, animatedScale],
   );
+
+  const resetFraming = useCallback(() => {
+    gestureStart.current = null;
+    updatePreview(initialCropTransform);
+    setCropFailed(false);
+  }, [updatePreview]);
 
   useEffect(() => {
     let cancelled = false;
     void Promise.resolve().then(() => {
       if (cancelled) return;
       setImageSize(null);
+      setImageLoadFailed(false);
       setIsCropping(false);
-      currentScale.current = MIN_SCALE;
-      currentOffset.current = { x: 0, y: 0 };
-      animatedScale.setValue(MIN_SCALE);
-      animatedOffset.setValue({ x: 0, y: 0 });
+      setSelectedTool(undefined);
+      setSelectedFilter(cropFilters[0]);
+      resetFraming();
 
-      if (!visible || !imageUri) return;
+      if (!visible) return;
+      if (!imageUri) {
+        setImageLoadFailed(true);
+        return;
+      }
       Image.getSize(
         imageUri,
         (width, height) => {
-          if (!cancelled) setImageSize({ width, height });
+          if (cancelled) return;
+          if (width > 0 && height > 0) setImageSize({ width, height });
+          else setImageLoadFailed(true);
         },
         () => {
-          if (!cancelled) Alert.alert("Error", "Could not load image");
+          if (!cancelled) setImageLoadFailed(true);
         },
       );
     });
 
     return () => {
       cancelled = true;
+      activeCrop.current = null;
     };
-  }, [animatedOffset, animatedScale, imageUri, visible]);
+  }, [imageUri, resetFraming, visible]);
 
   useEffect(() => {
-    if (!isImageReady) return;
-
-    const resetOffset = clampOffset({ x: 0, y: 0 }, MIN_SCALE);
-
-    currentScale.current = MIN_SCALE;
-    currentOffset.current = resetOffset;
-    gestureStartScale.current = MIN_SCALE;
-    gestureStartOffset.current = resetOffset;
-    initialDistance.current = 0;
-    animatedScale.setValue(MIN_SCALE);
-    animatedOffset.setValue(resetOffset);
-  }, [animatedOffset, animatedScale, clampOffset, isImageReady]);
-
-  const finishGesture = useCallback(() => {
-    gestureStartOffset.current = currentOffset.current;
-    gestureStartScale.current = currentScale.current;
-    initialDistance.current = 0;
-  }, []);
-
-  const [panResponder, setPanResponder] = useState(() =>
-    PanResponder.create({}),
-  );
-
-  useEffect(() => {
+    // A resized canvas changes the screen-space offsets used by the crop.
     let cancelled = false;
-    const nextPanResponder = PanResponder.create({
-      onStartShouldSetPanResponder: () => isImageReady,
-      onMoveShouldSetPanResponder: () => isImageReady,
-      onPanResponderGrant: (evt) => {
-        gestureStartOffset.current = currentOffset.current;
-        gestureStartScale.current = currentScale.current;
-
-        if (evt.nativeEvent.touches.length === 2) {
-          initialDistance.current = getDistance(evt.nativeEvent.touches);
-        }
-      },
-      onPanResponderMove: (evt, gesture) => {
-        if (!isImageReady) return;
-
-        const touches = evt.nativeEvent.touches;
-
-        if (touches.length === 1) {
-          const nextOffset = clampOffset(
-            {
-              x: gestureStartOffset.current.x + gesture.dx,
-              y: gestureStartOffset.current.y + gesture.dy,
-            },
-            currentScale.current,
-          );
-
-          currentOffset.current = nextOffset;
-          animatedOffset.setValue(nextOffset);
-          return;
-        }
-
-        if (touches.length === 2) {
-          const distance = getDistance(touches);
-          if (distance <= 0) return;
-
-          if (!initialDistance.current) {
-            initialDistance.current = distance;
-            gestureStartScale.current = currentScale.current;
-          }
-
-          const nextScale = clamp(
-            gestureStartScale.current * (distance / initialDistance.current),
-            MIN_SCALE,
-            MAX_SCALE,
-          );
-          const nextOffset = clampOffset(currentOffset.current, nextScale);
-
-          currentScale.current = nextScale;
-          currentOffset.current = nextOffset;
-          animatedScale.setValue(nextScale);
-          animatedOffset.setValue(nextOffset);
-        }
-      },
-      onPanResponderRelease: finishGesture,
-      onPanResponderTerminate: finishGesture,
-    });
-
     void Promise.resolve().then(() => {
-      if (!cancelled) setPanResponder(nextPanResponder);
+      if (!cancelled) resetFraming();
     });
-
     return () => {
       cancelled = true;
     };
-  }, [animatedOffset, animatedScale, clampOffset, finishGesture, isImageReady]);
+  }, [cropSize, resetFraming]);
 
-  const handleCrop = useCallback(async () => {
-    if (!canSave || !imageSize) return;
+  const startGesture = ({ nativeEvent }: GestureResponderEvent) => {
+    const pose = getTouchPose(nativeEvent.touches, stage);
+    gestureStart.current = pose
+      ? { pose, transform: currentTransform.current }
+      : null;
+  };
 
-    const cropRect = calculateCropRect(
-      imageSize,
-      displayedImageSize,
-      cropSize,
-      currentOffset.current,
-      currentScale.current,
-    );
+  const endGesture = () => {
+    gestureStart.current = null;
+  };
 
-    setIsCropping(true);
-
-    try {
-      const result = await ImageManipulator.manipulateAsync(
-        imageUri,
-        [
-          { crop: cropRect },
-          {
-            resize: {
-              width: cropConfig.outputWidth,
-              height: cropConfig.outputHeight,
-            },
-          },
-        ],
-        {
-          compress: 1,
-          format: ImageManipulator.SaveFormat.PNG,
-        },
-      );
-
-      onCrop(result.uri);
-    } catch {
-      Alert.alert("Error", "Could not crop image");
-    } finally {
-      setIsCropping(false);
+  const moveGesture = ({ nativeEvent }: GestureResponderEvent) => {
+    if (!canEdit || !displayedImageSize) return;
+    const pose = getTouchPose(nativeEvent.touches, stage);
+    const start = gestureStart.current;
+    if (!pose || !start || start.pose.key !== pose.key) {
+      gestureStart.current = pose
+        ? { pose, transform: currentTransform.current }
+        : null;
+      return;
     }
-  }, [
-    canSave,
-    cropConfig,
-    cropSize,
-    displayedImageSize,
-    imageSize,
-    imageUri,
-    onCrop,
-  ]);
+
+    updatePreview(
+      transformCrop(cropSize, displayedImageSize, start.transform, {
+        anchor: start.pose.anchor,
+        translation: {
+          x: pose.midpoint.x - start.pose.midpoint.x,
+          y: pose.midpoint.y - start.pose.midpoint.y,
+        },
+        rotationDelta: 0,
+        zoomFactor: pose.distance / start.pose.distance,
+      }),
+    );
+  };
+
+  const adjustTransform = ({
+    rotation: angle,
+    zoom: magnification,
+  }: {
+    rotation?: number;
+    zoom?: number;
+  }) => {
+    if (!canEdit || !displayedImageSize) return;
+    const start = currentTransform.current;
+    const rotation =
+      angle === undefined ? start.rotation : (angle * Math.PI) / 180;
+    const zoom = magnification ?? start.zoom;
+    updatePreview({
+      ...transformCrop(cropSize, displayedImageSize, start, {
+        anchor: CENTER,
+        translation: CENTER,
+        rotationDelta: rotation - start.rotation,
+        zoomFactor: zoom / start.zoom,
+      }),
+      rotation,
+    });
+  };
+
+  const handleCrop = async () => {
+    if (!canEdit || !imageSize || !displayedImageSize || activeCrop.current)
+      return;
+
+    const transform = currentTransform.current;
+    const request = Symbol();
+    activeCrop.current = request;
+    setIsCropping(true);
+    setCropFailed(false);
+
+    let context: ImageManipulatorContext | undefined;
+    let rotated: ImageRef | undefined;
+    let cropped: ImageRef | undefined;
+    let previewUri: string | undefined;
+    let outputUri: string | undefined;
+    let delivered = false;
+    try {
+      context = ImageManipulator.manipulate(imageUri);
+      if (Math.abs(transform.rotation) > 1e-6) {
+        context.rotate((transform.rotation * 180) / Math.PI);
+        // Each platform rounds the rotated bitmap's expanded bounds differently.
+        rotated = await context.renderAsync();
+        if (activeCrop.current !== request) return;
+      }
+      const cropRect = calculateCropRect(
+        cropSize,
+        displayedImageSize,
+        imageSize,
+        rotated ?? imageSize,
+        transform,
+      );
+      cropped = await context
+        .crop(cropRect)
+        .resize({
+          width: cropConfig.outputWidth,
+          height: cropConfig.outputHeight,
+        })
+        .renderAsync();
+      if (activeCrop.current !== request) return;
+      const result = await cropped.saveAsync({
+        compress: 1,
+        format: SaveFormat.PNG,
+      });
+      previewUri = result.uri;
+      if (activeCrop.current !== request) return;
+      outputUri = selectedFilter.matrix
+        ? await saveCropFilter(previewUri, selectedFilter.matrix)
+        : previewUri;
+      if (activeCrop.current === request) {
+        onCrop(outputUri);
+        delivered = true;
+      }
+    } catch {
+      if (activeCrop.current === request) setCropFailed(true);
+    } finally {
+      if (previewUri && (!delivered || previewUri !== outputUri)) {
+        releaseCropPreview(previewUri);
+      }
+      if (!delivered && outputUri && outputUri !== previewUri) {
+        releaseCropPreview(outputUri);
+      }
+      cropped?.release();
+      rotated?.release();
+      context?.release();
+      if (activeCrop.current === request) {
+        activeCrop.current = null;
+        setIsCropping(false);
+      }
+    }
+  };
+
+  const handleCancel = () => {
+    if (!activeCrop.current) onCancel();
+  };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent>
-      <SafeAreaView style={styles.container}>
+    <Modal
+      accessibilityLabel={CROP_TITLES[mode]}
+      visible={visible}
+      animationType={reduceMotion ? "none" : "fade"}
+      transparent
+      onRequestClose={handleCancel}
+    >
+      <SafeAreaView accessibilityViewIsModal style={styles.container}>
         <View style={styles.wrapper}>
           <View style={styles.header}>
-            <View style={{ width: 40, alignItems: "flex-start" }}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ disabled: isCropping }}
-                accessibilityLabel="Cancel image crop"
-                disabled={isCropping}
-                onPress={onCancel}
-              >
-                <Ionicons
-                  name="close"
-                  size={28}
-                  color={isDark ? Colors.white : Colors.black}
-                />
-              </Pressable>
-            </View>
-
-            <View style={{ flex: 1, alignItems: "center" }}>
-              <Text style={styles.headerTitle}>Crop</Text>
-            </View>
-
-            <View
-              style={{
-                width: ROTATION_ENABLED ? 80 : 64,
-                flexDirection: "row",
-                justifyContent: "flex-end",
-                alignItems: "center",
-                gap: 12,
-              }}
+            <Button
+              accessibilityLabel="Cancel image crop"
+              disabled={isCropping}
+              isDark={isDark}
+              onPress={handleCancel}
+              style={styles.iconButton}
+              variant="text"
             >
-              {ROTATION_ENABLED && (
-                <Pressable
-                  accessibilityState={{ disabled: true }}
-                  accessibilityLabel="Rotate image"
-                  disabled
-                >
-                  <Ionicons
-                    name="refresh"
-                    size={24}
-                    color={isDark ? Colors.white : Colors.black}
-                  />
-                </Pressable>
-              )}
+              <Ionicons
+                accessible={false}
+                name="close"
+                size={30}
+                color={iconColor}
+              />
+            </Button>
 
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityState={{ disabled: !canSave }}
-                disabled={!canSave}
-                onPress={handleCrop}
-              >
-                <Text
-                  style={[
-                    styles.saveText,
-                    !canSave && styles.buttonTextDisabled,
-                  ]}
-                >
-                  {isCropping ? "Saving..." : "Save"}
-                </Text>
-              </TouchableOpacity>
-            </View>
+            <Button
+              accessibilityLabel={isCropping ? "Applying crop" : "Apply crop"}
+              accessibilityState={{ busy: isCropping }}
+              disabled={!canEdit}
+              isDark={isDark}
+              onPress={() => void handleCrop()}
+              style={styles.applyButton}
+              variant="text"
+            >
+              <Ionicons
+                accessible={false}
+                name="checkmark"
+                size={30}
+                color={iconColor}
+              />
+            </Button>
           </View>
 
-          <View style={styles.cropContainer}>
-            <View
-              style={[
-                styles.imageContainer,
-                !isImageReady && styles.loadingContainer,
-              ]}
-              {...panResponder.panHandlers}
-            >
-              {isImageReady ? (
-                <Animated.View
-                  style={{
-                    width: displayedImageSize.width,
-                    height: displayedImageSize.height,
-                    transform: [
-                      { translateX: animatedOffset.x },
-                      { translateY: animatedOffset.y },
-                    ],
-                  }}
-                >
-                  <Animated.Image
-                    source={{ uri: imageUri }}
-                    style={{
-                      width: displayedImageSize.width,
-                      height: displayedImageSize.height,
-                      transform: [{ scale: animatedScale }],
-                    }}
-                    resizeMode="cover"
+          <View
+            style={styles.stage}
+            onLayout={({ nativeEvent: { layout } }) => {
+              const { width, height } = layout;
+              setStage((previous) =>
+                previous.width === width && previous.height === height
+                  ? previous
+                  : { width, height },
+              );
+            }}
+            onStartShouldSetResponder={() => canEdit}
+            onMoveShouldSetResponder={() => canEdit}
+            onResponderGrant={(event) => {
+              startGesture(event);
+              return true;
+            }}
+            onResponderStart={startGesture}
+            onResponderEnd={startGesture}
+            onResponderMove={moveGesture}
+            onResponderRelease={endGesture}
+            onResponderTerminate={endGesture}
+          >
+            {displayedImageSize ? (
+              <>
+                <View pointerEvents="none" style={styles.stageContent}>
+                  <Animated.View
+                    style={[
+                      displayedImageSize,
+                      {
+                        transform: [
+                          { translateX: animatedOffset.x },
+                          { translateY: animatedOffset.y },
+                        ],
+                      },
+                    ]}
+                  >
+                    <Animated.View
+                      style={[
+                        displayedImageSize,
+                        {
+                          transform: [
+                            { rotate: animatedRotation },
+                            { scale: animatedScale },
+                          ],
+                        },
+                      ]}
+                    >
+                      <Image
+                        accessible={false}
+                        fadeDuration={0}
+                        source={{ uri: preview.uri ?? imageUri }}
+                        style={displayedImageSize}
+                        resizeMode="cover"
+                        onError={() => {
+                          if (!preview.uri) {
+                            setImageSize(null);
+                            setImageLoadFailed(true);
+                          }
+                        }}
+                      />
+                    </Animated.View>
+                  </Animated.View>
+                </View>
+                <View pointerEvents="none" style={styles.guide}>
+                  <CropGuide
+                    stage={stage}
+                    cropSize={cropSize}
+                    isProfile={cropConfig.isProfile}
                   />
-                </Animated.View>
-              ) : (
+                </View>
+              </>
+            ) : (
+              <View style={styles.stageContent}>
+                <View style={styles.imageStatus}>
+                  {imageLoadFailed ? (
+                    <Text
+                      accessibilityRole="alert"
+                      style={styles.imageStatusText}
+                    >
+                      Couldn’t load this image.
+                    </Text>
+                  ) : (
+                    <>
+                      <ActivityIndicator color={Colors.white} />
+                      <Text style={styles.imageStatusText}>Loading image…</Text>
+                    </>
+                  )}
+                </View>
+              </View>
+            )}
+            {preview.pending && (
+              <View pointerEvents="none" style={styles.filterProgress}>
                 <ActivityIndicator
-                  color={isDark ? Colors.white : Colors.black}
+                  color={Colors.white}
+                  accessibilityLabel="Loading filter preview"
                 />
+              </View>
+            )}
+            {(cropFailed || preview.failed) && (
+              <Text accessibilityRole="alert" style={styles.cropError}>
+                {cropFailed
+                  ? "Couldn’t apply the crop. Try again."
+                  : "Couldn’t preview this filter."}
+              </Text>
+            )}
+          </View>
+
+          <View style={styles.tools}>
+            <View style={styles.toolsBody}>
+              {tool === "adjust" && (
+                <>
+                  <CropEditorSlider
+                    label="Rotation"
+                    icon="refresh-outline"
+                    value={rotation}
+                    valueText={`${rotation}°`}
+                    minimum={-180}
+                    maximum={180}
+                    step={1}
+                    detent={15}
+                    disabled={!canEdit}
+                    color={iconColor}
+                    styles={styles}
+                    onChange={(value) => adjustTransform({ rotation: value })}
+                  />
+                  <CropEditorSlider
+                    label="Zoom"
+                    icon="search-outline"
+                    value={zoom}
+                    valueText={`${zoom.toFixed(2)}×`}
+                    minimum={1}
+                    maximum={MAX_CROP_ZOOM}
+                    step={0.01}
+                    detent={0.25}
+                    disabled={!canEdit}
+                    color={iconColor}
+                    styles={styles}
+                    onChange={(value) => adjustTransform({ zoom: value })}
+                  />
+                </>
               )}
-              <View pointerEvents="none" style={styles.cropFrame} />
             </View>
           </View>
         </View>

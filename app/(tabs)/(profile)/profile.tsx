@@ -15,13 +15,13 @@ import FollowStats from "components/Profile/FollowStats";
 import ProfileBanner from "components/Profile/ProfileBanner";
 import ProfileHeader from "components/Profile/ProfileHeader";
 import { SkeletonProfileScreen } from "components/Skeletons/SkeletonProfileScreen";
-import { useFavoriteTeamsContext } from "contexts/FavoriteTeamsContext";
 import { usePreferences } from "contexts/PreferencesContext";
 import { useFocusEffect, useNavigation } from "expo-router";
 import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
 import { useProfilePredictions } from "hooks/useProfilePredictions";
 import { useAuth } from "hooks/UserHooks/useAuth";
 import { useProfile } from "hooks/UserHooks/useProfile";
+import { useProfileFavorites } from "hooks/UserHooks/useProfileFavorites";
 import { useScopedRouter } from "hooks/useScopedRouter";
 import {
   cloneElement,
@@ -45,7 +45,6 @@ import { useProfileRefreshStore } from "store/profileRefreshStore";
 import { useSettingsModalStore } from "store/settingsModalStore";
 import { profileStyles } from "styles/ProfileStyles/ProfileScreenStyles";
 import type { ForumPost } from "types/forum";
-import type { LeagueType, Team } from "types/types";
 import { subscribeAuthSession } from "utils/apiClient";
 import {
   getAuthSessionVersion,
@@ -71,17 +70,6 @@ export default function ProfileScreen() {
   const { scrollProps, dragScroll } = useFavoritesDragScroll();
   const navigationContentStyle = useNavigationBarContentStyle();
   const styles = useMemo(() => profileStyles(isDark), [isDark]);
-  const {
-    favorites,
-    userId: favoritesUserId,
-    ready: favoriteTeamsReady,
-    favoriteSports,
-    favoriteSportsLoading,
-    favoriteSportsReady,
-    favoriteSportsError,
-    directoryLoading,
-    allTeams,
-  } = useFavoriteTeamsContext();
   const { width: screenWidth } = useWindowDimensions();
   const numColumns = 3;
   const horizontalPadding = 24;
@@ -118,6 +106,13 @@ export default function ProfileScreen() {
     followingCount,
     loadProfile,
   } = useProfile();
+  const {
+    favoriteTeamsWithLeague,
+    favoriteSports,
+    favoriteSportsLoading,
+    favoriteSportsReady,
+    waitingForFavorites,
+  } = useProfileFavorites(currentUserId);
 
   const { type, targetUserId, openModal, shouldRestore, clearRestore } =
     useFollowersStore();
@@ -228,7 +223,7 @@ export default function ProfileScreen() {
 
       let isActive = true;
 
-      void loadProfile().then((userId) => {
+      void loadProfile({ refresh: shouldRefreshProfile }).then((userId) => {
         if (!isActive || !isAuthSessionCurrent(sessionVersion)) return;
         if (userId !== null) loadedSessionRef.current = sessionVersion;
         if (shouldRefreshProfile) clearProfileRefresh();
@@ -246,39 +241,9 @@ export default function ProfileScreen() {
     ]),
   );
 
-  const favoriteTeamsWithLeague = useMemo<Team[]>(() => {
-    return favorites
-      .map((favorite): Team | null => {
-        const [league, id] = favorite.split(":");
-
-        const team = allTeams.find(
-          (item) => item.league === league && String(item.id) === id,
-        );
-
-        if (!team) {
-          return null;
-        }
-
-        return {
-          ...team,
-          city: team.city ?? undefined,
-          location: team.location ?? undefined,
-          league: league as LeagueType,
-        };
-      })
-      .filter((team): team is Team => team !== null);
-  }, [allTeams, favorites]);
-
-  // The favorites provider starts loading as soon as the session is saved.
-  const waitingForFavorites =
-    currentUserId !== null &&
-    selectedTab === "favorites" &&
-    (!favoriteTeamsReady ||
-      (favoritesUserId === currentUserId &&
-        !favoriteSportsReady &&
-        !favoriteSportsError) ||
-      (directoryLoading && favoriteTeamsWithLeague.length < favorites.length));
-  const showSkeleton = !logoutPreview && (isLoading || waitingForFavorites);
+  const showSkeleton =
+    !logoutPreview &&
+    (isLoading || (selectedTab === "favorites" && waitingForFavorites));
 
   useFocusEffect(
     useCallback(() => {

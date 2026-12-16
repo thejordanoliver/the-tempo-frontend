@@ -34,7 +34,11 @@ async function prepareProfileLogin(
       return;
     }
 
-    await route.fulfill(await (responses[url.pathname] ?? { json: {} }));
+    await route.fulfill(
+      await (responses[url.pathname] ?? {
+        json: url.pathname === profilePath ? loginUser : {},
+      }),
+    );
   });
 
   await page.goto("/login");
@@ -60,10 +64,15 @@ test("sign-in waits to reveal the profile until its data and favorites are ready
     [sportFavoritesPath]: sports.promise,
   });
 
-  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  const loading = page.getByText(
+    "Just a moment while we get things ready for you.",
+  );
   const skeleton = page.getByTestId("skeleton-profile-screen");
   const actions = page.getByRole("button", { name: "Profile actions" });
-  await expect(skeleton).toBeVisible();
+  await expect(page).toHaveURL(/\/profile-loading$/);
+  await expect(loading).toBeVisible();
+  await expect(skeleton).toHaveCount(0);
   await expect(actions).toHaveCount(0);
 
   profile.resolve({
@@ -76,10 +85,13 @@ test("sign-in waits to reveal the profile until its data and favorites are ready
   await page.waitForFunction(
     () => localStorage.getItem("favoriteTeams:v6:7") === '["nba:2"]',
   );
-  await expect(skeleton).toBeVisible();
+  await expect(page).toHaveURL(/\/profile-loading$/);
+  await expect(loading).toBeVisible();
+  await expect(skeleton).toHaveCount(0);
   await expect(actions).toHaveCount(0);
 
   sports.resolve({ json: { favoriteSports: ["nba"] } });
+  await expect(page).toHaveURL(/\/profile$/);
   await expect(skeleton).toHaveCount(0);
   await expect(actions).toBeVisible();
   await expect(page.getByText("Tempo Fan", { exact: true })).toBeVisible();
@@ -92,24 +104,58 @@ test("sign-in waits to reveal the profile until its data and favorites are ready
   expect(requests.filter((path) => path === teamFavoritesPath)).toHaveLength(1);
 });
 
-test("sign-in can display the cached profile when its requests fail", async ({
+test("fast sign-in shows the profile loader for about a second", async ({
   page,
 }) => {
-  const unavailable = { status: 503, json: { error: "Unavailable" } };
+  const routeTimes = new Map<string, number>();
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame()) {
+      routeTimes.set(new URL(frame.url()).pathname, performance.now());
+    }
+  });
+  await prepareProfileLogin(page, {});
+
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(
+    page.getByText("Just a moment while we get things ready for you."),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/profile$/);
+
+  const timeShown =
+    (routeTimes.get("/profile") ?? NaN) -
+    (routeTimes.get("/profile-loading") ?? NaN);
+  expect(timeShown).toBeGreaterThanOrEqual(900);
+});
+
+test("a failed profile request can be retried without signing in again", async ({
+  page,
+}) => {
+  let signInRequests = 0;
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/login") signInRequests += 1;
+  });
   await prepareProfileLogin(page, {
-    [profilePath]: unavailable,
-    [teamFavoritesPath]: unavailable,
-    [sportFavoritesPath]: unavailable,
+    [profilePath]: { status: 503, json: { error: "Unavailable" } },
   });
 
-  await page.getByRole("button", { name: "Sign In", exact: true }).click();
-  await expect(
-    page.getByText(loginUser.fullName, { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByTestId("skeleton-profile-screen")).toHaveCount(0);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByText("Couldn’t load your profile.")).toBeVisible();
+  await expect(page).toHaveURL(/\/profile-loading$/);
   await expect(
     page.getByRole("button", { name: "Profile actions" }),
+  ).toHaveCount(0);
+
+  await page.route(`**${profilePath}`, async (route) => {
+    await route.fulfill({
+      json: { ...loginUser, fullName: "Ready Tempo Fan" },
+    });
+  });
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(
+    page.getByText("Ready Tempo Fan", { exact: true }),
   ).toBeVisible();
+  expect(signInRequests).toBe(1);
 });
 
 test("profiles show the known follow state and keep it across visits", async ({
@@ -146,7 +192,7 @@ test("profiles show the known follow state and keep it across visits", async ({
     );
   });
 
-  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await preload;
   await page.getByRole("tab", { name: "Go to Explore tab" }).click();
   await page.getByRole("button", { name: "Search", exact: true }).click();
@@ -189,90 +235,102 @@ test("profiles show the known follow state and keep it across visits", async ({
   await expect(page.getByRole("button", { name: "7 Followers" })).toBeVisible();
 });
 
-test("wrong-password alert keeps its error text while closing", async ({
+test("sign-in shows errors in the form and clears them when the password changes", async ({
   page,
 }) => {
-  const message = "Incorrect password";
   await page.route("**/api/login", (route) =>
-    route.fulfill({ status: 401, json: { error: message } }),
+    route.fulfill({ status: 401, json: { error: "Incorrect password" } }),
   );
   await page.goto("/login");
-  await page
-    .getByRole("textbox", { name: "Username", exact: true })
-    .fill("tester");
-  await page.getByLabel("Password", { exact: true }).fill("wrong-password");
-  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  await page.getByRole("textbox", { name: "Username" }).fill("tester");
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill("wrong-password");
+  await password.press("Enter");
 
-  const modal = page.getByRole("dialog", { name: "Login failed" });
-  await expect(modal).toHaveAccessibleDescription(message);
-  await expect(modal.getByText(message)).toBeVisible();
-  const ok = modal.getByRole("button", { name: "OK" });
-  await expect(ok).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(ok).toBeFocused();
-  // Capture transient renders that a single assertion after the click could miss.
-  const displayedText = await modal.evaluateHandle((element) => {
-    const seen = new Set([element.textContent]);
-    new MutationObserver(() => {
-      if (element.isConnected) seen.add(element.textContent);
-    }).observe(element, {
-      subtree: true,
-      childList: true,
-      characterData: true,
-    });
-    return seen;
-  });
-  await page.keyboard.press("Escape");
-  await expect(modal).toBeHidden();
-  await expect(
-    page.getByRole("button", { name: "Sign In", exact: true }),
-  ).toBeFocused();
-  for (const text of await displayedText.evaluate((seen) => [...seen])) {
-    expect(text).toContain("Login failed");
-    expect(text).toContain(message);
-  }
+  const error = page
+    .getByRole("alert")
+    .filter({ hasText: "Incorrect password" });
+  await expect(error).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await password.fill("another-password");
+  await expect(error).toHaveCount(0);
 });
 
-test("auth tabs work on mobile web and validate empty submissions", async ({
+test("remember me restores the username and can be turned off", async ({
+  page,
+}) => {
+  await prepareProfileLogin(page, {});
+  const remember = page.getByRole("checkbox", { name: "Remember me" });
+  await expect(remember).not.toBeChecked();
+  await remember.press("Space");
+  await expect(remember).toBeChecked();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+
+  await page.goto("/login");
+  const username = page.getByRole("textbox", { name: "Username", exact: true });
+  const password = page.getByLabel("Password", { exact: true });
+  await expect(username).toHaveValue(loginUser.username);
+  await expect(password).toHaveValue("");
+  await expect(remember).toBeChecked();
+  await remember.click();
+  await password.fill("test-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+
+  await page.goto("/login");
+  await expect(username).toHaveValue("");
+  await expect(remember).not.toBeChecked();
+});
+
+test("sign-in and sign-up use inline links and validate empty submissions", async ({
   page,
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/login");
+
   await expect(
-    page.getByRole("textbox", { name: "Username", exact: true }),
+    page.getByRole("heading", { name: "Welcome back" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  await expect(page.getByRole("tab")).toHaveCount(0);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(
-    page.getByText("Please enter your username.", { exact: true }),
+    page.getByText("Enter your username.", { exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "OK", exact: true }).click();
-  await page
-    .getByRole("tab", { name: "Switch to sign up tab", exact: true })
-    .click();
-  await expect(page.getByPlaceholder("Display name")).toBeVisible();
-  await page.getByRole("button", { name: "Next", exact: true }).click();
+
+  await page.getByRole("button", { name: "Sign up", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Create your account" }),
+  ).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Email" })).toBeVisible();
+  await page.getByRole("button", { name: "Create account" }).click();
   await expect(
     page.getByText("Display name is required.", { exact: true }),
   ).toBeVisible();
-  await expect(page.getByPlaceholder("Display name")).toBeVisible();
-  await expect(page.getByPlaceholder("johndoe@example.com")).not.toBeVisible();
-  await page
-    .getByRole("tab", { name: "Switch to sign in tab", exact: true })
-    .click();
+
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(
-    page.getByRole("textbox", { name: "Username", exact: true }),
+    page.getByRole("heading", { name: "Welcome back" }),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+async function completeRegistrationFields(page: Page) {
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Sign up", exact: true }).click();
+  await page.getByRole("textbox", { name: "Display name" }).fill("Tempo Fan");
+  await page
+    .getByRole("textbox", { name: "Username", exact: true })
+    .fill("tempo.fan");
+  await page.getByRole("textbox", { name: "Email" }).fill("fan@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("TempoFan123!");
+}
 
 test("sign-up requires agreement before submitting the registration", async ({
   page,
 }) => {
   let signupRequests = 0;
-  await page.route("**/api/signup/check-availability", (route) =>
-    route.fulfill({ json: { available: true } }),
-  );
   await page.route("**/api/signup", (route) => {
     signupRequests += 1;
     return route.fulfill({
@@ -281,74 +339,152 @@ test("sign-up requires agreement before submitting the registration", async ({
     });
   });
 
-  await page.goto("/login");
-  await page.getByRole("tab", { name: "Switch to sign up tab" }).click();
-  await page.getByPlaceholder("Display name").fill("Tempo Fan");
-  await page
-    .getByPlaceholder("Username", { exact: true })
-    .last()
-    .fill("tempo.fan");
-
-  const next = page.getByRole("button", { name: "Next", exact: true });
-  await next.click();
-  await page.getByPlaceholder("johndoe@example.com").fill("fan@example.com");
-  await page
-    .getByPlaceholder("Password", { exact: true })
-    .last()
-    .fill("TempoFan123!");
-  await page.getByPlaceholder("Confirm Password").fill("TempoFan123!");
-  await next.click();
-  await expect(
-    page.getByText("Select Favorites", { exact: true }),
-  ).toBeVisible();
-  await next.click();
-  await expect(page.getByText("Upload Images", { exact: true })).toBeVisible();
-  await next.click();
-
+  await completeRegistrationFields(page);
   const agreement = page.getByRole("checkbox", {
-    name: "I agree to the Terms & Privacy Policy",
+    name: "I agree to the Terms and Privacy Policy",
   });
-  const signup = page.getByRole("button", { name: "Sign Up", exact: true });
+  const signup = page.getByRole("button", { name: "Create account" });
   const error = page.getByText(
-    "Agree to the Terms & Privacy Policy to continue.",
+    "Agree to the Terms and Privacy Policy to continue.",
   );
-  await expect(agreement).toBeVisible();
   await expect(agreement).not.toBeChecked();
   await expect(
-    page.getByRole("link", { name: "Privacy Policy" }),
+    page.getByRole("link", { name: "Terms and Privacy Policy" }),
   ).toHaveAttribute("href", "https://thetemposports.com/privacy/");
 
   await signup.click();
   await expect(error).toBeVisible();
   expect(signupRequests).toBe(0);
-
   await agreement.press("Space");
   await expect(agreement).toBeChecked();
   await expect(error).toBeHidden();
-  await agreement.click();
-  await expect(agreement).not.toBeChecked();
-  await signup.click();
-  await expect(error).toBeVisible();
-  expect(signupRequests).toBe(0);
-
-  await agreement.click();
   await signup.click();
   await expect(page.getByText("Test registration response")).toBeVisible();
   expect(signupRequests).toBe(1);
 });
 
-test("password recovery opens from sign in without an account", async ({
+for (const action of ["skip", "save"] as const) {
+  test(`sign-up lets a new user ${action} optional favorites before opening their profile`, async ({
+    page,
+  }) => {
+    await page.routeWebSocket(/.*/, (socket) => socket.close());
+    const profile = Promise.withResolvers<ProfileFixture>();
+    let teamWrites = 0;
+    await page.route("**/*", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin === "http://127.0.0.1:4173") return route.continue();
+
+      if (url.pathname === "/api/signup") {
+        const body = route.request().postData() ?? "";
+        expect(body).toContain('name="email"');
+        expect(body).not.toMatch(
+          /name="(favoriteTeams|favoriteSports|profileImage|bannerImage)"/,
+        );
+        return route.fulfill({
+          json: {
+            accessToken: "tempo-e2e-access",
+            refreshToken: "tempo-e2e-refresh",
+            user: loginUser,
+          },
+        });
+      }
+
+      if (url.pathname === profilePath) {
+        return route.fulfill(await profile.promise);
+      }
+
+      if (url.pathname === teamFavoritesPath) {
+        const selecting = route.request().method() === "PATCH";
+        if (selecting) teamWrites += 1;
+        return route.fulfill({
+          json: {
+            favoriteTeamIds: selecting
+              ? route.request().postDataJSON().favoriteTeams
+              : [],
+          },
+        });
+      }
+
+      return route.fulfill({
+        json: url.pathname === sportFavoritesPath ? { favoriteSports: [] } : {},
+      });
+    });
+
+    await completeRegistrationFields(page);
+    await page
+      .getByRole("checkbox", {
+        name: "I agree to the Terms and Privacy Policy",
+      })
+      .click();
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Pick your favorites" }),
+    ).toBeVisible();
+
+    const save = page.getByRole("button", { name: "Save", exact: true });
+    await expect(save).toBeVisible();
+    await expect(save).toBeDisabled();
+
+    if (action === "save") {
+      const team = page.getByRole("checkbox", { name: /Celtics/ });
+      await team.click();
+      await expect(save).toBeEnabled();
+      await team.click();
+      await expect(save).toBeVisible();
+      await expect(save).toBeDisabled();
+      await team.click();
+      await save.click();
+    } else {
+      await page.getByRole("button", { name: "Skip for now" }).click();
+    }
+
+    await expect(page).toHaveURL(/\/profile-loading$/);
+    await expect(
+      page.getByText("Just a moment while we get things ready for you."),
+    ).toBeVisible();
+    await expect(page.getByTestId("skeleton-profile-screen")).toHaveCount(0);
+    profile.resolve({ json: { ...loginUser, fullName: "New Tempo Fan" } });
+    await expect(page).toHaveURL(/\/profile$/);
+    await expect(
+      page.getByText("New Tempo Fan", { exact: true }),
+    ).toBeVisible();
+    expect(teamWrites).toBe(action === "save" ? 1 : 0);
+  });
+}
+
+test("password recovery verifies an email code and returns to sign in", async ({
   page,
 }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route("**/api/forgot-password", (route) =>
+    route.fulfill({ json: {} }),
+  );
+  await page.route("**/api/verify-reset-code", (route) =>
+    route.fulfill({ json: {} }),
+  );
+  await page.route("**/api/reset-password", (route) =>
+    route.fulfill({ json: {} }),
+  );
   await page.goto("/login");
   await page
-    .getByRole("button", { name: "Forgot Password?", exact: true })
+    .getByRole("button", { name: "Forgot password?", exact: true })
     .click();
   await expect(page).toHaveURL(/\/forgot-password$/);
-  await expect(page.getByPlaceholder("Email", { exact: true })).toBeVisible();
-  expect(errors).toEqual([]);
+  await page.getByRole("textbox", { name: "Email" }).fill("fan@example.com");
+  await page.getByRole("button", { name: "Send reset code" }).click();
+  await page.getByRole("textbox", { name: "Reset code" }).fill("246810");
+  await page.getByRole("button", { name: "Verify code" }).click();
+  await page
+    .getByLabel("New password", { exact: true })
+    .fill("NewPassword123!");
+  await page
+    .getByLabel("Confirm new password", { exact: true })
+    .fill("NewPassword123!");
+  await page.getByRole("button", { name: "Update password" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Password updated" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Back to sign in" }).click();
+  await expect(page).toHaveURL(/\/login$/);
 });
 
 test("profile drag-to-reorder saves teams and sports independently", async ({
@@ -420,7 +556,7 @@ test("profile drag-to-reorder saves teams and sports independently", async ({
     });
   }
 
-  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   const editOrder = page.getByRole("button", { name: "Reorder favorites" });
   await expect(editOrder).toHaveCount(1);
   await editOrder.click();

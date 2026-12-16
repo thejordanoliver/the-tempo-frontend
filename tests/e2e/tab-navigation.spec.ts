@@ -91,7 +91,7 @@ test("Home preserves its stack across tab switches and returns to its root on re
     exact: true,
   });
   await standingsTab.click();
-  const standings = page.getByText("No standings available", { exact: true });
+  const standings = page.getByRole("button", { name: "Select rankings poll" });
   await expect(standings).toBeVisible();
 
   // Repeat to catch stack resets as well as loss of the league's local UI state.

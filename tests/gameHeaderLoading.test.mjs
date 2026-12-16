@@ -52,7 +52,6 @@ function createHeaderHarness(sport) {
     navigation: { setOptions: (next) => (options = next), goBack: back },
     router: { back },
     isLoading: true,
-    loading: true,
     home: undefined,
     away: undefined,
     homeCode: "TBD",
@@ -70,6 +69,7 @@ function createHeaderHarness(sport) {
     league: sport,
     neutralSite: false,
     gameNotificationsEnabled: false,
+    canNotify: true,
     isFinal: false,
     openGameNotificationSettings() {},
     game: undefined,
@@ -105,8 +105,7 @@ function createHeaderHarness(sport) {
     vm.runInContext("configureHeader()", context);
     assert.equal(typeof options?.header, "function");
     const header = options.header();
-    const isPending =
-      context.isLoading && (sport !== "volleyball" || context.loading);
+    const isPending = context.isLoading;
     assert.equal(
       header?.type,
       isPending ? GameHeaderPlaceholder : CustomHeader,
@@ -154,7 +153,7 @@ for (const sport of sports) {
       undefined,
       "route metadata stays hidden while loading",
     );
-    const loaded = renderHeader({ isLoading: false, loading: false });
+    const loaded = renderHeader({ isLoading: false });
 
     if (sport !== "racing" && sport !== "tennis") {
       assert.equal(loaded.tabName, "Game");
@@ -164,15 +163,16 @@ for (const sport of sports) {
       assert.equal(loaded.tabName, sport === "racing" ? "Grand Prix" : "Open");
     }
 
-    const refreshing = renderHeader({ isLoading: true, loading: true });
+    const refreshing = renderHeader({ isLoading: true });
     assert.equal(refreshing.tabName, undefined);
   });
 }
 
 test("volleyball restores navigation when a match request fails", () => {
   const renderHeader = createHeaderHarness("volleyball");
-  const header = renderHeader({ isLoading: true, loading: false });
-  assert.ok(header.title || header.tabName);
+  const header = renderHeader({ isLoading: false });
+  assert.equal(header.title, "Match Details");
+  assert.equal(header.onToggleNotifications, undefined);
 });
 
 function loadComponent(file, modules) {

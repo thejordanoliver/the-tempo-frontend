@@ -59,6 +59,10 @@ export function resolveTeamRoute(
       league: resolveSoccerTeamLeague(teamId, legacySport ? segment : league),
     };
   }
+  if (segment === "volleyball" || legacySport === "volleyball") {
+    const id = Number(teamId);
+    if (!Number.isSafeInteger(id) || id < 1) return;
+  }
   if (legacySport) return { sport: legacySport, league: segment } as TeamRoute;
 
   // Team IDs overlap across leagues. A sport URL needs its league to identify a team.

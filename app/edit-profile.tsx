@@ -1,10 +1,10 @@
-import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
-import { useScopedRouter } from "hooks/useScopedRouter";
 // screens/EditProfileScreen.tsx
 import { zodResolver } from "@hookform/resolvers/zod";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
 import { useNavigation } from "expo-router";
+import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
+import { useScopedRouter } from "hooks/useScopedRouter";
 import {
   useCallback,
   useEffect,
@@ -543,7 +543,6 @@ export default function EditProfileScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      keyboardVerticalOffset={Platform.OS === "ios" ? 80 : 0}
       style={styles.container}
     >
       <ScrollView
@@ -661,7 +660,7 @@ const styles = StyleSheet.create({
   },
   formContainer: {
     gap: 14,
-    paddingTop: 64,
+    paddingTop: 4,
     paddingHorizontal: 12,
     paddingBottom: 24,
   },

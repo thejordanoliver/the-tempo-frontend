@@ -20,6 +20,7 @@ import { getSBTeamLogo } from "constants/teamsSB";
 import { getWNBATeamLogo } from "constants/teamsWNBA";
 import { useFavoriteTeamsContext } from "contexts/FavoriteTeamsContext";
 import { usePreferences } from "contexts/PreferencesContext";
+import * as Haptics from "expo-haptics";
 import { useSegments } from "expo-router";
 import {
   applyFavoriteOrder,
@@ -350,6 +351,10 @@ export default function ProfileFavoritesSection({
         }
         delayLongPress={300}
         onLongPress={() => {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(
+            (error) =>
+              console.warn("Failed to trigger haptic feedback:", error),
+          );
           setPreviewSport(sport);
           setModalVisible(true);
           requestAnimationFrame(() => previewSheetRef.current?.present());

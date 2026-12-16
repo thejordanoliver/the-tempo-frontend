@@ -22,6 +22,7 @@ export default function BracketByeCard({ node, isDark, onTeamPress }: Props) {
 
   return (
     <View
+      testID={`bracket-${node.key}`}
       style={[
         styles.card,
         { left: node.x, top: node.y + BRACKET_HEADER_HEIGHT },

@@ -50,7 +50,7 @@ when an approved redesign changes a shared pattern.
 ## Shared components
 
 - **Headers.** Reuse the route's header variant and action placement. The
-  shared header covers home, league, team, game, profile, auth, and messages.
+  shared header covers home, league, team, game, profile, and messages. Auth screens place their headings in the form.
   [CustomHeader](../components/CustomHeader/CustomHeader.tsx) ·
   [CustomHeaderStyles](../styles/CustomHeaderStyles.ts)
 - **Bottom navigation.** The blurred Home, Leagues, Explore, and Profile bar

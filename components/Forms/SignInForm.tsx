@@ -1,138 +1,117 @@
-import Button from "@/components/Buttons/Button";
-import { Ionicons } from "@expo/vector-icons";
-import { Colors } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
-import { useReducedMotion } from "hooks/useReducedMotion";
-import React, { useEffect, useRef, useState } from "react";
-import { Animated, Pressable, TextInput, View } from "react-native";
-import { formStyles } from "styles/FormStyles";
+import type { useLoginForm } from "hooks/UserHooks/useLoginForm";
+import { useState } from "react";
+import { Controller } from "react-hook-form";
+import { Text, View } from "react-native";
+import { authFormStyles } from "styles/AuthFormStyles";
+import {
+  AuthCheckbox,
+  AuthLink,
+  AuthPasswordToggle,
+  AuthSubmitButton,
+} from "./AuthFormControls";
 import AuthFormLayout from "./AuthFormLayout";
+import FormInput from "./FormInput";
 
-type SignInFormProps = {
-  submitRef?: React.ComponentPropsWithRef<typeof Button>["ref"];
-  isSubmitting?: boolean;
-  username: string;
-  password: string;
-  showPassword: boolean;
-  onUsernameChange: (text: string) => void;
-  onPasswordChange: (text: string) => void;
-  onToggleShowPassword: () => void;
-  onSubmit: () => void;
+type SignInFormProps = ReturnType<typeof useLoginForm>["signIn"] & {
   onForgotPassword: () => void;
+  onSignUp: () => void;
 };
 
-export default function SignInForm({ submitRef, ...props }: SignInFormProps) {
-  const reduceMotion = useReducedMotion();
+export default function SignInForm({
+  control,
+  error,
+  clearError,
+  isLoading,
+  isSubmitting,
+  onSubmit,
+  onForgotPassword,
+  onSignUp,
+}: SignInFormProps) {
   const { resolvedColorScheme } = usePreferences();
-  const isDark = resolvedColorScheme === "dark";
-  const styles = formStyles(isDark);
-  const [scaleAnim] = useState(() => new Animated.Value(1));
-  const isFirstRender = useRef(true);
-
-  useEffect(() => {
-    if (reduceMotion) {
-      scaleAnim.stopAnimation();
-      scaleAnim.setValue(1);
-      return;
-    }
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
-
-    Animated.spring(scaleAnim, {
-      toValue: 1.2,
-      friction: 3,
-      useNativeDriver: true,
-    }).start(() =>
-      Animated.spring(scaleAnim, {
-        toValue: 1,
-        friction: 3,
-        useNativeDriver: true,
-      }).start(),
-    );
-  }, [props.showPassword, scaleAnim, reduceMotion]);
+  const styles = authFormStyles(resolvedColorScheme === "dark");
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const disabled = isLoading || isSubmitting;
 
   return (
-    <AuthFormLayout>
-      <View style={styles.sectionContainer}>
-        <View style={styles.formWrapper}>
-          <View style={styles.input}>
-            <TextInput
-              accessibilityLabel="Username"
-              placeholder="Username"
-              editable={!props.isSubmitting}
-              autoCorrect={false}
-              textContentType="username"
-              value={props.username}
-              onChangeText={props.onUsernameChange}
-              style={styles.inputText}
-              placeholderTextColor={
-                isDark ? Colors.dark.secondaryText : Colors.light.secondaryText
-              }
-              autoCapitalize="none"
-            />
-          </View>
+    <AuthFormLayout includeTopInset contentContainerStyle={styles.content}>
+      <View style={styles.panel}>
+        <View style={styles.headingGroup}>
+          <Text accessibilityRole="header" style={styles.heading}>
+            Welcome back
+          </Text>
 
-          <View style={styles.input}>
-            <TextInput
-              accessibilityLabel="Password"
-              placeholder="Password"
-              editable={!props.isSubmitting}
-              autoCapitalize="none"
-              autoCorrect={false}
-              textContentType="password"
-              value={props.password}
-              onChangeText={props.onPasswordChange}
-              secureTextEntry={!props.showPassword}
-              style={styles.inputText}
-              placeholderTextColor={
-                isDark ? Colors.dark.secondaryText : Colors.light.secondaryText
-              }
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !!props.isSubmitting }}
-              disabled={props.isSubmitting}
-              style={{
-                minWidth: 48,
-                minHeight: 48,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-              onPress={props.onToggleShowPassword}
-              accessibilityLabel={
-                props.showPassword ? "Hide password" : "Show password"
-              }
-            >
-              <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
-                <Ionicons
-                  name={props.showPassword ? "eye-off" : "eye"}
-                  size={20}
-                  color={isDark ? Colors.white : Colors.black}
-                />
-              </Animated.View>
-            </Pressable>
-          </View>
         </View>
-
-        <View style={styles.buttonContainer}>
-          <Button
-            ref={submitRef}
-            isDark={isDark}
-            onPress={props.onSubmit}
-            disabled={props.isSubmitting}
-          >
-            {props.isSubmitting ? "Signing In…" : "Sign In"}
-          </Button>
-          <Button
-            isDark={isDark}
-            onPress={props.onForgotPassword}
-            disabled={props.isSubmitting}
-            variant="text"
-          >
-            Forgot Password?
-          </Button>
+        <FormInput
+          control={control}
+          name="username"
+          label="Username"
+          placeholder="Enter your username"
+          autoComplete="username"
+          textContentType="username"
+          autoCapitalize="none"
+          autoCorrect={false}
+          editable={!disabled}
+          onChange={clearError}
+          returnKeyType="next"
+        />
+        <FormInput
+          control={control}
+          name="password"
+          label="Password"
+          placeholder="Enter your password"
+          autoComplete="current-password"
+          textContentType="password"
+          autoCapitalize="none"
+          autoCorrect={false}
+          editable={!disabled}
+          secureTextEntry={!passwordVisible}
+          onChange={clearError}
+          returnKeyType="go"
+          onSubmitEditing={() => {
+            if (!disabled) void onSubmit();
+          }}
+          trailing={
+            <AuthPasswordToggle
+              visible={passwordVisible}
+              onPress={() => setPasswordVisible(!passwordVisible)}
+              disabled={disabled}
+            />
+          }
+        />
+        {!!error && (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {error}
+          </Text>
+        )}
+        <View style={[styles.row, styles.signInOptions]}>
+          <Controller
+            control={control}
+            name="rememberMe"
+            render={({ field }) => (
+              <AuthCheckbox
+                text="Remember me"
+                checked={field.value ?? false}
+                disabled={disabled}
+                onPress={() => field.onChange(!field.value)}
+              />
+            )}
+          />
+          <AuthLink
+            text="Forgot password?"
+            onPress={onForgotPassword}
+            disabled={isSubmitting}
+          />
+        </View>
+        <AuthSubmitButton
+          text={isSubmitting ? "Signing in…" : "Sign in"}
+          onPress={() => void onSubmit()}
+          disabled={isLoading}
+          busy={isSubmitting}
+        />
+        <View style={[styles.row, styles.switchPrompt]}>
+          <Text style={styles.secondary}>Don’t have an account?</Text>
+          <AuthLink text="Sign up" onPress={onSignUp} disabled={isSubmitting} />
         </View>
       </View>
     </AuthFormLayout>

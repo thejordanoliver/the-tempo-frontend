@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "react-native";
 import type { EditFavoritesHeaderTab } from "components/CustomHeader";
 import type { FavoriteSportId } from "constants/leagues";
@@ -8,7 +8,10 @@ import { buildFavoriteTeamKey, type FavoriteTeamKey } from "types/favorites";
 import { isEligibleFavoriteTeam } from "utils/favorites/favoriteTeamEligibility";
 
 // Drafts and searches stay local until Save; leaving the screen discards edits.
-export function useEditFavorites(selectedTab: EditFavoritesHeaderTab) {
+export function useEditFavorites(
+  selectedTab: EditFavoritesHeaderTab,
+  onComplete?: () => void,
+) {
   const router = useScopedRouter();
   const {
     favorites,
@@ -21,6 +24,7 @@ export function useEditFavorites(selectedTab: EditFavoritesHeaderTab) {
     favoriteSportsLoading,
     favoriteSportsSaving,
     favoriteSportsReady,
+    favoriteSportsLoadError,
     loadFavoriteSports,
     updateFavoriteSports,
   } = useFavoriteTeamsContext();
@@ -37,6 +41,13 @@ export function useEditFavorites(selectedTab: EditFavoritesHeaderTab) {
   const [favoriteSportsDirty, setFavoriteSportsDirty] = useState(false);
 
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const savePending = useRef(false);
+
+  const finish = useCallback(() => {
+    if (onComplete) onComplete();
+    else router.back();
+  }, [onComplete, router]);
 
   useEffect(() => {
     void loadFavoriteSports();
@@ -134,6 +145,7 @@ export function useEditFavorites(selectedTab: EditFavoritesHeaderTab) {
   );
 
   const handleToggleFavoriteSport = useCallback((league: FavoriteSportId) => {
+    if (savePending.current) return;
     setDraftFavoriteSports((current) => {
       if (current.includes(league)) {
         return current.filter((favorite) => favorite !== league);
@@ -146,6 +158,7 @@ export function useEditFavorites(selectedTab: EditFavoritesHeaderTab) {
   }, []);
 
   const handleToggleFavoriteTeam = useCallback((league: string, id: string) => {
+    if (savePending.current) return;
     const key = buildFavoriteTeamKey(league, id);
 
     if (!key) {
@@ -161,11 +174,18 @@ export function useEditFavorites(selectedTab: EditFavoritesHeaderTab) {
   }, []);
 
   const handleSave = useCallback(async () => {
-    if (saving || !favoriteTeamsReady || !favoriteSportsReady) {
+    if (
+      savePending.current ||
+      !userId ||
+      !favoriteTeamsReady ||
+      !favoriteSportsReady
+    ) {
       return;
     }
 
+    savePending.current = true;
     setSaving(true);
+    setSaveError("");
 
     try {
       const [teamsSaved, sportsSaved] = await Promise.all([
@@ -179,23 +199,27 @@ export function useEditFavorites(selectedTab: EditFavoritesHeaderTab) {
       ]);
 
       if (teamsSaved && sportsSaved) {
-        router.back();
+        finish();
         return;
       }
+
+      if (teamsSaved) setFavoriteTeamsDirty(false);
+      if (sportsSaved) setFavoriteSportsDirty(false);
 
       const message = !sportsSaved
         ? "Your previous favorite sports are still saved. Please try again."
         : "Your favorite sports were saved, but your teams could not be saved. Please try again.";
 
-      Alert.alert("Couldn’t save favorites", message);
+      if (onComplete) setSaveError(message);
+      else Alert.alert("Couldn’t save favorites", message);
     } catch (error) {
       console.error("Failed to save favorites:", error);
 
-      Alert.alert(
-        "Couldn’t save favorites",
-        "Something went wrong while saving your favorites. Please try again.",
-      );
+      const message = "Couldn’t save your favorites. Please try again.";
+      if (onComplete) setSaveError(message);
+      else Alert.alert("Couldn’t save favorites", message);
     } finally {
+      savePending.current = false;
       setSaving(false);
     }
   }, [
@@ -205,15 +229,16 @@ export function useEditFavorites(selectedTab: EditFavoritesHeaderTab) {
     favoriteSportsReady,
     favoriteTeamsDirty,
     favoriteTeamsReady,
-    router,
-    saving,
+    finish,
+    onComplete,
     syncFavorites,
     updateFavoriteSports,
+    userId,
   ]);
 
   const handleCancel = useCallback(() => {
-    router.back();
-  }, [router]);
+    if (!savePending.current) finish();
+  }, [finish]);
 
   const screenBusy =
     isLoading || favoriteSportsLoading || favoriteSportsSaving || saving;
@@ -229,7 +254,11 @@ export function useEditFavorites(selectedTab: EditFavoritesHeaderTab) {
     sportsSaving: favoriteSportsSaving || saving,
     saving,
     screenBusy,
-    saveDisabled: screenBusy || !favoriteTeamsReady || !favoriteSportsReady,
+    saveDisabled:
+      screenBusy || !userId || !favoriteTeamsReady || !favoriteSportsReady,
+    saveError,
+    sportsLoadFailed: Boolean(favoriteSportsLoadError),
+    retrySports: () => void loadFavoriteSports(true),
     handleSearchChange,
     handleToggleFavoriteTeam,
     handleToggleFavoriteSport,

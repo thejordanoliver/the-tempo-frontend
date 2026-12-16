@@ -15,6 +15,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from "react-native";
+import { authFormStyles } from "styles/AuthFormStyles";
 import { formStyles } from "styles/FormStyles";
 
 type FormInputProps<T extends FieldValues> = Omit<
@@ -26,6 +27,7 @@ type FormInputProps<T extends FieldValues> = Omit<
   normalize?: (value: string) => string;
   onChange?: () => void;
   helperText?: string;
+  label?: string;
   trailing?: ReactNode;
   containerStyle?: StyleProp<ViewStyle>;
 };
@@ -36,6 +38,7 @@ export default function FormInput<T extends FieldValues>({
   normalize,
   onChange,
   helperText,
+  label,
   trailing,
   containerStyle,
   style,
@@ -51,6 +54,11 @@ export default function FormInput<T extends FieldValues>({
       name={name}
       render={({ field, fieldState }) => (
         <View style={styles.field}>
+          {!!label && (
+            <Text accessible={false} style={authFormStyles(isDark).label}>
+              {label}
+            </Text>
+          )}
           <View
             style={[
               styles.input,
@@ -62,7 +70,7 @@ export default function FormInput<T extends FieldValues>({
               placeholderTextColor={
                 isDark ? Colors.dark.secondaryText : Colors.light.secondaryText
               }
-              accessibilityLabel={inputProps.placeholder}
+              accessibilityLabel={label ?? inputProps.placeholder}
               {...inputProps}
               accessibilityHint={
                 [
@@ -74,7 +82,7 @@ export default function FormInput<T extends FieldValues>({
               }
               aria-invalid={!!fieldState.error}
               ref={field.ref}
-              value={field.value}
+              value={field.value ?? ""}
               onChangeText={(value) => {
                 field.onChange(normalize ? normalize(value) : value);
                 onChange?.();

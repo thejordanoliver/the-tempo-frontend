@@ -22,6 +22,10 @@ export const profileStyles = (
       height: PROFILE_BANNER_HEIGHT,
       backgroundColor: isDark ? Colors.darkGray : Colors.lightGray,
     },
+    editableBannerContainer: {
+      height: PROFILE_BANNER_HEIGHT + PROFILE_PIC_SIZE / 2,
+      backgroundColor: "transparent",
+    },
     banner: {
       width: "100%",
       height: PROFILE_BANNER_HEIGHT,
@@ -39,6 +43,8 @@ export const profileStyles = (
       backgroundColor: isDark ? Colors.darkGray : Colors.lightGray,
       overflow: "hidden",
     },
+    profilePicContent: { flex: 1 },
+    editableProfilePicWrapper: { bottom: 0 },
     profilePic: {
       width: "100%",
       height: "100%",

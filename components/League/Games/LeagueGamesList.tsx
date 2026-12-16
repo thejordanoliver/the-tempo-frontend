@@ -216,20 +216,6 @@ function getSectionTitle(section: HomeGameSection): string {
       )
         return "MLB Playoffs";
       break;
-    case "cfb":
-      if (
-        section.data.some(({ game }) => {
-          const football = game as FootballGame;
-          return (
-            football.season?.type === 3 &&
-            football.headline?.includes("Playoff")
-          );
-        })
-      )
-        return "CFB Playoffs";
-      if (section.data.some((item) => getGameDate(item)?.getDay() === 6))
-        return "College Football Saturday";
-      break;
   }
   return section.title;
 }

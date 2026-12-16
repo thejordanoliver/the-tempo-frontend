@@ -381,7 +381,7 @@ for (const league of ["mcvb", "wcvb"] as const) {
 
     await page.getByRole("tab", { name: "Switch to standings tab" }).click();
     await expect(
-      page.getByText("Pitt", { exact: true }).filter({ visible: true }),
+      page.getByRole("button", { name: "PITT", exact: true }),
     ).toBeVisible();
     await page.getByRole("tab", { name: "Switch to rankings tab" }).click();
     await expect(page.getByText("AVCA", { exact: true })).toBeVisible();

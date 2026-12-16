@@ -35,7 +35,10 @@ type PendingLoad = {
   promise: Promise<boolean>;
 };
 
-export function useFavoriteSports(userId: number | null) {
+export function useFavoriteSports(
+  userId: number | null,
+  sessionVersion?: number,
+) {
   const [favoriteSports, setFavoriteSports] = useState<FavoriteSportId[]>([]);
   const [favoriteSportsLoading, setFavoriteSportsLoading] = useState(false);
   const [favoriteSportsSaving, setFavoriteSportsSaving] = useState(false);
@@ -140,6 +143,7 @@ export function useFavoriteSports(userId: number | null) {
     [userId],
   );
 
+  // A new session can be batched into the same userId on repeat sign-in.
   useEffect(() => {
     let cancelled = false;
 
@@ -156,7 +160,7 @@ export function useFavoriteSports(userId: number | null) {
     return () => {
       cancelled = true;
     };
-  }, [clearFavoriteSports, loadFavoriteSports, userId]);
+  }, [clearFavoriteSports, loadFavoriteSports, sessionVersion, userId]);
 
   const updateFavoriteSports = useCallback(
     async (nextFavorites: FavoriteSportId[]): Promise<boolean> => {

@@ -197,6 +197,7 @@ export default function FootballGamePreviewModal({
     current: [],
     previous: [],
   };
+
   const fieldPlay = (() => {
     const plays = score?.plays ?? [];
     const currentDrives = score?.drives?.current ?? [];
@@ -228,6 +229,8 @@ export default function FootballGamePreviewModal({
 
     return null;
   })();
+
+  const downDistance = fieldPlay?.end?.downDistanceText;
 
   const neutralSite = details?.neutralSite;
   const officials = details?.officials ?? [];
@@ -327,7 +330,7 @@ export default function FootballGamePreviewModal({
                   gameStatusShortDetail={gameStatusDetail}
                   gameStatusDescription={gameStatusDescription}
                   broadcast={broadcast}
-                  downDistance={null}
+                  downDistance={downDistance}
                   redzone={false}
                   period={period}
                   clock={clock}

@@ -21,6 +21,8 @@ import {
   isAuthSessionCurrent,
 } from "utils/auth/authSessionLifecycle";
 
+export const REMEMBERED_USERNAME_KEY = "@tempo/remembered-username";
+
 interface User {
   id: number;
   username: string;
@@ -192,7 +194,11 @@ export function useAuth() {
     setUser(user);
   };
 
-  const login = async (username: string, password: string) => {
+  const login = async (
+    username: string,
+    password: string,
+    rememberMe: boolean,
+  ) => {
     setLoadingAction(true);
 
     try {
@@ -208,7 +214,15 @@ export function useAuth() {
         res.data.user,
       );
 
-      router.replace("/profile");
+      await (
+        rememberMe
+          ? AsyncStorage.setItem(REMEMBERED_USERNAME_KEY, username)
+          : AsyncStorage.removeItem(REMEMBERED_USERNAME_KEY)
+      ).catch(() => {
+        if (__DEV__) console.warn("Couldn’t update the remembered username.");
+      });
+
+      router.replace("/profile-loading");
     } catch (err: any) {
       const message =
         err.response?.data?.error ||
@@ -243,7 +257,10 @@ export function useAuth() {
         res.data.user,
       );
 
-      router.replace("/signup/success");
+      router.replace({
+        pathname: "/edit-favorites",
+        params: { onboarding: "1" },
+      });
     } catch (err: any) {
       const message =
         err.response?.data?.error ?? err.message ?? "Signup failed";

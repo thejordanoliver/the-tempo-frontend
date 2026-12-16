@@ -1,11 +1,14 @@
 import ForumFeed from "components/Forum/ForumFeed";
 import MonthSelector from "components/League/Selectors/MonthSelector";
+import { ConferenceStandingsList } from "components/League/Standings/ConferenceStandingsList";
+import Rankings from "components/League/Standings/Rankings";
 import NewsList from "components/News/NewsList";
 import VolleyballGamesList from "components/Sports/Volleyball/VolleyballGamesList";
 import TeamDetailScreen from "components/Team/TeamDetailScreen";
 import { Colors } from "constants/styles";
 import { getMCVBTeam, getMCVBTeamLogo } from "constants/teamsMCVB";
 import { getWCVBTeam, getWCVBTeamLogo } from "constants/teamsWCVB";
+import { useConferenceStandings } from "hooks/BasketballHooks/useConferenceStandings";
 import { useTeamNews } from "hooks/NewsHooks/useTeamNews";
 import { useTeamDetailScreen } from "hooks/TeamHooks/useTeamDetailScreen";
 import { useVolleyballTeamSchedule } from "hooks/VolleyballHooks/useVolleyballTeamSchedule";
@@ -42,6 +45,8 @@ export default function VolleyballTeamScreen({
     header: {
       league,
       teamId: id,
+      teamName: team?.name,
+      showTeamNameAsTitle: true,
       teamColor,
       logo: teamLogo,
       favorite: localTeam?.isActive
@@ -49,6 +54,16 @@ export default function VolleyballTeamScreen({
         : undefined,
       infoEnabled: true,
     },
+  });
+  const {
+    conferences,
+    conferencesLoading,
+    ConferencesRefreshing,
+    conferencesError,
+    refresh: refreshStandings,
+  } = useConferenceStandings(league, undefined, {
+    enabled: screen.hasVisitedTab("standings"),
+    teamId: id,
   });
   const news = useTeamNews(league, id, 10, {
     enabled: screen.hasVisitedTab("news"),
@@ -116,6 +131,21 @@ export default function VolleyballTeamScreen({
           onRefresh={news.refresh}
           isDark={screen.isDark}
         />
+      </View>
+
+      <View key="standings" style={styles.contentArea}>
+        <ConferenceStandingsList
+          league={league}
+          conferences={conferences}
+          loading={conferencesLoading}
+          refreshing={ConferencesRefreshing}
+          error={conferencesError}
+          onRefresh={refreshStandings}
+        />
+      </View>
+
+      <View key="rankings" style={styles.contentArea}>
+        <Rankings league={league} />
       </View>
 
       <View key="forum" style={styles.contentArea}>

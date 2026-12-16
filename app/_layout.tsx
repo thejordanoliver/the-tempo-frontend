@@ -317,9 +317,20 @@ function AppLayout() {
             options={{ title: "Page Not Found" }}
           />
 
+          <Stack.Screen name="login" options={{ headerShown: false }} />
+
+          <Stack.Screen
+            name="profile-loading"
+            options={{
+              headerShown: false,
+              gestureEnabled: false,
+              animation: "fade",
+            }}
+          />
+
           <Stack.Screen
             name="forgot-password"
-            options={{ headerShown: true }}
+            options={{ headerShown: false }}
           />
 
           <Stack.Screen
