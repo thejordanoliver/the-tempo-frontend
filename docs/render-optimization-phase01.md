@@ -29,7 +29,7 @@ Metrics contain fixed aggregate counters only, with saturating numeric totals. T
 - ESPN: Axios attempts started/completed/failed, cumulative/mean/maximum duration, current and peak concurrency. Includes existing default Axios calls and the shared HTTP client. Failures include cancellations; durations span the Axios request/response lifecycle. Counts are logical Axios attempts, not individual redirect hops. Requests to other providers are excluded.
 - Live pollers: current and peak manager-owned poller counts. Identical subscriptions still share a poller and existing cleanup/completion behavior is preserved.
 - Sports Socket.IO: broadcast count and local subscriber-delivery count, separated into game and scoreboard aggregates. UTF-8 JSON envelope sizes are sampled on the first and every sixteenth subsequent broadcast. Sample totals/maxima are not a complete wire-byte measurement; they exclude framing, TLS, compression, and remote Redis-adapter recipients. Other Socket.IO namespaces are not sampled.
-- Existing caches: hit/miss counters for shared memory, Redis HTTP middleware, calendar, team news, game/fight logs, widgets, season leaders, player rankings, search, venues, current-season metadata, social, and draft caches. Bypasses/errors/stale fallbacks are recorded where those branches exist. Cache policies and responses are unchanged. These are lookup counters; a miss can subsequently join an existing in-flight request.
+- Existing caches: hit/miss counters for shared memory, Redis HTTP middleware, calendar, team news, game/fight logs, widgets, season leaders, player rankings, search, venues, current-season metadata, and draft caches. Bypasses/errors/stale fallbacks are recorded where those branches exist. Cache policies and responses are unchanged. These are lookup counters; a miss can subsequently join an existing in-flight request.
 - Memory: current RSS, used/total V8 heap, external memory and ArrayBuffer bytes, read only when the authenticated snapshot is requested.
 
 Counters are per process and reset on restart. Compare snapshots with the same `startedAt` to derive rates. Memory snapshots are observations, not retained peak-memory measurements. Any future new Axios instance must opt into `instrumentEspnRequests`; the current serving source has only default Axios and the shared client. This instrumentation does not add fetch sharing or caching.
@@ -117,7 +117,6 @@ Backend implementation:
 - `src/modules/explore/explore.routes.ts`
 - `src/modules/explore/exploreWidgetsService.ts`
 - `src/modules/news/teamNewsService.ts`
-- `src/modules/social/social.routes.ts`
 - `src/modules/sports/calendar/calendarCacheService.ts`
 - `src/modules/sports/helpers/currentSeason.ts`
 - `src/modules/sports/leagueDrafts.routes.ts`
