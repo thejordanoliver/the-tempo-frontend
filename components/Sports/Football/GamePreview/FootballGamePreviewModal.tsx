@@ -231,7 +231,9 @@ export default function FootballGamePreviewModal({
   })();
 
   const downDistance = fieldPlay?.end?.downDistanceText;
-
+  const yardsToEndzone = fieldPlay?.end?.yardsToEndzone;
+  const redzone =
+    yardsToEndzone != null && yardsToEndzone >= 0 && yardsToEndzone <= 20;
   const neutralSite = details?.neutralSite;
   const officials = details?.officials ?? [];
   const highlights = details?.highlights ?? [];
@@ -331,7 +333,7 @@ export default function FootballGamePreviewModal({
                   gameStatusDescription={gameStatusDescription}
                   broadcast={broadcast}
                   downDistance={downDistance}
-                  redzone={false}
+                  redzone={redzone}
                   period={period}
                   clock={clock}
                   state={state}

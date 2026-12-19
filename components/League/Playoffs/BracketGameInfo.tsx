@@ -22,7 +22,6 @@ export default function BracketGameInfo({
   });
   const description = game?.description ?? "";
   const interrupted = /delay|cancel|postpon|forfeit|suspend/i.test(description);
-  const isLive = game?.state === "in" && !interrupted;
   const endOfPeriod = /end of|end period|end inning/i.test(description);
   const broadcast = getBroadcastDisplay(game?.broadcasts ?? [], true);
   const renderStatus = () => {
@@ -103,7 +102,6 @@ export default function BracketGameInfo({
   };
   return (
     <View style={styles.info} testID="bracket-current-game">
-      {isLive ? <Text style={styles.live}>LIVE</Text> : null}
       {renderStatus()}
     </View>
   );

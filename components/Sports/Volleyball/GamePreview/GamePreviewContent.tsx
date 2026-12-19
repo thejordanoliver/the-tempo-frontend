@@ -1,84 +1,89 @@
+import { Highlight } from "@/types/types";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import LastFiveGames, {
   type LastFiveGame,
 } from "components/Sports/Basketball/GameDetails/LastFiveGames";
-import type { WeatherData } from "hooks/useWeather";
 import { View, type ImageSourcePropType } from "react-native";
+import type { VolleyballPlay } from "types/volleyball/volleyball";
 import { GamePreviewModalStyles } from "styles/ModalsStyles/GamePreviewModalStyles";
-import type {
-  VolleyballGame,
-  VolleyballMatchDetails,
-  VolleyballScore,
-} from "types/volleyball/volleyball";
-import { formatVenueAddress } from "utils/games/games";
 import {
-  BoxScore,
   GameTeamStats,
   Highlights,
   LineScore,
-  Odds,
-  Officials,
   PlayByPlay,
   Venue,
 } from "../GameDetails";
 
-type Props = {
-  game: VolleyballGame;
-  score: VolleyballScore | null;
-  details: VolleyballMatchDetails | null;
+type GamePreviewContentProps = {
+  homeId: number;
+  homeColor: string;
+  homeName: string;
+  homeCode: string;
   homeLogo: ImageSourcePropType;
+  awayId: number;
+  awayColor: string;
+  awayName: string;
+  awayCode: string;
   awayLogo: ImageSourcePropType;
+  homeSets: number;
+  awaySets: number;
+  lineScore: any;
   homeLastGames: LastFiveGame[];
   awayLastGames: LastFiveGame[];
-  weather: WeatherData | null;
+  playerStats: any[];
+  teamStats: any[];
+  plays: VolleyballPlay[];
+  lastPlay?: VolleyballPlay | null;
+  highlights: Highlight[];
+  gameStatus?: any;
+  venueImage?: any;
+  venueName?: string;
+  venueLocation?: string;
+  venueAddress?: string;
+  venueCapacity?: number | null;
+  venueAttendance?: number | null;
+  weather?: any;
+  state: string | null;
+  league: string;
   isDark: boolean;
+  neutralSite?: boolean;
 };
 
 export default function GamePreviewContent({
-  game,
-  score,
-  details,
+  homeId,
+  neutralSite = false,
+  homeColor,
+  homeName,
+  homeCode,
   homeLogo,
+  awayId,
+  awayColor,
+  awayName,
+  awayCode,
   awayLogo,
+  homeSets,
+  awaySets,
+  lineScore,
+  highlights,
+  plays,
+  lastPlay,
   homeLastGames,
   awayLastGames,
+  playerStats,
+  teamStats,
+  gameStatus,
+  venueImage,
+  venueName,
+  venueLocation,
+  venueAddress,
+  venueCapacity,
+  venueAttendance,
   weather,
+  state,
+  league,
   isDark,
-}: Props) {
+}: GamePreviewContentProps) {
   const styles = GamePreviewModalStyles({ isDark });
-  const league = game.league.code;
-  const state = game.status.state;
-  const homeId = game.home.id ?? 0;
-  const awayId = game.away.id ?? 0;
-  const homeCode = game.home.code ?? "TBD";
-  const awayCode = game.away.code ?? "TBD";
-
-  const sets = score?.periodScores?.length ? score.periodScores : game.sets;
-  const lineScore = sets.length
-    ? { home: sets.map((set) => set.home), away: sets.map((set) => set.away) }
-    : undefined;
-  const odds =
-    details?.odds === undefined
-      ? game.odds
-      : Array.isArray(details.odds)
-        ? null
-        : details.odds;
-
-  const venue = details?.venueInfo;
-  const baseVenue = details?.venue;
-  const venueName = venue?.name ?? baseVenue?.fullName ?? game.venue?.name;
-  const venueCity =
-    venue?.address.city ?? baseVenue?.address.city ?? game.venue?.city;
-  const venueRegion =
-    venue?.address.state ??
-    baseVenue?.address.state ??
-    game.venue?.state ??
-    venue?.address.country ??
-    baseVenue?.address.country;
-  const venueAddress =
-    venue?.address.formatted ??
-    (formatVenueAddress(venue?.address) ||
-      formatVenueAddress(baseVenue?.address));
 
   return (
     <BottomSheetScrollView
@@ -90,26 +95,15 @@ export default function GamePreviewContent({
           linescore={lineScore}
           awayCode={awayCode}
           homeCode={homeCode}
-          awaySets={game.away.setsWon ?? game.away.score}
-          homeSets={game.home.setsWon ?? game.home.score}
+          awaySets={awaySets}
+          homeSets={homeSets}
           league={league}
           isDark={isDark}
           state={state}
-        />
-
-        <Odds
-          homeId={homeId}
-          homeCode={homeCode}
-          homeLogo={homeLogo}
-          awayId={awayId}
-          awayCode={awayCode}
-          awayLogo={awayLogo}
-          odds={odds}
-          isDark={isDark}
         />
 
         <GameTeamStats
-          stats={score?.teamStats}
+          stats={teamStats}
           awayCode={awayCode}
           awayLogo={awayLogo}
           homeCode={homeCode}
@@ -118,10 +112,6 @@ export default function GamePreviewContent({
           state={state}
           isDark={isDark}
         />
-
-        {!!score?.playerStats?.length && (
-          <BoxScore score={score} isDark={isDark} />
-        )}
 
         <LastFiveGames
           homeId={homeId}
@@ -137,21 +127,30 @@ export default function GamePreviewContent({
           isDark={isDark}
         />
 
-        <Highlights highlights={details?.highlights} isDark={isDark} />
-        {score?.plays && <PlayByPlay plays={score.plays} isDark={isDark} />}
-        <Officials
-          officials={details?.officials ?? []}
-          isDark={isDark}
+        <Highlights highlights={highlights} isDark={isDark} />
+
+        <PlayByPlay
+          plays={plays}
+          lastPlay={lastPlay}
+          homeId={homeId}
+          awayId={awayId}
+          homeLogo={homeLogo}
+          awayLogo={awayLogo}
+          homeCode={homeCode}
+          awayCode={awayCode}
+          homeColor={homeColor}
+          awayColor={awayColor}
           state={state}
+          isDark={isDark}
         />
 
         <Venue
-          venueImage={venue?.image ?? baseVenue?.images[0]?.href}
+          venueImage={venueImage}
           venueName={venueName}
-          location={[venueCity, venueRegion].filter(Boolean).join(", ")}
+          location={venueLocation}
           address={venueAddress}
-          venueCapacity={venue?.capacity}
-          venueAttendance={details?.attendance}
+          venueCapacity={venueCapacity}
+          venueAttendance={venueAttendance}
           weather={weather}
           isDark={isDark}
         />

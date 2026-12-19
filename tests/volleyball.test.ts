@@ -5,7 +5,9 @@ import { normalizeFavoriteTeamKeys } from "../types/favorites";
 import type {
   VolleyballDirectoryTeam,
   VolleyballGame,
+  VolleyballPlay,
 } from "../types/volleyball/volleyball";
+import { getVolleyballPlayEvents } from "../utils/sports/volleyball/volleyballPlayByPlay";
 import { getExploreResultIdentity } from "../utils/explore/exploreSearch";
 import { getExploreRouteForResult } from "../utils/navigation/exploreNavigation";
 import { scopeHrefToTab } from "../utils/navigation/tabStackNavigation";
@@ -183,4 +185,85 @@ test("volleyball deep links reject invalid leagues and mismatched serialized gam
     }).league,
     null,
   );
+});
+
+test("volleyball play by play credits the point winner on an opponent error", () => {
+  const homeTeam = {
+    id: 1,
+    name: "Home",
+    fullName: "Home",
+    code: "HOME",
+    league: "wcvb" as const,
+    primaryColor: null,
+    secondaryColor: null,
+  };
+  const previous: VolleyballPlay = {
+    id: "one",
+    text: null,
+    period: 1,
+    homeScore: 5,
+    awayScore: 5,
+    scoringPlay: false,
+    team: null,
+  };
+  const [, event] = getVolleyballPlayEvents(
+    [
+      previous,
+      {
+        ...previous,
+        id: "two",
+        text: "Service error by the home team",
+        awayScore: 6,
+        scoringPlay: true,
+        team: homeTeam,
+      },
+    ],
+    { home: 1, away: 2 },
+  );
+
+  assert.equal(event.title, "Service Error");
+  assert.equal(event.scoringSide, "away");
+});
+
+test("volleyball play by play handles a set reset and partial play coverage", () => {
+  const endOfSet: VolleyballPlay = {
+    id: "one",
+    text: "Kill by the home team",
+    period: 1,
+    homeScore: 25,
+    awayScore: 19,
+    scoringPlay: true,
+    team: null,
+  };
+  const events = getVolleyballPlayEvents(
+    [
+      endOfSet,
+      { ...endOfSet, id: "two", period: 2, homeScore: 0, awayScore: 1 },
+      {
+        ...endOfSet,
+        id: "three",
+        text: "Timeout",
+        period: 2,
+        homeScore: 0,
+        awayScore: 1,
+        scoringPlay: false,
+      },
+      {
+        ...endOfSet,
+        id: "four",
+        text: null,
+        period: null,
+        homeScore: null,
+        awayScore: null,
+      },
+    ],
+    { home: 1, away: 2 },
+  );
+
+  assert.deepEqual(
+    events.map(({ scoringSide }) => scoringSide),
+    [null, "away", null, null],
+  );
+  assert.equal(events[2].title, "Timeout");
+  assert.equal(events[3].description, "Point recorded");
 });

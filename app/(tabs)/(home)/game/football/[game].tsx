@@ -243,7 +243,6 @@ export default function GameDetailsScreen(
     predictionLoading;
   const clock = status?.displayClock ?? "0:00";
   const period = formatPeriod({ period: status?.period });
-  const redzone = game?.situation?.isRedZone ?? false;
   const rivalry = isCFB ? getCFBRivalry(homeId, awayId)?.name : null;
   const headline = details?.headline ?? rivalry ?? holidayLabel;
   const broadcast = getBroadcastDisplay(details?.broadcasts) ?? "";
@@ -286,6 +285,9 @@ export default function GameDetailsScreen(
     return null;
   })();
   const downDistance = fieldPlay?.end?.downDistanceText;
+  const yardsToEndzone = fieldPlay?.end?.yardsToEndzone;
+  const redzone =
+    yardsToEndzone != null && yardsToEndzone >= 0 && yardsToEndzone < 20;
 
   const odds =
     details?.odds === undefined

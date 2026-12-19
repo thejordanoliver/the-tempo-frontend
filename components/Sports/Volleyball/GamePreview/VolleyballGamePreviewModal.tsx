@@ -18,7 +18,11 @@ import {
   formatTime,
   getHolidayLabel,
 } from "utils/common/dateUtils";
-import { formatPeriod, getBroadcastDisplay } from "utils/games/games";
+import {
+  formatPeriod,
+  formatVenueAddress,
+  getBroadcastDisplay,
+} from "utils/games/games";
 import { isGameFinalStatus } from "utils/games/gameStatus";
 import { snapPoints } from "utils/ui/modalUtils";
 import { CenterInfo } from "../GameDetails/CenterInfo";
@@ -51,8 +55,10 @@ export default function VolleyballGamePreviewModal({ game, onClose }: Props) {
 
   const homeId = home.id ?? 0;
   const awayId = away.id ?? 0;
-  const homeCode = home.code ?? "TBD";
   const awayCode = away.code ?? "TBD";
+  const homeCode = home.code ?? "TBD";
+  const awayName = away.name ?? "TBD";
+  const homeName = home.name ?? "TBD";
   const homeRank = home.rank ?? null;
   const awayRank = away.rank ?? null;
   const homeRecord = home.record ?? "0-0";
@@ -66,7 +72,10 @@ export default function VolleyballGamePreviewModal({ game, onClose }: Props) {
     ? getMCVBTeamLogo(awayId, isDark)
     : getWCVBTeamLogo(awayId, isDark);
 
-  const status = game?.status;
+  const homeColor = home.primaryColor ?? Colors.midTone;
+  const awayColor = away.primaryColor ?? Colors.midTone;
+
+  const status = score?.status;
   const state = status?.state ?? null;
   const gameStatusDescription = status?.description ?? "";
   const gameStatusDetail =
@@ -80,7 +89,7 @@ export default function VolleyballGamePreviewModal({ game, onClose }: Props) {
   const isFinal = isGameFinalStatus(status);
 
   const period = formatPeriod({
-    period: status.period,
+    period: status?.period,
     isVolleyball: true,
     statusText: gameStatusDescription,
   });
@@ -120,14 +129,48 @@ export default function VolleyballGamePreviewModal({ game, onClose }: Props) {
     league,
   );
 
+  const plays = score?.plays ?? [];
+  const lastPlay = score?.lastPlay;
+  const teamStats = score?.teamStats ?? [];
+  const playerStats = score?.playerStats ?? [];
+  const highlights = details?.highlights ?? [];
+  const sets = score?.periodScores ?? game?.sets;
+  const homeSets = score?.home.setsWon ?? 0;
+  const awaySets = score?.away.setsWon ?? 0;
+  const lineScore = sets?.length
+    ? {
+        home: sets.map((set) => set.home),
+        away: sets.map((set) => set.away),
+      }
+    : undefined;
+
+  const neutralSite = details?.neutralSite ?? false;
   const venue = details?.venueInfo;
   const { weather } = useWeather({
-    enabled: dontShowDetails && Boolean(venue),
     lat: venue?.latitude,
     lon: venue?.longitude,
     location: venue?.address.city,
     date,
   });
+  const baseVenue = details?.venue;
+  const baseVenueAddress = formatVenueAddress(baseVenue?.address);
+  const venueName = venue?.name ?? baseVenue?.fullName ?? "N/A";
+  const venueAddress =
+    venue?.address.formatted ??
+    (formatVenueAddress(venue?.address) || baseVenueAddress);
+  const venueCapacity = venue?.capacity ?? null;
+  const venueImage = venue?.image ?? baseVenue?.images?.[0]?.href;
+  const venueAttendance = details?.attendance ?? null;
+  const venueCity = venue?.address.city ?? baseVenue?.address?.city;
+  const venueRegion =
+    venue?.address.state ??
+    venue?.address.country ??
+    baseVenue?.address?.state ??
+    baseVenue?.address?.country;
+  const venueLocation =
+    venueCity && venueRegion
+      ? `${venueCity}, ${venueRegion}`
+      : (venueCity ?? "");
 
   const styles = GamePreviewModalStyles({
     isDark,
@@ -213,17 +256,44 @@ export default function VolleyballGamePreviewModal({ game, onClose }: Props) {
                 />
               </View>
 
-              <GamePreviewContent
-                game={match}
-                score={score}
-                details={details}
-                homeLogo={homeLogo}
-                awayLogo={awayLogo}
-                homeLastGames={homeLastGames}
-                awayLastGames={awayLastGames}
-                weather={weather}
-                isDark={isDark}
-              />
+              {/* --- Scrollable Content --- */}
+              {!dontShowDetails && (
+                <GamePreviewContent
+                  key={game.id}
+                  plays={plays}
+                  lastPlay={lastPlay}
+                  gameStatus={status}
+                  neutralSite={neutralSite}
+                  state={state}
+                  homeId={homeId}
+                  awayId={awayId}
+                  homeColor={homeColor}
+                  homeName={homeName}
+                  homeLogo={homeLogo}
+                  awayLogo={awayLogo}
+                  awayCode={awayCode}
+                  awayColor={awayColor}
+                  awayName={awayName}
+                  homeCode={homeCode}
+                  lineScore={lineScore}
+                  homeSets={homeSets}
+                  awaySets={awaySets}
+                  teamStats={teamStats}
+                  playerStats={playerStats}
+                  homeLastGames={homeLastGames}
+                  awayLastGames={awayLastGames}
+                  highlights={highlights}
+                  venueImage={venueImage}
+                  venueLocation={venueLocation}
+                  venueName={venueName}
+                  venueAddress={venueAddress}
+                  venueCapacity={venueCapacity}
+                  venueAttendance={venueAttendance}
+                  weather={weather}
+                  league={league}
+                  isDark={isDark}
+                />
+              )}
             </>
           )}
         </BlurView>

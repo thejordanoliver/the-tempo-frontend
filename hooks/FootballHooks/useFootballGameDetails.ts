@@ -1,10 +1,10 @@
-import { shouldTrackGameUpdates } from "utils/games/gameStatus";
 import { useLiveSportsSubscription } from "hooks/useLiveSportsSubscription";
 import { useCallback, useEffect, useState } from "react";
 import type { GameVenueInfo } from "types/gameVenue";
 import type { GameOdds } from "types/odds";
 import type { Highlight, Venue } from "types/types";
 import { apiClient } from "utils/apiClient";
+import { shouldTrackGameUpdates } from "utils/games/gameStatus";
 import type { Predictor } from "../BasketballHooks/useBasketballGameDetails";
 
 export type Athlete = {
@@ -145,7 +145,7 @@ export type FootballPlayPosition = {
   period?: FootballPeriod | null;
   clock?: FootballClock | null;
   yardLine?: number | null;
-  yardsToEndzone?: number | string | null;
+  yardsToEndzone?: number | null;
   text?: string | null;
   possessionText?: string | null;
   down?: number | string | null;

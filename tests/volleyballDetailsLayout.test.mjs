@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import vm from "node:vm";
 import test from "node:test";
+import vm from "node:vm";
 import ts from "typescript";
 
 function loadLineScore() {
@@ -31,7 +31,7 @@ function loadLineScore() {
         lightGray: "gray",
       },
     },
-    "styles/GameDetailStyles/LineScoreStyles": { lineScoreStyles: () => ({}) },
+    "styles/GameDetailStyles/LineScoreStyles": { LineScoreStyles: () => ({}) },
     "../../../Skeletons/GameDetails/LineScoreSkeleton": {
       default: "Skeleton",
       __esModule: true,

@@ -287,4 +287,17 @@ export const PlayByPlayStyles = (isDark: boolean) =>
     redZoneStatusText: {
       color: Colors.white,
     },
+    court: {
+      width: "100%",
+      aspectRatio: 480 / 166,
+    },
+    courtLabels: {
+      flexDirection: "row",
+      alignSelf: "stretch",
+      paddingTop: 2,
+    },
+    courtLabel: {
+      flex: 1,
+      textAlign: "center",
+    },
   });
