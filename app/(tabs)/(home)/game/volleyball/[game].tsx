@@ -376,7 +376,7 @@ export default function VolleyballGameScreen(
                 awayLogo={awayLogo}
                 homeGames={homeLastGames}
                 awayGames={awayLastGames}
-                LEAGUE={LEAGUE}
+                league={LEAGUE}
                 state={state}
                 isDark={isDark}
               />
@@ -405,7 +405,7 @@ export default function VolleyballGameScreen(
         <GameLiveChatOverlay
           context={{
             sport: "volleyball",
-            LEAGUE,
+            league: LEAGUE,
             date: gameDate,
           }}
           gameId={gameId}
