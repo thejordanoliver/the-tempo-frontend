@@ -243,6 +243,7 @@ export default function GameDetailsScreen(
   const isForfeited = gameStatusDescription === "Forfeit";
   const dontShowDetails =
     isCanceled || isPostponed || isSuspended || isForfeited;
+    
   const {
     votes: liveVotes,
     castVote: castLiveVote,

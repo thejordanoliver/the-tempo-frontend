@@ -161,11 +161,14 @@ export default function VolleyballGameScreen(
   const gameStatusDescription = status?.description ?? "";
   const gameStatusDetail =
     status?.shortDetail ?? status?.detail ?? gameStatusDescription;
+  const isCanceled = gameStatusDescription === "Canceled";
+  const isPostponed = gameStatusDescription === "Postponed";
+  const isSuspended = gameStatusDescription === "Suspended";
+  const isForfeited = gameStatusDescription === "Forfeit";
   const dontShowDetails =
-    /^(canceled|cancelled|postponed|suspended|forfeit(?:ed)?)$/i.test(
-      gameStatusDescription,
-    );
+    isCanceled || isPostponed || isSuspended || isForfeited;
   const isFinal = isGameFinalStatus(status);
+  
   const homeWins =
     home?.winner ??
     (isFinal &&

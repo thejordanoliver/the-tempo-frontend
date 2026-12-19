@@ -47,7 +47,7 @@ export default function VolleyballGamePreviewModal({ game, onClose }: Props) {
   const date = match.date ?? match.startDate ?? game.date ?? game.startDate;
   const formattedDate = formatDate(date);
   const formattedTime = formatTime(date);
-  const { home, away, status } = match;
+  const { home, away } = match;
 
   const homeId = home.id ?? 0;
   const awayId = away.id ?? 0;
@@ -66,10 +66,19 @@ export default function VolleyballGamePreviewModal({ game, onClose }: Props) {
     ? getMCVBTeamLogo(awayId, isDark)
     : getWCVBTeamLogo(awayId, isDark);
 
-  const state = status.state ?? "";
-  const gameStatusDescription = status.description ?? "";
-  const statusDetail =
-    status.shortDetail ?? status.detail ?? gameStatusDescription;
+  const status = game?.status;
+  const state = status?.state ?? null;
+  const gameStatusDescription = status?.description ?? "";
+  const gameStatusDetail =
+    status?.shortDetail ?? status?.detail ?? gameStatusDescription;
+  const isCanceled = gameStatusDescription === "Canceled";
+  const isPostponed = gameStatusDescription === "Postponed";
+  const isSuspended = gameStatusDescription === "Suspended";
+  const isForfeited = gameStatusDescription === "Forfeit";
+  const dontShowDetails =
+    isCanceled || isPostponed || isSuspended || isForfeited;
+  const isFinal = isGameFinalStatus(status);
+
   const period = formatPeriod({
     period: status.period,
     isVolleyball: true,
@@ -82,11 +91,6 @@ export default function VolleyballGamePreviewModal({ game, onClose }: Props) {
     details?.headline ??
     match.headline ??
     getHolidayLabel(date ? new Date(date) : null);
-  const showDetails =
-    !/^(canceled|cancelled|postponed|suspended|forfeit(?:ed)?)$/i.test(
-      gameStatusDescription,
-    );
-  const isFinal = isGameFinalStatus(status);
 
   const homeScore = home.setsWon ?? home.score ?? undefined;
   const awayScore = away.setsWon ?? away.score ?? undefined;
@@ -118,7 +122,7 @@ export default function VolleyballGamePreviewModal({ game, onClose }: Props) {
 
   const venue = details?.venueInfo;
   const { weather } = useWeather({
-    enabled: showDetails && Boolean(venue),
+    enabled: dontShowDetails && Boolean(venue),
     lat: venue?.latitude,
     lon: venue?.longitude,
     location: venue?.address.city,
@@ -186,7 +190,7 @@ export default function VolleyballGamePreviewModal({ game, onClose }: Props) {
                   period={period}
                   broadcast={broadcast}
                   state={state}
-                  gameStatusShortDescription={statusDetail}
+                  gameStatusShortDescription={gameStatusDetail}
                   gameStatusDescription={gameStatusDescription}
                   isDark={isDark}
                 />
