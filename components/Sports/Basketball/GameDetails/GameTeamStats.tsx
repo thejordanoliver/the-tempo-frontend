@@ -31,7 +31,7 @@ type StatGroup = {
 };
 
 export type GameTeamStatsEntry = {
-  homeAway?: "home" | "away" | string;
+  homeAway?: string | null;
   displayOrder?: number;
   team?: any;
   stats?: StatItem[] | StatGroup[];

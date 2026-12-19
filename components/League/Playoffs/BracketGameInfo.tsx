@@ -21,14 +21,14 @@ export default function BracketGameInfo({
     isNHL: game?.league === "nhl",
   });
   const description = game?.description ?? "";
-  const special = /delay|cancel|postpon|forfeit|suspend|halftime/i.test(
-    description,
-  );
+  const interrupted = /delay|cancel|postpon|forfeit|suspend/i.test(description);
+  const isLive = game?.state === "in" && !interrupted;
   const endOfPeriod = /end of|end period|end inning/i.test(description);
   const broadcast = getBroadcastDisplay(game?.broadcasts ?? [], true);
   const renderStatus = () => {
     if (!game) return <Text style={styles.date}>TBD</Text>;
-    if (special) return <Text style={styles.finalText}>{description}</Text>;
+    if (interrupted || /halftime/i.test(description))
+      return <Text style={styles.finalText}>{description}</Text>;
     if (endOfPeriod) return <Text style={styles.clock}>{game.detail}</Text>;
     if (game.state === "in") {
       if (game.league === "mlb")
@@ -63,9 +63,9 @@ export default function BracketGameInfo({
               <View style={styles.divider} />
               <Text style={styles.clock}>{game.clock}</Text>
             </View>
-          ) : (
-            <Text style={styles.clock}>{game.detail ?? "Live"}</Text>
-          )}
+          ) : game.detail && !/^(live|in progress)$/i.test(game.detail) ? (
+            <Text style={styles.clock}>{game.detail}</Text>
+          ) : null}
           {game.situation?.downDistance ? (
             <Text style={styles.downDistance}>
               {game.situation.downDistance}
@@ -103,6 +103,7 @@ export default function BracketGameInfo({
   };
   return (
     <View style={styles.info} testID="bracket-current-game">
+      {isLive ? <Text style={styles.live}>LIVE</Text> : null}
       {renderStatus()}
     </View>
   );

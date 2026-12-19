@@ -100,6 +100,7 @@ export default function ProfileScreen() {
     username,
     fullName,
     bio,
+    instagramHandle,
     profileImage,
     bannerImage,
     followersCount,
@@ -403,7 +404,7 @@ export default function ProfileScreen() {
         }}
       />
 
-      <BioSection bio={bio} isDark={isDark} />
+      <BioSection bio={bio} instagramHandle={instagramHandle} isDark={isDark} />
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <TabBar

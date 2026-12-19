@@ -248,7 +248,6 @@ function MCVBLeagueScreen() {
         refreshing={gamesRefreshing}
         onRefresh={handleScoresRefresh}
         scrollEnabled={true}
-        isMCVB={true}
       />
     </View>
   );
@@ -524,7 +523,6 @@ function WCVBLeagueScreen() {
         refreshing={gamesRefreshing}
         onRefresh={handleScoresRefresh}
         scrollEnabled={true}
-        isWCVB={true}
       />
     </View>
   );

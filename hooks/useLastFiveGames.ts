@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
 import type { ImageSourcePropType } from "react-native";
+import type { VolleyballGame } from "types/volleyball/volleyball";
 import { apiClient } from "utils/apiClient";
+import { formatDate } from "utils/common/dateUtils";
+import { resolveImage } from "utils/customheader/utils";
 
 export type LastFiveGamesSport =
   | "basketball"
   | "baseball"
   | "football"
   | "hockey"
-  | "soccer";
+  | "soccer"
+  | "volleyball";
 
 export type LastFiveGameResult = {
   id: number;
@@ -19,11 +23,47 @@ export type LastFiveGameResult = {
   isHome: boolean;
   won: boolean;
   teamLogo: string | ImageSourcePropType | null;
-  opponentId: number;
+  opponentId: number | null;
   opponent: string;
   opponentLogo: string | ImageSourcePropType | null;
   opponentLogoLight?: string | ImageSourcePropType | null;
 };
+
+function volleyballResults(
+  games: VolleyballGame[],
+  teamId: number,
+): LastFiveGameResult[] {
+  return games.flatMap((game) => {
+    if (game.home.id !== teamId && game.away.id !== teamId) return [];
+
+    const homeScore = game.home.setsWon ?? game.home.score;
+    const awayScore = game.away.setsWon ?? game.away.score;
+    if (homeScore == null || awayScore == null) return [];
+
+    const isHome = game.home.id === teamId;
+    const team = isHome ? game.home : game.away;
+    const opponent = isHome ? game.away : game.home;
+    const date = game.date ?? game.startDate;
+    return [
+      {
+        id: Number(game.id),
+        date: date ? formatDate(date) : "",
+        homeTeam: game.home.code ?? game.home.name ?? "TBD",
+        awayTeam: game.away.code ?? game.away.name ?? "TBD",
+        homeScore,
+        awayScore,
+        isHome,
+        won:
+          team.winner ??
+          (isHome ? homeScore > awayScore : awayScore > homeScore),
+        teamLogo: resolveImage(team.logoDark ?? team.logo) ?? null,
+        opponentId: opponent.id,
+        opponent: opponent.code ?? opponent.name ?? "TBD",
+        opponentLogo: resolveImage(opponent.logoDark ?? opponent.logo) ?? null,
+      },
+    ];
+  });
+}
 
 export function useLastFiveGames(
   teamId: number | null | undefined,
@@ -41,24 +81,39 @@ export function useLastFiveGames(
   } | null>(null);
 
   useEffect(() => {
-    if (!requestKey) return;
+    if (!requestKey || teamId == null) return;
 
     let cancelled = false;
+    const path = `api/games/${sport}/team/last-five/${league}/${teamId}`;
+    const options = {
+      validateStatus: (status: number) =>
+        status === 404 || (status >= 200 && status < 300),
+    };
 
     const fetchLastGames = async () => {
       try {
-        const response = await apiClient.get<{ games: LastFiveGameResult[] }>(
-          `api/games/${sport}/team/last-five/${league}/${teamId}`,
-          {
-            validateStatus: (status) =>
-              status === 404 || (status >= 200 && status < 300),
-          },
-        );
+        let games: LastFiveGameResult[];
+        if (sport === "volleyball") {
+          const response = await apiClient.get<{ games: VolleyballGame[] }>(
+            path,
+            options,
+          );
+          games =
+            response.status === 404
+              ? []
+              : volleyballResults(response.data.games, teamId);
+        } else {
+          const response = await apiClient.get<{ games: LastFiveGameResult[] }>(
+            path,
+            options,
+          );
+          games = response.status === 404 ? [] : response.data.games;
+        }
 
         if (!cancelled) {
           setResult({
             requestKey,
-            games: response.status === 404 ? [] : response.data.games,
+            games,
             error: null,
           });
         }

@@ -220,12 +220,7 @@ export default function NotificationSettingsModal({
     >
       <View style={[styles.row, styles.card]}>
         <View style={styles.rowCopy}>
-          <Text style={styles.rowTitle}>Notifications</Text>
-          <Text style={styles.rowDescription}>
-            {masterEnabled
-              ? "Choose which updates you want."
-              : "All updates are off."}
-          </Text>
+          <Text style={styles.rowTitle}>All Notifications</Text>
         </View>
         <SettingsSwitch
           isDark={isDark}
@@ -255,7 +250,6 @@ export default function NotificationSettingsModal({
               />
               <View style={styles.rowCopy}>
                 <Text style={styles.rowTitle}>{option.label}</Text>
-                <Text style={styles.rowDescription}>{option.description}</Text>
               </View>
               <SettingsSwitch
                 isDark={isDark}

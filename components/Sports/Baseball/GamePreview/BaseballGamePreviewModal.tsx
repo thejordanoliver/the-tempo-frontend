@@ -266,7 +266,7 @@ export default function BaseballGamePreviewModal({
                 <TeamRow
                   state={state}
                   id={awayId}
-                  isActive={awayTeam.isActive}
+                  isActive={false}
                   logo={awayLogo}
                   name={awayCode}
                   score={awayScore}
@@ -296,7 +296,7 @@ export default function BaseballGamePreviewModal({
                 <TeamRow
                   state={state}
                   id={homeId}
-                  isActive={homeTeam.isActive}
+                  isActive={false}
                   logo={homeLogo}
                   name={homeCode}
                   rank={homeRank}

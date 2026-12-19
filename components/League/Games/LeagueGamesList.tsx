@@ -7,6 +7,7 @@ import HockeyStackedGameCard from "@/components/Sports/Hockey/Games/HockeyStacke
 import TennisGameCard from "@/components/Sports/Tennis/Games/TennisGameCard";
 import TennisSquareGameCard from "@/components/Sports/Tennis/Games/TennisSquareGameCard";
 import TennisStackedGameCard from "@/components/Sports/Tennis/Games/TennisStackedGameCard";
+import VolleyballGameCard from "@/components/Sports/Volleyball/VolleyballGameCard";
 import type { HomeLeagueId } from "@/constants/leagues";
 import type { BaseballGame } from "@/types/baseball/baseball";
 import type { BasketballGame } from "@/types/basketball/basketball";
@@ -27,7 +28,6 @@ import BaseballStackedGameCard from "components/Sports/Baseball/Games/BaseballSt
 import RacingGameCard from "components/Sports/Racing/Games/RacingGameCard";
 import RacingSquareGameCard from "components/Sports/Racing/Games/RacingSquareGameCard";
 import RacingStackedGameCard from "components/Sports/Racing/Games/RacingStackedGameCard";
-import VolleyballGameCard from "components/Sports/Volleyball/VolleyballGameCard";
 import { usePreferences } from "contexts/PreferencesContext";
 import * as Haptics from "expo-haptics";
 import { memo, useCallback, useMemo, useState, type ReactNode } from "react";

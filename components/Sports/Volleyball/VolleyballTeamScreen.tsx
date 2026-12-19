@@ -26,7 +26,6 @@ export default function VolleyballTeamScreen({
 }) {
   const id = Number(teamId);
   const isMCVB = league === "mcvb";
-  const isWCVB = league === "wcvb";
   const localTeam = isMCVB ? getMCVBTeam(id) : getWCVBTeam(id);
   const localLogo = isMCVB
     ? getMCVBTeamLogo(id, true)
@@ -102,8 +101,6 @@ export default function VolleyballTeamScreen({
           refreshing={schedule.refreshing}
           onRefresh={refreshSchedule}
           showHeaders
-          isMCVB={isMCVB}
-          isWCVB={isWCVB}
           showCountdown={schedule.showCountdown}
           countdownGame={schedule.firstSeasonGame}
           teamLogo={

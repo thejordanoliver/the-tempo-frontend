@@ -308,7 +308,7 @@ test("game hook disables HTTP and live updates without a game ID", async () => {
 });
 
 for (const league of ["mcvb", "wcvb"]) {
-  test(`${league} details hook uses the standard endpoint and exposes the score`, async () => {
+  test(`${league} details hook exposes the score and match details from HTTP and live updates`, async () => {
     const h = setup([league, "401902970"], "useVolleyballGameDetails");
     await flush();
     assert.equal(
@@ -323,19 +323,22 @@ for (const league of ["mcvb", "wcvb"]) {
         status: { state: "in" },
         sets: [{ number: 1, home: 18, away: 20 }],
       },
+      details: { headline: "Championship", venueInfo: { name: "Arena" } },
     };
     h.requests[0].resolve({ data });
     await flush();
     assert.equal(h.state.score, data.score);
+    assert.equal(h.state.details, data.details);
     assert.equal(h.state.isLive, true);
     assert.equal(h.state.loading, false);
     const updated = {
-      ...data,
       score: { ...data.score, status: { state: "post" } },
+      details: { ...data.details, attendance: 4500 },
     };
     h.subscription.onUpdate(updated);
     await flush();
     assert.equal(h.state.score, updated.score);
+    assert.equal(h.state.details, updated.details);
     assert.equal(h.state.isLive, false);
     h.stop();
   });
@@ -357,6 +360,7 @@ test("details hook ignores a previous match response after route changes", async
   });
   await flush();
   assert.equal(h.state.score.gameId, "401902970");
+  assert.equal(h.state.details, null);
   h.stop();
 });
 

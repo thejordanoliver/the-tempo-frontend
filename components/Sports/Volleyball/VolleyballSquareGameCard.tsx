@@ -69,7 +69,12 @@ function VolleyballSquareGameCard({ game }: VolleyballGameCardProps) {
         ? getMCVBTeamLogo(awayId, isDark)
         : getWCVBTeamLogo(awayId, isDark);
 
-  const headline = game.headline ?? holidayLabel;
+  const headline = game?.headline || holidayLabel;
+  const isChampionship =
+    headline === "NCAA Men's Volleyball Championship" ||
+    headline === "NCAA Women's Volleyball Championship";
+  const styles = SquareGameCardStyles(isDark, isChampionship);
+
   const state = game?.status?.state;
   const gameStatusDescription = game?.status.description ?? "";
   const gameStatusDetail = game?.status.shortDetail ?? "";
@@ -92,9 +97,6 @@ function VolleyballSquareGameCard({ game }: VolleyballGameCardProps) {
   const awayScore = game?.away?.score ?? 0;
   const homeRank = game?.home?.rank ?? null;
   const awayRank = game?.away?.rank ?? null;
-  const headlineMatch = game?.headline?.toLowerCase();
-  const isChampionship = headlineMatch?.includes("national championship");
-  const styles = SquareGameCardStyles(isDark, isChampionship);
 
   // -----------------------------------------------------
   // SCORE TEXT COMPONENT
@@ -176,7 +178,7 @@ function VolleyballSquareGameCard({ game }: VolleyballGameCardProps) {
           <View style={styles.teamWrapper}>
             <Image
               source={awayLogo}
-              style={[styles.logo]}
+              style={styles.logo}
               resizeMode="contain"
               accessibilityLabel={`${awayName} logo`}
             />
@@ -190,6 +192,7 @@ function VolleyballSquareGameCard({ game }: VolleyballGameCardProps) {
               {awayName}
             </Text>
           </View>
+          {/* Away Score / Record */}
           <ScoreText
             score={awayScore}
             record={awayRecord}
@@ -202,7 +205,7 @@ function VolleyballSquareGameCard({ game }: VolleyballGameCardProps) {
           <View style={styles.teamWrapper}>
             <Image
               source={homeLogo}
-              style={[styles.logo]}
+              style={styles.logo}
               resizeMode="contain"
               accessibilityLabel={`${homeName} logo`}
             />
@@ -216,6 +219,8 @@ function VolleyballSquareGameCard({ game }: VolleyballGameCardProps) {
               {homeName}
             </Text>
           </View>
+
+          {/* Home Score / Record */}
           <ScoreText
             score={homeScore}
             record={homeRecord}
@@ -223,11 +228,12 @@ function VolleyballSquareGameCard({ game }: VolleyballGameCardProps) {
           />
         </View>
       </View>
-
+      {/* headlineText */}
       <Text style={styles.headlineText} numberOfLines={1}>
         {headline}
       </Text>
 
+      {/* Game Info */}
       <View style={styles.info}>
         {renderStatus()}
         {!isFinal && broadcast && (

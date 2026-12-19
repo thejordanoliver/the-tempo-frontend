@@ -8,8 +8,8 @@ import { LEAGUE_CONFIG } from "constants/leagues";
 import { Colors } from "constants/styles";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Image, Pressable, Text, View } from "react-native";
-import { settingsSheetStyles } from "styles/ModalsStyles/SettingsSheetStyles";
 import { collegePollSettingsStyles } from "styles/ExploreStyles/CollegePollSettingsStyles";
+import { settingsSheetStyles } from "styles/ModalsStyles/SettingsSheetStyles";
 import type { CollegePollSettingsModalProps } from "types/collegePollWidget";
 import {
   EXPLORE_COLLEGE_POLL_LEAGUES,
@@ -165,10 +165,7 @@ export default function CollegePollSettingsModal({
         <HeadingTwo isDark={isDark}>Playback</HeadingTwo>
         <View style={[styles.row, styles.card]}>
           <View style={styles.rowCopy}>
-            <Text style={styles.rowTitle}>Autoplay rankings</Text>
-            <Text style={styles.rowDescription}>
-              Automatically advance through the poll slides.
-            </Text>
+            <Text style={styles.rowTitle}>Autoplay</Text>
           </View>
           <SettingsSwitch
             isDark={isDark}

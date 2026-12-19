@@ -150,10 +150,7 @@ export default function FavoriteGamesSettingsModal({
         <HeadingTwo isDark={isDark}>Playback</HeadingTwo>
         <View style={[styles.row, styles.card]}>
           <View style={styles.rowCopy}>
-            <Text style={styles.rowTitle}>Autoplay games</Text>
-            <Text style={styles.rowDescription}>
-              Automatically advance through favorite-team game slides.
-            </Text>
+            <Text style={styles.rowTitle}>Autoplay</Text>
           </View>
           <SettingsSwitch
             isDark={isDark}

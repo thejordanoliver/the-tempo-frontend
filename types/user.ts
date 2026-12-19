@@ -23,6 +23,7 @@ export type PrivateAccountUser = {
   fullName: string;
   email: string;
   bio: string;
+  instagramHandle?: string | null;
   profileImage: string | null;
   bannerImage: string | null;
   showActivityStatus: boolean;

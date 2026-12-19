@@ -29,6 +29,7 @@ interface User {
   fullName?: string;
   full_name?: string;
   bio?: string;
+  instagramHandle?: string | null;
   profileImage?: string | null;
   profile_image?: string | null;
   banner_image?: string | null;
@@ -63,6 +64,7 @@ const loadStoredAuthSnapshot = async (): Promise<{
       "username",
       "fullName",
       "bio",
+      "instagramHandle",
       "profileImage",
       "bannerImage",
     ]),
@@ -88,6 +90,7 @@ const loadStoredAuthSnapshot = async (): Promise<{
       username: stored.username,
       full_name: stored.fullName ?? "",
       bio: stored.bio ?? "",
+      instagramHandle: stored.instagramHandle || null,
       profile_image: normalizeImage(stored.profileImage),
       banner_image: normalizeImage(stored.bannerImage),
     },
@@ -178,6 +181,7 @@ export function useAuth() {
       ["username", normalizeString(user.username)],
       ["fullName", normalizeString(user.full_name ?? user.fullName)],
       ["bio", normalizeString(user.bio)],
+      ["instagramHandle", normalizeString(user.instagramHandle)],
       [
         "profileImage",
         normalizeImage(user.profile_image ?? user.profileImage) ?? "",

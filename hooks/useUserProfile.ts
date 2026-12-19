@@ -39,6 +39,7 @@ type UserProfileResponse = {
   fullName?: string | null;
   full_name?: string | null;
   bio?: string | null;
+  instagramHandle?: string | null;
   profileImage?: string | null;
   profile_image?: string | null;
   bannerImage?: string | null;
@@ -60,6 +61,7 @@ type DisplayProfile = {
   username: string | null;
   fullName: string | null;
   bio: string | null;
+  instagramHandle: string | null;
   profileImage: string | null;
   bannerImage: string | null;
   favoriteTeams: FavoriteTeamKey[];
@@ -132,6 +134,7 @@ function normalizeDisplayProfile(
     username: parseString(data.username),
     fullName: parseString(data.fullName ?? data.full_name),
     bio: parseString(data.bio),
+    instagramHandle: parseString(data.instagramHandle),
     profileImage: parseImageUrl(data.profileImage ?? data.profile_image),
     bannerImage: parseImageUrl(data.bannerImage ?? data.banner_image),
     favoriteTeams: normalizeFavoriteTeams(data.favoriteTeams),
@@ -148,6 +151,7 @@ function buildCachedProfilePayload(
     username: profile.username,
     fullName: profile.fullName,
     bio: profile.bio,
+    instagramHandle: profile.instagramHandle,
     profileImage: profile.profileImage,
     bannerImage: profile.bannerImage,
     favoriteTeams: profile.favoriteTeams,
@@ -232,6 +236,7 @@ export function useUserProfile(
     initialProfile.fullName,
   );
   const [bio, setBio] = useState<string | null>(initialProfile.bio);
+  const [instagramHandle, setInstagramHandle] = useState(initialProfile.instagramHandle);
   const [profileImage, setProfileImage] = useState<string | null>(
     initialProfile.profileImage,
   );
@@ -303,6 +308,7 @@ export function useUserProfile(
     setUsername(userId === initialProfile.id ? initialProfile.username : null);
     setFullName(userId === initialProfile.id ? initialProfile.fullName : null);
     setBio(userId === initialProfile.id ? initialProfile.bio : null);
+    setInstagramHandle(userId === initialProfile.id ? initialProfile.instagramHandle : null);
     setProfileImage(
       userId === initialProfile.id ? initialProfile.profileImage : null,
     );
@@ -322,6 +328,7 @@ export function useUserProfile(
       setUsername(profile.username);
       setFullName(profile.fullName);
       setBio(profile.bio);
+      setInstagramHandle(profile.instagramHandle);
       setProfileImage(profile.profileImage);
       setBannerImage(profile.bannerImage);
       setFavoriteTeams(profile.favoriteTeams);
@@ -542,6 +549,7 @@ export function useUserProfile(
     username,
     fullName,
     bio,
+    instagramHandle,
     profileImage,
     bannerImage,
     followersCount,

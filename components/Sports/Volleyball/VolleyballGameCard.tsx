@@ -21,12 +21,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useScopedRouter } from "hooks/useScopedRouter";
 import { memo } from "react";
 import { Image, Text, TouchableOpacity, View } from "react-native";
-import VolleyballSquareGameCard from "./VolleyballSquareGameCard";
 
-function VolleyballGameCard({
-  game,
-  compact = false,
-}: VolleyballGameCardProps) {
+function VolleyballGameCard({ game }: VolleyballGameCardProps) {
   const router = useScopedRouter();
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
@@ -85,7 +81,12 @@ function VolleyballGameCard({
           ? getWCVBTeamLogo(awayId, isDark)
           : emptyAwayTeam;
 
-  const headline = game.headline ?? holidayLabel;
+  const headline = game?.headline || holidayLabel;
+  const isChampionship =
+    headline === "NCAA Men's Volleyball Championship" ||
+    headline === "NCAA Women's Volleyball Championship";
+  const styles = GameCardStyles(isDark, isChampionship);
+
   const state = game?.status?.state;
   const gameStatusDescription = game?.status.description ?? "";
   const gameStatusDetail = game?.status.shortDetail ?? "";
@@ -105,15 +106,13 @@ function VolleyballGameCard({
   });
   const broadcasts = game?.broadcasts;
   const broadcast = getBroadcastDisplay(broadcasts);
+
   const homeRecord = game?.home?.record ?? "0-0";
   const awayRecord = game?.away?.record ?? "0-0";
   const homeScore = game?.home?.score ?? 0;
   const awayScore = game?.away?.score ?? 0;
   const homeRank = game?.home?.rank ?? null;
   const awayRank = game?.away?.rank ?? null;
-  const headlineMatch = game?.headline?.toLowerCase();
-  const isChampionship = headlineMatch?.includes("national championship");
-  const styles = GameCardStyles(isDark, isChampionship);
 
   // -----------------------------------------------------
   // SCORE TEXT COMPONENT
@@ -239,10 +238,6 @@ function VolleyballGameCard({
     </>
   );
 
-  if (compact)
-    return (
-      <VolleyballSquareGameCard game={game} isMCVB={isMCVB} isWCVB={isWCVB} />
-    );
   return (
     <TouchableOpacity
       accessibilityRole="button"

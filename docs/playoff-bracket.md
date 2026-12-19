@@ -24,7 +24,7 @@ import PlayoffBracket from "components/League/Playoffs/PlayoffBracket";
 
 Types live in `types/playoffs.ts`. `PlayoffBracket` renders ordered rounds and explicit `nextSeriesId` connections. It supports TBD team slots, unknown logos, NFL bye cards, winner highlighting, light/dark logos, and accessibility labels. Single-game brackets show points; series brackets show series wins. Team navigation uses Tempo IDs, never provider IDs. Callbacks are optional; the presentation component owns no network logic.
 
-The league container adds a season picker, pull to refresh, loading skeletons and team navigation. Requests are canceled on season/league changes, unmount, or inactivity. Periodic refreshes and automatic retries are disabled. The refresh spinner appears only for a manual pull; re-entering the tab can reload data silently. Bracket swipes stay within the board rather than changing league tabs.
+The league container adds a season picker, pull to refresh, loading skeletons and team navigation. While the bracket is visible, it refreshes silently every 30 seconds during live games and near scheduled starts. Requests and timers are canceled on season or league changes, unmount, or inactivity. The refresh spinner appears only for a manual pull. Bracket swipes stay within the board.
 
 Season values follow the backend providers: NBA uses the starting year (2025 → 2025–26), NHL the ending year (2026 → 2025–26), NFL the football season year, MLB the calendar year. The NBA and NFL defaults select the most recent playoff season rather than an upcoming season's bracket. The backend supplies picker choices and decides which empty or unavailable seasons receive TBD slots.
 
@@ -105,7 +105,7 @@ label; `BracketMatchupCard` renders two opponents and a matchup action. Both reu
 
 Matchup cards render `currentGame` supplied by the backend. The info column shows
 the game number and the regular square-card status layout: local date/time
-before play, period/clock during play, and final status/date afterward. Baseball
+before play, a LIVE label and period/clock during play, and final status/date afterward. Baseball
 uses the shared bases indicator, and football includes down and distance.
 No-game slots show TBD. Series team rows continue to show series wins. The
 frontend never chooses an event from the game history.

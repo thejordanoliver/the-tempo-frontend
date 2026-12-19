@@ -32,6 +32,7 @@ import { useAccountDetails } from "hooks/UserHooks/useAccountDetails";
 import { useEditProfile } from "hooks/UserHooks/useEditProfile";
 import {
   EDIT_PROFILE_BIO_MAX_LENGTH,
+  INVALID_INSTAGRAM_HANDLE,
   editProfileSchema,
   type EditProfileFormValues,
 } from "schemas/user/editProfileSchema";
@@ -42,6 +43,7 @@ const BIO_INPUT_BUFFER = 25;
 
 const INITIAL_FORM_VALUES: EditProfileFormValues = {
   fullName: "",
+  instagramHandle: "",
   bio: "",
 };
 
@@ -52,6 +54,7 @@ type InitializationSource = "cache" | "server";
 type StoredProfileData = {
   username?: string | null;
   fullName?: string | null;
+  instagramHandle?: string | null;
   bio?: string | null;
   profileImage?: string | null;
   bannerImage?: string | null;
@@ -60,6 +63,7 @@ type StoredProfileData = {
 type InitialProfileData = {
   username: string;
   fullName: string;
+  instagramHandle: string;
   bio: string;
   profileImage: string | null;
   bannerImage: string | null;
@@ -203,7 +207,7 @@ export default function EditProfileScreen() {
     reset,
     setError,
     trigger,
-    formState: { isDirty, isSubmitting, isValid, isValidating },
+    formState: { dirtyFields, isDirty, isSubmitting, isValid, isValidating },
   } = useForm<EditProfileFormValues>({
     resolver: zodResolver(editProfileSchema),
     defaultValues: INITIAL_FORM_VALUES,
@@ -230,6 +234,7 @@ export default function EditProfileScreen() {
 
   const profileImageChanged = profileImage !== initialProfileImage;
   const bannerImageChanged = bannerImage !== initialBannerImage;
+  const instagramHandleChanged = Boolean(dirtyFields.instagramHandle);
   const hasChanges = isDirty || profileImageChanged || bannerImageChanged;
   const canSave =
     hasInitializedProfile &&
@@ -263,7 +268,11 @@ export default function EditProfileScreen() {
       // Keep mounted Controllers registered so their next render cannot start
       // validation and update the parent form while rendering.
       reset(
-        { fullName: profile.fullName, bio: profile.bio },
+        {
+          fullName: profile.fullName,
+          instagramHandle: profile.instagramHandle,
+          bio: profile.bio,
+        },
         { keepFieldsRef: true },
       );
       setHasInitializedProfile(true);
@@ -280,6 +289,7 @@ export default function EditProfileScreen() {
         const pairs = await AsyncStorage.multiGet([
           "username",
           "fullName",
+          "instagramHandle",
           "bio",
           "profileImage",
           "bannerImage",
@@ -296,6 +306,7 @@ export default function EditProfileScreen() {
           {
             username: normalizeStoredValue(data.username),
             fullName: normalizeStoredValue(data.fullName),
+            instagramHandle: normalizeStoredValue(data.instagramHandle),
             bio: normalizeStoredValue(data.bio),
             profileImage: normalizeStoredImage(data.profileImage),
             bannerImage: normalizeStoredImage(data.bannerImage),
@@ -334,6 +345,7 @@ export default function EditProfileScreen() {
       {
         username: normalizeStoredValue(userData.username),
         fullName: normalizeStoredValue(userData.fullName),
+        instagramHandle: normalizeStoredValue(userData.instagramHandle),
         bio: normalizeStoredValue(userData.bio),
         profileImage: userData.profileImage,
         bannerImage: userData.bannerImage,
@@ -461,6 +473,9 @@ export default function EditProfileScreen() {
       const formData = new FormData();
       formData.append("fullName", values.fullName);
       formData.append("bio", values.bio);
+      if (instagramHandleChanged) {
+        formData.append("instagramHandle", values.instagramHandle);
+      }
 
       if (profileImageChanged) {
         appendLocalImageToFormData(formData, profileImage, "profileImage");
@@ -488,7 +503,11 @@ export default function EditProfileScreen() {
         setInitialProfileImage(updatedUser.profileImage);
         setInitialBannerImage(updatedUser.bannerImage);
         reset(
-          { fullName: updatedUser.fullName, bio: updatedUser.bio },
+          {
+            fullName: updatedUser.fullName,
+            instagramHandle: normalizeStoredValue(updatedUser.instagramHandle),
+            bio: updatedUser.bio,
+          },
           { keepFieldsRef: true },
         );
         requestProfileRefresh();
@@ -517,6 +536,11 @@ export default function EditProfileScreen() {
           return;
         }
 
+        if (message === INVALID_INSTAGRAM_HANDLE) {
+          setError("instagramHandle", { type: "server", message });
+          return;
+        }
+
         showAlert({
           title: "Error",
           message,
@@ -529,6 +553,7 @@ export default function EditProfileScreen() {
       closeAlert,
       hasChanges,
       hasInitializedProfile,
+      instagramHandleChanged,
       profileImage,
       profileImageChanged,
       requestProfileRefresh,
@@ -584,6 +609,25 @@ export default function EditProfileScreen() {
             editable={false}
             onChangeText={() => {}}
             autoCapitalize="none"
+          />
+
+          <Controller
+            control={control}
+            name="instagramHandle"
+            render={({ field, fieldState }) => (
+              <LabeledInput
+                label="Instagram username"
+                placeholder="@username"
+                value={field.value}
+                hint={fieldState.error?.message}
+                onBlur={field.onBlur}
+                onChangeText={field.onChange}
+                autoCapitalize="none"
+                autoCorrect={false}
+                editable={hasInitializedProfile}
+                returnKeyType="next"
+              />
+            )}
           />
 
           <Controller

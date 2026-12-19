@@ -24,6 +24,7 @@ type ProfileResponse = {
   fullName?: string;
   full_name?: string;
   bio?: string | null;
+  instagramHandle?: string | null;
   profileImage?: string | null;
   profile_image?: string | null;
   bannerImage?: string | null;
@@ -37,6 +38,7 @@ type ProfileSnapshot = {
   username: string | null;
   fullName: string | null;
   bio: string | null;
+  instagramHandle: string | null;
   profileImage: string | null;
   bannerImage: string | null;
   followersCount: number;
@@ -48,6 +50,7 @@ const emptyProfile: ProfileSnapshot = {
   username: null,
   fullName: null,
   bio: null,
+  instagramHandle: null,
   profileImage: null,
   bannerImage: null,
   followersCount: 0,
@@ -147,6 +150,7 @@ export function useProfile({ prepareForNavigation = false } = {}) {
           "username",
           "fullName",
           "bio",
+          "instagramHandle",
           "profileImage",
           "bannerImage",
         ]);
@@ -165,6 +169,7 @@ export function useProfile({ prepareForNavigation = false } = {}) {
             username: parseString(cached.username),
             fullName: parseString(cached.fullName),
             bio: parseString(cached.bio),
+            instagramHandle: parseString(cached.instagramHandle),
             profileImage: parseImageUrl(cached.profileImage),
             bannerImage: parseImageUrl(cached.bannerImage),
           }));
@@ -183,6 +188,7 @@ export function useProfile({ prepareForNavigation = false } = {}) {
           username: parseString(data.username),
           fullName: parseString(data.fullName ?? data.full_name),
           bio: parseString(data.bio),
+          instagramHandle: parseString(data.instagramHandle),
           profileImage: parseImageUrl(data.profileImage ?? data.profile_image),
           bannerImage: parseImageUrl(data.bannerImage ?? data.banner_image),
           followersCount: data.followersCount ?? 0,
@@ -200,6 +206,7 @@ export function useProfile({ prepareForNavigation = false } = {}) {
               ["username", nextProfile.username ?? ""],
               ["fullName", nextProfile.fullName ?? ""],
               ["bio", nextProfile.bio ?? ""],
+              ["instagramHandle", nextProfile.instagramHandle ?? ""],
               ["profileImage", nextProfile.profileImage ?? ""],
               ["bannerImage", nextProfile.bannerImage ?? ""],
               [

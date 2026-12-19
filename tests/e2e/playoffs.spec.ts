@@ -259,6 +259,9 @@ for (const league of Object.keys(sports) as FixtureLeague[]) {
       .click();
     await expect(page.getByTestId("bracket-0:matchup:a")).toBeVisible();
     await expect(
+      page.getByTestId("bracket-0:matchup:a").getByText("LIVE", { exact: true }),
+    ).toHaveCount(0);
+    await expect(
       page.getByTestId("bracket-0:matchup:a").getByText("Alp", { exact: true }),
     ).toBeVisible();
     if (league === "cfb") {
@@ -297,6 +300,9 @@ for (const league of Object.keys(sports) as FixtureLeague[]) {
     const gameInfo = page
       .getByTestId("bracket-1:matchup:b")
       .getByTestId("bracket-current-game");
+    const liveLabel = gameInfo.getByText("LIVE", { exact: true });
+    if (league === "wnba") await expect(liveLabel).toHaveCount(0);
+    else await expect(liveLabel).toBeVisible();
     if (league === "mlb")
       await expect(
         gameInfo.getByText("Top 7th", { exact: true }),

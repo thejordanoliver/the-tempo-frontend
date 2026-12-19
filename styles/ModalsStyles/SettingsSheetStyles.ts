@@ -37,7 +37,7 @@ export const settingsSheetStyles = (isDark: boolean) => {
       gap: 12,
       minHeight: 52,
       paddingHorizontal: 12,
-      paddingVertical: 8,
+      paddingVertical: 12,
     },
     rowDivider: {
       borderBottomWidth: StyleSheet.hairlineWidth,

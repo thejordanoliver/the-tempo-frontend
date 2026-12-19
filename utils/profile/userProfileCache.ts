@@ -19,6 +19,7 @@ export type CachedUserProfilePayload = {
   username: string | null;
   fullName: string | null;
   bio: string | null;
+  instagramHandle: string | null;
   profileImage: string | null;
   bannerImage: string | null;
   favoriteTeams: FavoriteTeamKey[];
@@ -116,6 +117,7 @@ const parseCachedPayload = (
     username: normalizeString(value.username),
     fullName: normalizeString(value.fullName),
     bio: normalizeString(value.bio),
+    instagramHandle: normalizeString(value.instagramHandle),
     profileImage: normalizeImageUrl(value.profileImage),
     bannerImage: normalizeImageUrl(value.bannerImage),
     favoriteTeams: normalizeFavoriteTeams(value.favoriteTeams),
@@ -196,6 +198,7 @@ export async function setCachedUserProfile(
     username: normalizeString(profile.username),
     fullName: normalizeString(profile.fullName),
     bio: normalizeString(profile.bio),
+    instagramHandle: normalizeString(profile.instagramHandle),
     profileImage: normalizeImageUrl(profile.profileImage),
     bannerImage: normalizeImageUrl(profile.bannerImage),
     favoriteTeams: normalizeFavoriteTeams(profile.favoriteTeams),

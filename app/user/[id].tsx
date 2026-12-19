@@ -93,6 +93,7 @@ function UserProfileContent() {
     fullName,
     username,
     bio,
+    instagramHandle,
     profileImage,
     bannerImage,
     followersCount,
@@ -345,7 +346,7 @@ function UserProfileContent() {
           onEditPress={isCurrentUser ? handleEditPress : undefined}
         />
 
-        <BioSection bio={bio} isDark={isDark} />
+        <BioSection bio={bio} instagramHandle={instagramHandle} isDark={isDark} />
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <TabBar

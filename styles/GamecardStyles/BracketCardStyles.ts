@@ -106,6 +106,12 @@ export const bracketCardStyles = (isDark: boolean) => {
       color: accentRed,
       textAlign: "center",
     },
+    live: {
+      fontFamily: Fonts.BOLD,
+      fontSize: 11,
+      color: accentRed,
+      textAlign: "center",
+    },
     basesContainer: {
       flexDirection: "row",
       alignItems: "center",

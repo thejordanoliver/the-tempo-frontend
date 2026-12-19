@@ -120,9 +120,6 @@ export default function GamePreviewModal({
   const awayName = awayTeam.name ?? "TBD";
   const homeName = homeTeam.name ?? "TBD";
 
-  const isHomeActive = homeTeam.isActive;
-  const isAwayActive = awayTeam.isActive;
-
   const homeColor = homeTeam.primaryColor ?? Colors.midTone;
   const awayColor = awayTeam.primaryColor ?? Colors.midTone;
 
@@ -331,7 +328,7 @@ export default function GamePreviewModal({
                   gameStatusDescription={gameStatusDescription}
                   isHome={false}
                   league={LEAGUE}
-                  isActive={isAwayActive}
+                  isActive={false}
                   isDark={isDark}
                 />
 
@@ -363,7 +360,7 @@ export default function GamePreviewModal({
                   gameStatusDescription={gameStatusDescription}
                   isHome={true}
                   league={LEAGUE}
-                  isActive={isHomeActive}
+                  isActive={false}
                   isDark={isDark}
                 />
               </View>

@@ -307,7 +307,7 @@ export default function FootballGamePreviewModal({
               <View style={styles.gameHeaderContainer}>
                 <TeamRow
                   id={awayId}
-                  isActive={awayTeam.isActive}
+                  isActive={false}
                   name={awayCode}
                   logo={awayLogo}
                   rank={awayRank}
@@ -341,7 +341,7 @@ export default function FootballGamePreviewModal({
 
                 <TeamRow
                   id={homeId}
-                  isActive={homeTeam.isActive}
+                  isActive={false}
                   name={homeCode}
                   logo={homeLogo}
                   rank={homeRank}

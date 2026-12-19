@@ -137,6 +137,7 @@ const AUTH_SESSION_STORAGE_KEYS = [
   "username",
   "fullName",
   "bio",
+  "instagramHandle",
   "profileImage",
   "bannerImage",
   "loggedInUser",

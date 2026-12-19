@@ -104,8 +104,6 @@ export default function HockeyGamePreviewModal({
     gameId,
   );
 
-  const isHomeActive = homeTeamDetails?.isActive ?? false;
-  const isAwayActive = awayTeamDetails?.isActive ?? false;
   const homeCoach = homeTeamDetails?.coach;
   const awayCoach = awayTeamDetails?.coach;
 
@@ -227,7 +225,7 @@ export default function HockeyGamePreviewModal({
                 {/* Away Team Row */}
                 <TeamRow
                   id={awayId}
-                  isActive={isAwayActive}
+                  isActive={false}
                   name={awayCode}
                   logo={awayLogo}
                   rank={awayRank}
@@ -256,7 +254,7 @@ export default function HockeyGamePreviewModal({
                 {/* Home Team Row */}
                 <TeamRow
                   id={homeId}
-                  isActive={isHomeActive}
+                  isActive={false}
                   name={homeCode}
                   logo={homeLogo}
                   rank={homeRank}

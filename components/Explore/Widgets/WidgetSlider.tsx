@@ -1,11 +1,11 @@
 import CustomActivityIndicator from "@/components/CustomActivityIndicator";
+import VolleyballGameCard from "@/components/Sports/Volleyball/VolleyballGameCard";
 import { BaseballGame } from "@/types/baseball/baseball";
 import { BasketballGame } from "@/types/basketball/basketball";
 import { FootballGame } from "@/types/football/football";
 import { HockeyGame } from "@/types/hockey/hockey";
 import type { VolleyballGame } from "@/types/volleyball/volleyball";
 import { Ionicons } from "@expo/vector-icons";
-import VolleyballGameCard from "components/Sports/Volleyball/VolleyballGameCard";
 import { EXPLORE_WIDGET_SIZES } from "constants/exploreWidgets";
 import { Colors, Fonts, activeOpacity } from "constants/styles";
 import { BlurView } from "expo-blur";

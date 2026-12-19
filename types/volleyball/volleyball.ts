@@ -46,7 +46,7 @@ export type VolleyballGame = {
   season: VolleyballSeason;
   name: string | null;
   shortName: string | null;
-  date: string | null;
+  date: string;
   startDate: string | null;
   timestamp: number | null;
   state: string;
@@ -220,7 +220,7 @@ export type VolleyballScore = VolleyballGame & {
 };
 
 export type VolleyballMatchDetails = {
-  odds?: GameOdds | null;
+  odds?: GameOdds | [] | null;
   headline: string | null;
   broadcast: string | null;
   broadcasts: string[];
@@ -253,7 +253,8 @@ export type VolleyballMatchDetails = {
 export type VolleyballGameDetailsResponse = Pick<
   VolleyballGameDetails,
   "score"
->;
+> &
+  Partial<Pick<VolleyballGameDetails, "details">>;
 
 export type VolleyballDirectoryTeam = {
   id: number;

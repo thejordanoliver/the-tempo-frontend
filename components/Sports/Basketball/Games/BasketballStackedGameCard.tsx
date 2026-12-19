@@ -106,8 +106,6 @@ export default function BasketballStackedGameCard({
 
   const styles = stackedGameCardStyles(isDark, isChampionship);
 
-  const homeScore = game.home.score ?? 0;
-  const awayScore = game.away.score ?? 0;
 
   const period = formatPeriod({
     period: game.status.period,
@@ -129,8 +127,15 @@ export default function BasketballStackedGameCard({
   const endOfPeriod = gameStatusDescription === "End of Period";
   const broadcast = getBroadcastDisplay(game?.broadcasts);
 
+
+  const homeScore = game.home.score ?? 0;
+  const awayScore = game.away.score ?? 0;
+
   const homeRecord = game.home.record ?? "0-0";
   const awayRecord = game.away.record ?? "0-0";
+
+  const homeRank = game.home.rank
+  const awayRank = game.away.rank
 
   // -----------------------------------------------------
   // SCORE TEXT COMPONENT
@@ -223,6 +228,7 @@ export default function BasketballStackedGameCard({
               adjustsFontSizeToFit={true}
               minimumFontScale={0.5}
             >
+              {awayRank && <Text style={styles.rank}>{awayRank} </Text>}
               {awayName}
             </Text>
           </View>
@@ -249,6 +255,7 @@ export default function BasketballStackedGameCard({
               adjustsFontSizeToFit={true}
               minimumFontScale={0.5}
             >
+              {homeRank && <Text style={styles.rank}>{homeRank} </Text>}{" "}
               {homeName}
             </Text>
           </View>
