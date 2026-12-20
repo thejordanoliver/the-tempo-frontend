@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { getTeamDirectory } from "services/teamsApi";
 import type { Team, TeamDetails } from "types/team";
-import { apiClient } from "utils/apiClient";
 import { resolveImage } from "utils/customheader/utils";
 
 const HOCKEY_LEAGUES = ["nhl", "mch", "wch"] as const;
@@ -23,11 +23,11 @@ export function useHockeyTeamDirectory() {
       setError(null);
       return Promise.allSettled(
         HOCKEY_LEAGUES.map(async (league) => {
-          const { data } = await apiClient.get<{ teams: TeamDetails[] }>(
-            `/api/teams/${league}`,
-            { signal: controller.signal },
+          const directory = await getTeamDirectory<TeamDetails>(
+            league,
+            controller.signal,
           );
-          return data.teams.map(
+          return directory.map(
             (team): Team => ({
               id: team.id,
               league,

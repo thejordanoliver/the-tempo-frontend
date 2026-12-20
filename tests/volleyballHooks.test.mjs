@@ -61,6 +61,9 @@ function setup(
         }
         return slots[position].value;
       },
+      useMemo(compute) {
+        return compute();
+      },
       useEffect(callback, deps) {
         const position = index++;
         if (slots[position] && same(slots[position].deps, deps)) return;
@@ -114,6 +117,7 @@ function setup(
     });
     return exports;
   }
+  modules["services/teamsApi"] = load("services/teamsApi.ts");
   const base = load("hooks/VolleyballHooks/useVolleyball.ts");
   modules["./useVolleyball"] = base;
   modules["utils/navigation/volleyballGame"] = load(
@@ -147,6 +151,40 @@ function setup(
     },
   };
 }
+
+test("volleyball favorites load every directory page", async () => {
+  const h = setup([], "useVolleyballDirectory");
+  try {
+    await flush();
+    assert.deepEqual(
+      h.requests.map(({ url, params }) => [url, params.page]),
+      [
+        ["/api/teams/mcvb", 1],
+        ["/api/teams/wcvb", 1],
+      ],
+    );
+    h.requests[0].resolve({
+      data: { teams: [{ id: 1 }], pagination: { totalPages: 2 } },
+    });
+    h.requests[1].resolve({ data: { teams: [{ id: 2 }] } });
+    await flush();
+    assert.equal(h.state.loading, true);
+    assert.equal(h.requests[2].url, "/api/teams/mcvb");
+    assert.equal(h.requests[2].params.page, 2);
+    assert.equal(h.requests[2].signal, h.requests[0].signal);
+    h.requests[2].resolve({
+      data: { teams: [{ id: 3 }], pagination: { totalPages: 2 } },
+    });
+    await flush();
+    assert.equal(h.state.loading, false);
+    assert.deepEqual(
+      Array.from(h.state.teams, (team) => team.id),
+      [1, 3, 2],
+    );
+  } finally {
+    h.stop();
+  }
+});
 
 test("volleyball requests use the shared backend client and abort obsolete league requests", async () => {
   const h = setup();

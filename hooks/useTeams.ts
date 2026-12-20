@@ -1,5 +1,6 @@
 import { TeamDetails } from "@/types/team";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getTeamDirectoryPage } from "services/teamsApi";
 import { apiClient } from "utils/apiClient";
 
 type TeamDetailsResponse = {
@@ -7,13 +8,6 @@ type TeamDetailsResponse = {
   count?: number;
   league: string;
   team: TeamDetails;
-};
-
-type TeamsResponse = {
-  success: boolean;
-  count: number;
-  league: string;
-  teams: TeamDetails[];
 };
 
 type ErrorResponse = {
@@ -85,16 +79,18 @@ export default function useTeams(
         setLeagueName(data.league ?? null);
       } else {
         // Fetch league-level team count.
-        const { data } = await apiClient.get<TeamsResponse>(
-          `api/teams/${encodedLeague}`,
-        );
+        const data = await getTeamDirectoryPage<TeamDetails>(league, {
+          limit: 1,
+        });
 
         if (requestId !== requestIdRef.current) {
           return;
         }
 
         setTeamDetails(null);
-        setTeamCount(data.count ?? data.teams?.length ?? 0);
+        setTeamCount(
+          data.pagination?.total ?? data.count ?? data.teams?.length ?? 0,
+        );
         setLeagueName(data.league ?? null);
       }
     } catch (requestError: unknown) {

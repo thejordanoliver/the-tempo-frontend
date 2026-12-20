@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { apiClient } from "utils/apiClient";
+import { getTeamDirectory } from "services/teamsApi";
 
 type RecruitingTeam = {
   id: number;
@@ -18,13 +18,10 @@ export function useRecruitingTeams(league: "cfb" | "mcbb", enabled = true) {
     if (!enabled) return;
 
     const controller = new AbortController();
-    void apiClient
-      .get<{ teams: RecruitingTeam[] }>(`api/teams/${league}`, {
-        signal: controller.signal,
-      })
-      .then(({ data }) => {
+    void getTeamDirectory<RecruitingTeam>(league, controller.signal)
+      .then((teams) => {
         if (!controller.signal.aborted) {
-          setState({ league, teams: data.teams, error: null });
+          setState({ league, teams, error: null });
         }
       })
       .catch(() => {

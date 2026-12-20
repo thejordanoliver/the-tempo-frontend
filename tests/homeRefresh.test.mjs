@@ -238,10 +238,20 @@ function favoritesHarness() {
   h.modules["utils/apiClient"] = {
     subscribeAuthSession: () => () => {},
     apiClient: {
-      get: async (path) => {
-        directoryRequests.push(path);
+      get: async (path, { params }) => {
+        directoryRequests.push([path, params.page]);
+        if (path === "/api/teams/nhl" && params.page === 2) {
+          return {
+            data: {
+              teams: [{ ...activeTeam, id: 3, name: "Another hockey team" }],
+              pagination: { totalPages: 2 },
+            },
+          };
+        }
         return {
           data: {
+            pagination:
+              path === "/api/teams/nhl" ? { totalPages: 2 } : undefined,
             teams:
               path === "/api/teams/nhl"
                 ? [
@@ -314,15 +324,45 @@ test("favorite teams uses directory and bundled eligibility without a separate s
     assert.equal(h.state.directoryLoading, false);
     assert.equal(h.state.directoryError, null);
     assert.deepEqual(h.directoryRequests, [
-      "/api/teams/nhl",
-      "/api/teams/mch",
-      "/api/teams/wch",
+      ["/api/teams/nhl", 1],
+      ["/api/teams/mch", 1],
+      ["/api/teams/wch", 1],
+      ["/api/teams/nhl", 2],
     ]);
     assert.deepEqual(
       Array.from(h.state.filteredTeams, ({ league, id }) => `${league}:${id}`),
-      ["nba:1", "nhl:1"],
+      ["nba:1", "nhl:1", "nhl:3"],
     );
-    assert.equal(h.state.allTeams.length, 4);
+    assert.equal(h.state.allTeams.length, 5);
+  } finally {
+    h.stop();
+  }
+});
+
+test("league info reads the team total from the pagination metadata", async () => {
+  const h = harness();
+  try {
+    h.modules["utils/apiClient"] = {
+      apiClient: {
+        get: async (path, options) => {
+          assert.equal(path, "/api/teams/cfb");
+          assert.equal(options.params.limit, 1);
+          return {
+            data: {
+              teams: [{ id: 1 }],
+              count: 1,
+              league: "CFB",
+              pagination: { total: 134 },
+            },
+          };
+        },
+      },
+    };
+    h.start(h.load("hooks/useTeams.ts").default, ["cfb"]);
+    await flush();
+    assert.equal(h.state.teamCount, 134);
+    assert.equal(h.state.leagueName, "CFB");
+    assert.equal(h.state.error, null);
   } finally {
     h.stop();
   }
