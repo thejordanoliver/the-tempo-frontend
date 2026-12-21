@@ -15,6 +15,7 @@ import {
 import Odds from "@/components/Sports/Basketball/GameDetails/Odds";
 import BoxScore from "@/components/Sports/Football/GameDetails/BoxScore";
 import GameLeaders from "@/components/Sports/Football/GameDetails/GameLeaders";
+import MatchupHistory from "@/components/Sports/Football/GameDetails/MatchupHistory";
 import PlayByPlay from "@/components/Sports/Football/GameDetails/PlayByPlay/PlayByPlay";
 import ScoringSummary from "@/components/Sports/Football/GameDetails/ScoringSummary";
 import TeamDrives from "@/components/Sports/Football/GameDetails/TeamDrives";
@@ -553,6 +554,15 @@ export default function GameDetailsScreen(
               awayCode={awayCode}
               awayLogo={awayLogo}
               odds={odds}
+              isDark={isDark}
+            />
+
+            <MatchupHistory
+              teamId={homeId}
+              opponentId={awayId}
+              teamName={homeName || homeCode}
+              opponentName={awayName || awayCode}
+              league={LEAGUE}
               isDark={isDark}
             />
 

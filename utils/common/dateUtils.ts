@@ -257,6 +257,7 @@ export function formatDate(
   date: Date | string | number,
   isNumeric?: boolean,
   isFullDate?: boolean,
+  includeYear?: boolean,
 ): string {
   const parsedDate = parseDate(date);
 
@@ -277,10 +278,17 @@ export function formatDate(
           hour: "numeric",
           minute: "2-digit",
         }
-      : {
-          month: "short",
-          day: "numeric",
-        };
+      : includeYear
+        ? {
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          }
+        : {
+            month: "short",
+            day: "numeric",
+          };
 
   return parsedDate.toLocaleDateString("en-US", options);
 }
