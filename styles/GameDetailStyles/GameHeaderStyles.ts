@@ -10,7 +10,7 @@ export const gameHeaderStyles = (isDark: boolean) =>
       paddingHorizontal: 12,
       borderBottomWidth: 1,
       borderColor: isDark ? Colors.darkGray : Colors.lightGray,
-      backgroundColor: isDark ? Colors.black : Colors.white,
+      
     },
     teamsContainer: {
       flex: 1,
@@ -50,12 +50,5 @@ export const gameHeaderStyles = (isDark: boolean) =>
       fontSize: 10,
       color: isDark ? Colors.lightGray : Colors.darkGray,
       textAlign: "center",
-    },
-  });
-
-export const DriversHeaderStyles = (isDark: boolean) =>
-  StyleSheet.create({
-    container: {
-      paddingHorizontal: 12,
     },
   });

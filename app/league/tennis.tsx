@@ -1,3 +1,4 @@
+import LeagueTicketsPage from "components/League/Tickets/LeagueTicketsPage";
 import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceholder";
 import { LeagueLoadingScreen } from "components/League/LeagueLoadingScreen";
 import { useLeagueEntryLoading } from "hooks/LeagueHooks/useLeagueEntryLoading";
@@ -306,6 +307,16 @@ export default function TennisLeagueScreen() {
 
           <View key="forum" style={styles.contentArea}>
             {hasVisitedTab("forum") ? <ForumFeed league={league} /> : null}
+          </View>
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
           </View>
         </PagerView>
       </View>

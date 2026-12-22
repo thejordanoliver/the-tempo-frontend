@@ -1,7 +1,7 @@
 import HeadingTwo from "components/Headings/HeadingTwo";
 import PlayerStatsTableSkeleton from "components/Skeletons/PlayerStatsTableSkeleton";
 import { StyleSheet, Text, View } from "react-native";
-import { statsTableStyles } from "styles/PlayerStyles/StatsTableStyles";
+import { StatsTableStyles } from "styles/PlayerStyles/StatsTableStyles";
 import type { MMAFightLog } from "types/mma/fightLog";
 
 type Props = {
@@ -17,7 +17,7 @@ export default function FighterCareerStats({
   error,
   isDark,
 }: Props) {
-  const styles = statsTableStyles(isDark);
+  const styles = StatsTableStyles(isDark);
   if (loading) return <PlayerStatsTableSkeleton />;
   return (
     <View style={styles.container}>

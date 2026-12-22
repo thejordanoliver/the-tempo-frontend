@@ -1,12 +1,12 @@
 type GameStatusLike = {
-  state?: unknown;
-  completed?: unknown;
-  name?: unknown;
-  gameStatusDescription?: unknown;
-  gameStatusDetail?: unknown;
-  description?: unknown;
-  detail?: unknown;
-  shortDetail?: unknown;
+  state?: string | null;
+  completed?: boolean;
+  name?: string | null;
+  gameStatusDescription?: string | null;
+  gameStatusDetail?: string | null;
+  description?: string | null;
+  detail?: string | null;
+  shortDetail?: string | null;
 };
 
 export function isGameFinalStatus(status?: GameStatusLike | null) {
@@ -33,7 +33,6 @@ export function isGameFinalStatus(status?: GameStatusLike | null) {
   return (
     status.completed === true ||
     state === "post" ||
-    state === "final" ||
     name === "status_final" ||
     statusLabels.some((label) => /^final(?:\b|\/)/.test(label))
   );

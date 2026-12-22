@@ -16,6 +16,7 @@ export type ForumPost = UserFollowCounts & {
   id: string;
   username: string;
   full_name: string | null;
+  bio?: string | null;
   profile_image: string | null;
   isFollowing?: boolean;
   followers_count?: number;
@@ -26,6 +27,7 @@ export type ForumPost = UserFollowCounts & {
   shares: number;
   comments_count: number;
   created_at: string;
+  edited_at?: string | null;
   user_id: number;
   liked_by_current_user: boolean;
   bookmarked_by_current_user?: boolean;
@@ -33,6 +35,7 @@ export type ForumPost = UserFollowCounts & {
   images?: string[];
   videos?: string[];
   video_thumbnails?: (string | null)[];
+  // null means there is no poll. An omitted field requires a lookup.
   poll?: ForumPollState | null;
 };
 
@@ -52,6 +55,7 @@ export type ForumComment = UserFollowCounts & {
   parent_comment_id: number | null;
   username: string;
   full_name?: string | null;
+  bio?: string | null;
   profile_image?: string | null;
   isFollowing?: boolean;
   followers_count?: number;
@@ -244,6 +248,7 @@ export type UseForumOptions = {
 };
 
 export type UseBookmarkedPostsOptions = {
+  userId?: string | number | null;
   enabled?: boolean;
   limit?: number;
 };
@@ -267,7 +272,6 @@ export type ForumProps = {
   onRetry?: () => void;
   onLoadMore?: () => void;
   onDeletePost: (postId: string) => void | Promise<void>;
-  onEditPost: (postId: string, newText: string) => void | Promise<void>;
   onBookmarkChange?: (post: ForumPost, bookmarked: boolean) => void;
   onImagePress?: (uri: string, caption?: string) => void;
   showCreateButton?: boolean;
@@ -285,7 +289,6 @@ export type ForumPostItemProps = {
   isDark: boolean;
   currentUserId: number | null;
   deletePost: (postId: string) => void | Promise<void>;
-  editPost: (postId: string, newText: string) => void | Promise<void>;
   onImagePress?: (uri: string, caption?: string) => void;
   onBookmarkChange?: (post: ForumPost, bookmarked: boolean) => void;
   disableCommentNavigation?: boolean;

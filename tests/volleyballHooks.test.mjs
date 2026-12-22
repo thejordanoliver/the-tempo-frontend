@@ -61,6 +61,9 @@ function setup(
         }
         return slots[position].value;
       },
+      useMemo(compute) {
+        return compute();
+      },
       useEffect(callback, deps) {
         const position = index++;
         if (slots[position] && same(slots[position].deps, deps)) return;
@@ -114,6 +117,7 @@ function setup(
     });
     return exports;
   }
+  modules["services/teamsApi"] = load("services/teamsApi.ts");
   const base = load("hooks/VolleyballHooks/useVolleyball.ts");
   modules["./useVolleyball"] = base;
   modules["utils/navigation/volleyballGame"] = load(
@@ -147,6 +151,40 @@ function setup(
     },
   };
 }
+
+test("volleyball favorites load every directory page", async () => {
+  const h = setup([], "useVolleyballDirectory");
+  try {
+    await flush();
+    assert.deepEqual(
+      h.requests.map(({ url, params }) => [url, params.page]),
+      [
+        ["/api/teams/mcvb", 1],
+        ["/api/teams/wcvb", 1],
+      ],
+    );
+    h.requests[0].resolve({
+      data: { teams: [{ id: 1 }], pagination: { totalPages: 2 } },
+    });
+    h.requests[1].resolve({ data: { teams: [{ id: 2 }] } });
+    await flush();
+    assert.equal(h.state.loading, true);
+    assert.equal(h.requests[2].url, "/api/teams/mcvb");
+    assert.equal(h.requests[2].params.page, 2);
+    assert.equal(h.requests[2].signal, h.requests[0].signal);
+    h.requests[2].resolve({
+      data: { teams: [{ id: 3 }], pagination: { totalPages: 2 } },
+    });
+    await flush();
+    assert.equal(h.state.loading, false);
+    assert.deepEqual(
+      Array.from(h.state.teams, (team) => team.id),
+      [1, 3, 2],
+    );
+  } finally {
+    h.stop();
+  }
+});
 
 test("volleyball requests use the shared backend client and abort obsolete league requests", async () => {
   const h = setup();
@@ -308,7 +346,7 @@ test("game hook disables HTTP and live updates without a game ID", async () => {
 });
 
 for (const league of ["mcvb", "wcvb"]) {
-  test(`${league} details hook uses the standard endpoint and exposes score and details`, async () => {
+  test(`${league} details hook exposes the score and match details from HTTP and live updates`, async () => {
     const h = setup([league, "401902970"], "useVolleyballGameDetails");
     await flush();
     assert.equal(
@@ -323,7 +361,7 @@ for (const league of ["mcvb", "wcvb"]) {
         status: { state: "in" },
         sets: [{ number: 1, home: 18, away: 20 }],
       },
-      details: { available: { playerStats: false } },
+      details: { headline: "Championship", venueInfo: { name: "Arena" } },
     };
     h.requests[0].resolve({ data });
     await flush();
@@ -332,12 +370,13 @@ for (const league of ["mcvb", "wcvb"]) {
     assert.equal(h.state.isLive, true);
     assert.equal(h.state.loading, false);
     const updated = {
-      ...data,
       score: { ...data.score, status: { state: "post" } },
+      details: { ...data.details, attendance: 4500 },
     };
     h.subscription.onUpdate(updated);
     await flush();
     assert.equal(h.state.score, updated.score);
+    assert.equal(h.state.details, updated.details);
     assert.equal(h.state.isLive, false);
     h.stop();
   });
@@ -351,24 +390,23 @@ test("details hook ignores a previous match response after route changes", async
   assert.equal(h.requests[0].signal.aborted, true);
   const current = {
     score: { gameId: "401902970", status: { state: "pre" } },
-    details: {},
   };
   h.requests[1].resolve({ data: current });
   await flush();
   h.requests[0].resolve({
-    data: { score: { gameId: "old", status: { state: "post" } }, details: {} },
+    data: { score: { gameId: "old", status: { state: "post" } } },
   });
   await flush();
   assert.equal(h.state.score.gameId, "401902970");
+  assert.equal(h.state.details, null);
   h.stop();
 });
 
-test("details hook keeps loaded details visible if pull to refresh fails", async () => {
+test("details hook keeps the score if pull to refresh fails", async () => {
   const h = setup(["wcvb", 401902970], "useVolleyballGameDetails");
   await flush();
   const data = {
-    score: { status: { state: "in" } },
-    details: { headline: "Match" },
+    score: { status: { state: "in" }, headline: "Match" },
   };
   h.requests[0].resolve({ data });
   await flush();
@@ -377,7 +415,6 @@ test("details hook keeps loaded details visible if pull to refresh fails", async
   await refresh;
   await flush();
   assert.equal(h.state.score, data.score);
-  assert.equal(h.state.details, data.details);
   assert.equal(h.state.error.message, "offline");
   assert.equal(h.state.refreshing, false);
   h.stop();

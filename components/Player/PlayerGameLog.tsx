@@ -6,7 +6,7 @@ import { usePreferences } from "contexts/PreferencesContext";
 import { useScopedRouter } from "hooks/useScopedRouter";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { statsTableStyles } from "styles/PlayerStyles/StatsTableStyles";
+import { StatsTableStyles } from "styles/PlayerStyles/StatsTableStyles";
 import type {
   PlayerGameLog as GameLogData,
   PlayerGameLogSport,
@@ -46,7 +46,7 @@ export default function PlayerGameLog({
 }: Props) {
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
-  const styles = statsTableStyles(isDark);
+  const styles = StatsTableStyles(isDark);
   const global = useMemo(() => globalStyles(isDark), [isDark]);
   const router = useScopedRouter();
 
@@ -88,6 +88,7 @@ export default function PlayerGameLog({
     styles.careerRow,
     index === summaries.length - 1 && styles.lastRow,
   ];
+
   const openGame = (game: GameLogData["games"][number]) => {
     router.push({
       pathname: (
@@ -106,17 +107,18 @@ export default function PlayerGameLog({
 
   if (error)
     return (
-      <View>
-        <Text style={global.errorText}>Couldn’t load game log</Text>
-        <Pressable accessibilityRole="button" onPress={onRetry}>
-          <Text style={[global.text, layout.action]}>Retry</Text>
-        </Pressable>
+      <View style={styles.container}>
+        <HeadingTwo isDark={isDark}>Game Log</HeadingTwo>
+        <View style={global.emptyContainer}>
+          <Text style={global.errorText}>Couldn’t load game log</Text>
+        </View>
       </View>
     );
 
   if (!data)
     return (
       <View style={styles.container}>
+        <HeadingTwo isDark={isDark}>Game Log</HeadingTwo>
         <View style={global.emptyContainer}>
           <Text style={global.emptyText}>Game log not available</Text>
         </View>

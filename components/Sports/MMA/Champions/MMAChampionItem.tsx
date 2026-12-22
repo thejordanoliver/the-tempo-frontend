@@ -82,6 +82,7 @@ function MMAChampionItem({ division, champion, isDark }: MMAChampionItemProps) {
 
   return (
     <TouchableOpacity
+      accessibilityRole="button"
       activeOpacity={activeOpacity}
       style={styles.card}
       onPress={handlePress}

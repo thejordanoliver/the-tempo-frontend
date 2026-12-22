@@ -1,8 +1,8 @@
-import { Colors, Fonts } from "constants/styles";
+import { Colors, Fonts, MIN_TOUCH_TARGET } from "constants/styles";
 import { StyleSheet } from "react-native";
 
-const GRID_GAP = 8;
-const CARD_HEIGHT = 130;
+export const FAVORITES_GRID_GAP = 8;
+export const FAVORITES_CARD_HEIGHT = 130;
 
 /* ---------------- STYLES ---------------- */
 
@@ -16,9 +16,9 @@ export const FavoritesSectionStyles = (isDark: boolean, itemWidth: number) =>
       flexWrap: "wrap",
       alignItems: "flex-start",
       justifyContent: "flex-start",
-      rowGap: GRID_GAP,
-      columnGap: GRID_GAP,
-      marginBottom: GRID_GAP,
+      rowGap: FAVORITES_GRID_GAP,
+      columnGap: FAVORITES_GRID_GAP,
+      marginBottom: FAVORITES_GRID_GAP,
     },
     gridItem: {
       position: "relative",
@@ -27,7 +27,7 @@ export const FavoritesSectionStyles = (isDark: boolean, itemWidth: number) =>
       gap: 10,
       padding: 20,
       width: itemWidth,
-      height: CARD_HEIGHT,
+      height: FAVORITES_CARD_HEIGHT,
       paddingHorizontal: 8,
       paddingVertical: 12,
       borderRadius: 8,
@@ -35,6 +35,29 @@ export const FavoritesSectionStyles = (isDark: boolean, itemWidth: number) =>
         ? Colors.dark.itemBackground
         : Colors.light.itemBackground,
       overflow: "hidden",
+    },
+
+    reorderButton: {
+      minHeight: MIN_TOUCH_TARGET,
+      minWidth: MIN_TOUCH_TARGET,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: 8,
+    },
+    reorderLabel: {
+      fontFamily: Fonts.MEDIUM,
+      color: isDark ? Colors.dark.text : Colors.light.text,
+    },
+    dragHandle: {
+      position: "absolute",
+      top: 4,
+      left: 6,
+      backgroundColor: Colors.transparentBlack,
+      borderRadius: 4,
+      paddingHorizontal: 2,
+    },
+    disabledControl: {
+      opacity: 0.4,
     },
 
     pressed: {

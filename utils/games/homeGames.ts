@@ -21,9 +21,10 @@ type BuildHomeGameSectionsOptions = {
   favoriteSports: readonly FavoriteSportId[];
   favoriteSportsReady: boolean;
   maxGamesPerLeague?: number;
+  generalSampleSeed?: number;
 };
 
-/** Wait for account preferences before choosing general versus personalized feeds. */
+/** Resolve personalized scoreboard leagues after the account preferences load. */
 export function getHomeRequestLeagues({
   selectedTab,
   favoriteTeams,
@@ -47,9 +48,6 @@ export function getHomeRequestLeagues({
     (userId !== null && !favoriteSportsReady && !favoriteSportsError)
   ) {
     return new Set();
-  }
-  if (!favoriteTeams.length && !favoriteSports.length) {
-    return new Set(HOME_SCORE_LEAGUES);
   }
   const needed = new Set<string>(favoriteSports);
   for (const favorite of favoriteTeams) {
@@ -133,6 +131,15 @@ function getGamePriority(item: HomeGameItem): number {
   return item.game.status?.state === "post" ? 2 : 1;
 }
 
+function getSampleRank(key: string, seed: number): number {
+  let hash = seed;
+  for (let index = 0; index < key.length; index++) {
+    hash = Math.imul(hash ^ key.charCodeAt(index), 0x01000193);
+  }
+  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+  return (hash ^ (hash >>> 16)) >>> 0;
+}
+
 function sortHomeGames(items: readonly HomeGameItem[]): HomeGameItem[] {
   return [...items].sort((a, b) => {
     const statusDifference = getGamePriority(a) - getGamePriority(b);
@@ -158,6 +165,35 @@ function sortHomeGames(items: readonly HomeGameItem[]): HomeGameItem[] {
     }
     return 0;
   });
+}
+
+export function groupGeneralHomeGames(
+  items: readonly HomeGameItem[],
+): HomeGameSection[] {
+  const games = sortHomeGames(items);
+  return [
+    { id: "general-live" as const, title: "Live now", priority: 0 },
+    { id: "general-upcoming" as const, title: "Upcoming", priority: 1 },
+    { id: "general-final" as const, title: "Final", priority: 2 },
+  ]
+    .map(({ id, title, priority }) => ({
+      id,
+      title,
+      data: games.filter((item) => getGamePriority(item) === priority),
+    }))
+    .filter(({ data }) => data.length > 0);
+}
+
+export function sampleGeneralHomeGames(
+  items: readonly HomeGameItem[],
+  seed: number,
+) {
+  const sample = items
+    .map((item) => ({ item, rank: getSampleRank(item.key, seed) }))
+    .sort((a, b) => a.rank - b.rank || a.item.key.localeCompare(b.item.key))
+    .slice(0, 10)
+    .map(({ item }) => item);
+  return groupGeneralHomeGames(sample);
 }
 
 export function getFavoriteTeamLeagueOrder(
@@ -207,10 +243,26 @@ export function buildHomeGameSections({
   favoriteSports,
   favoriteSportsReady,
   maxGamesPerLeague = 5,
+  generalSampleSeed = 0,
 }: BuildHomeGameSectionsOptions): HomeGameSection[] {
   const safeSources = Array.isArray(sources) ? sources : [];
 
   const favoriteTeamKeys = new Set(favoriteTeams ?? []);
+  if (
+    favoriteSportsReady &&
+    favoriteTeamKeys.size === 0 &&
+    favoriteSports.length === 0
+  ) {
+    const candidates = new Map<string, HomeGameItem>();
+    for (const source of safeSources) {
+      if (!source?.id) continue;
+      for (const item of createLeagueGameItems(source)) {
+        candidates.set(item.key, item);
+      }
+    }
+    return sampleGeneralHomeGames([...candidates.values()], generalSampleSeed);
+  }
+
   const nonFavoriteGamesByLeague = new Map<HomeLeagueId, HomeGameItem[]>();
   const favoriteTeamGames: HomeGameItem[] = [];
   const seenFavoriteGames = new Set<string>();
@@ -239,29 +291,6 @@ export function buildHomeGameSections({
   }
 
   const sections: HomeGameSection[] = [];
-  if (
-    favoriteSportsReady &&
-    favoriteTeamKeys.size === 0 &&
-    favoriteSports.length === 0
-  ) {
-    const games = sortHomeGames(
-      safeSources.flatMap(
-        (source) => nonFavoriteGamesByLeague.get(source.id) ?? [],
-      ),
-    );
-    return [
-      { id: "general-live" as const, title: "Live now", priority: 0 },
-      { id: "general-upcoming" as const, title: "Upcoming", priority: 1 },
-      { id: "general-final" as const, title: "Final", priority: 2 },
-    ]
-      .map(({ id, title, priority }) => ({
-        id,
-        title,
-        data: games.filter((item) => getGamePriority(item) === priority),
-      }))
-      .filter((section) => section.data.length > 0);
-  }
-
   const sortedFavoriteTeamGames = sortHomeGames(favoriteTeamGames);
 
   if (sortedFavoriteTeamGames.length > 0) {

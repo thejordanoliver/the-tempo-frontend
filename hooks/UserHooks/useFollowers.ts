@@ -1,6 +1,9 @@
 import type { UserFollowCounts } from "types/user";
 
-import { apiClient } from "@/utils/apiClient";
+import { rememberFollowStatuses, toggleUserFollow } from "services/followsApi";
+import { useFollowStatusStore } from "store/followStatusStore";
+import { apiClient } from "utils/apiClient";
+import { isAuthSessionCurrent } from "utils/auth/authSessionLifecycle";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 export type User = UserFollowCounts & {
@@ -16,17 +19,9 @@ export type User = UserFollowCounts & {
 
 type FollowListType = "followers" | "following";
 
-type ToggleFollowResponse = {
-  isFollowing: boolean;
-};
-
 const followersCache = new Map<string, User[]>();
-
-const getCacheKey = (
-  currentUserId: string,
-  targetUserId: string,
-  type: FollowListType,
-) => `${currentUserId || "guest"}:${targetUserId}:${type}`;
+const emptyUsers: User[] = [];
+let cacheSessionVersion: number | null = null;
 
 const getErrorMessage = (error: unknown) => {
   if (
@@ -65,95 +60,20 @@ const isCanceledRequest = (error: unknown) => {
   );
 };
 
-const updateUserFollowState = (
-  users: User[],
-  followeeId: string,
-  isFollowing: boolean,
-) =>
-  users.map((user) =>
-    user.id.toString() === followeeId.toString()
-      ? { ...user, isFollowing }
-      : user,
+export function useFollowers(targetUserId: string, type: FollowListType) {
+  const currentUserId = useFollowStatusStore((state) => state.viewerId) ?? "";
+  const sessionVersion = useFollowStatusStore((state) => state.sessionVersion);
+  const statuses = useFollowStatusStore((state) => state.statuses);
+  const mutationVersion = useFollowStatusStore(
+    (state) => state.mutationVersion,
   );
+  const cacheKey = `${sessionVersion}:${currentUserId}:${targetUserId}:${type}`;
 
-const reconcileFollowList = (
-  users: User[],
-  currentUserId: string,
-  targetUserId: string,
-  type: FollowListType,
-  followeeId: string,
-  isFollowing: boolean,
-) => {
-  if (!isFollowing && type === "following" && targetUserId === currentUserId) {
-    return users.filter((user) => user.id.toString() !== followeeId.toString());
-  }
-
-  return updateUserFollowState(users, followeeId, isFollowing);
-};
-
-const updateFollowStateInCache = (
-  currentUserId: string,
-  followeeId: string,
-  isFollowing: boolean,
-) => {
-  const viewerCachePrefix = `${currentUserId || "guest"}:`;
-  const ownFollowingCacheKey = getCacheKey(
-    currentUserId,
-    currentUserId,
-    "following",
-  );
-
-  followersCache.forEach((cachedUsers, cacheKey) => {
-    if (!cacheKey.startsWith(viewerCachePrefix)) return;
-
-    if (cacheKey === ownFollowingCacheKey) {
-      if (!isFollowing) {
-        followersCache.set(
-          cacheKey,
-          cachedUsers.filter(
-            (user) => user.id.toString() !== followeeId.toString(),
-          ),
-        );
-      } else if (
-        !cachedUsers.some(
-          (user) => user.id.toString() === followeeId.toString(),
-        )
-      ) {
-        // The cache does not have enough profile data to append this user safely.
-        followersCache.delete(cacheKey);
-      } else {
-        followersCache.set(
-          cacheKey,
-          updateUserFollowState(cachedUsers, followeeId, true),
-        );
-      }
-
-      return;
-    }
-
-    const updatedUsers = updateUserFollowState(
-      cachedUsers,
-      followeeId,
-      isFollowing,
-    );
-
-    followersCache.set(cacheKey, updatedUsers);
-  });
-};
-
-export function useFollowers(
-  currentUserId: string,
-  targetUserId: string,
-  type: FollowListType,
-) {
-  const cacheKey = useMemo(
-    () => getCacheKey(currentUserId, targetUserId, type),
-    [currentUserId, targetUserId, type],
-  );
-
-  const [users, setUsers] = useState<User[]>(() => {
-    return followersCache.get(cacheKey) ?? [];
-  });
+  const [list, setList] = useState(() => ({
+    key: cacheKey,
+    users: followersCache.get(cacheKey) ?? emptyUsers,
+  }));
+  const users = list.key === cacheKey ? list.users : emptyUsers;
 
   const [loading, setLoading] = useState(() => {
     return Boolean(targetUserId) && !followersCache.has(cacheKey);
@@ -161,39 +81,69 @@ export function useFollowers(
 
   const [error, setError] = useState<string | null>(null);
 
+  const isOwnFollowingList =
+    type === "following" && targetUserId === currentUserId;
+  const { visibleUsers, loadingIds } = useMemo(() => {
+    const visibleUsers: User[] = [];
+    const loadingIds: string[] = [];
+
+    for (const user of users) {
+      const id = String(user.id);
+      const status = statuses.get(id);
+      if (status?.pending) loadingIds.push(id);
+      if (
+        isOwnFollowingList &&
+        status?.isFollowing === false &&
+        !status.pending
+      ) {
+        continue;
+      }
+      visibleUsers.push(
+        status ? { ...user, isFollowing: status.isFollowing } : user,
+      );
+    }
+    return { visibleUsers, loadingIds };
+  }, [isOwnFollowingList, statuses, users]);
+
   // Show cached users while refreshing in the background.
   useEffect(() => {
     let isActive = true;
     const controller = new AbortController();
     void Promise.resolve().then(() => {
-      if (!isActive) return;
+      if (
+        !isActive ||
+        sessionVersion === null ||
+        !isAuthSessionCurrent(sessionVersion)
+      )
+        return;
+      if (cacheSessionVersion !== sessionVersion) {
+        followersCache.clear();
+        cacheSessionVersion = sessionVersion;
+      }
       if (!targetUserId) {
-        setUsers([]);
+        setList({ key: cacheKey, users: emptyUsers });
         setLoading(false);
         setError(null);
         return;
       }
 
       const cachedUsers = followersCache.get(cacheKey);
-      if (cachedUsers) {
-        setUsers(cachedUsers);
-        setLoading(false);
-      } else {
-        setUsers([]);
-        setLoading(true);
-      }
+      setList({ key: cacheKey, users: cachedUsers ?? emptyUsers });
+      setLoading(!cachedUsers);
       setError(null);
 
+      const snapshot = useFollowStatusStore.getState();
       void apiClient
         .get<User[]>(
           `/api/follows/${encodeURIComponent(targetUserId)}/${type}`,
           { signal: controller.signal },
         )
         .then((res) => {
-          if (!isActive) return;
+          if (!isActive || !isAuthSessionCurrent(sessionVersion)) return;
           const nextUsers = Array.isArray(res.data) ? res.data : [];
+          rememberFollowStatuses(snapshot, nextUsers);
           followersCache.set(cacheKey, nextUsers);
-          setUsers(nextUsers);
+          setList({ key: cacheKey, users: nextUsers });
         })
         .catch((err) => {
           if (!isActive || isCanceledRequest(err)) return;
@@ -209,56 +159,22 @@ export function useFollowers(
       isActive = false;
       controller.abort();
     };
-  }, [cacheKey, currentUserId, targetUserId, type]);
+  }, [cacheKey, mutationVersion, sessionVersion, targetUserId, type]);
 
   const toggleFollow = useCallback(
-    async (followeeId: string, isFollowing: boolean): Promise<boolean> => {
-      if (
-        !currentUserId ||
-        !followeeId ||
-        followeeId.toString() === currentUserId.toString()
-      ) {
-        throw new Error("Invalid follow request");
+    (followeeId: string) => {
+      const user = visibleUsers.find(({ id }) => String(id) === followeeId);
+      if (currentUserId && user && typeof user.isFollowing === "boolean") {
+        void toggleUserFollow(currentUserId, followeeId, user.isFollowing);
       }
-
-      const res = await apiClient.post<ToggleFollowResponse>(
-        "/api/follows/toggle",
-        {
-          followeeId: Number(followeeId),
-          isFollowing,
-        },
-      );
-
-      if (typeof res.data.isFollowing !== "boolean") {
-        throw new Error("Invalid follow response");
-      }
-
-      const nextIsFollowing = res.data.isFollowing;
-
-      updateFollowStateInCache(currentUserId, followeeId, nextIsFollowing);
-
-      setUsers((prevUsers) => {
-        const updatedUsers = reconcileFollowList(
-          prevUsers,
-          currentUserId,
-          targetUserId,
-          type,
-          followeeId,
-          nextIsFollowing,
-        );
-
-        followersCache.set(cacheKey, updatedUsers);
-
-        return updatedUsers;
-      });
-
-      return nextIsFollowing;
     },
-    [cacheKey, currentUserId, targetUserId, type],
+    [currentUserId, visibleUsers],
   );
 
   return {
-    users,
+    users: visibleUsers,
+    currentUserId,
+    loadingIds,
     loading,
     error,
     toggleFollow,

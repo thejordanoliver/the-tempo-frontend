@@ -413,6 +413,7 @@ export default function LiveChat({
 
           {showLatestButton && (
             <TouchableOpacity
+              accessibilityRole="button"
               activeOpacity={0.88}
               onPress={() => scrollToLatestMessage(true)}
               style={[

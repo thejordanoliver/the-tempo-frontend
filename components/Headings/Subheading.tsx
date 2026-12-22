@@ -10,6 +10,7 @@ type Props = {
   collapsible?: boolean;
   collapsed?: boolean;
   onToggle?: () => void;
+  action?: ReactNode;
 };
 
 export default function Subheading({
@@ -18,16 +19,52 @@ export default function Subheading({
   collapsible = false,
   collapsed = false,
   onToggle,
+  action,
 }: Props) {
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
   const styles = SubheadingStyles(isDark);
 
   if (collapsible) {
+    const accessibilityLabel = `${collapsed ? "Expand" : "Collapse"} ${String(children)}`;
+    const chevron = (
+      <Ionicons
+        name={collapsed ? "chevron-forward" : "chevron-down"}
+        size={20}
+        color={isDark ? Colors.lightGray : Colors.darkGray}
+      />
+    );
+
+    if (action) {
+      return (
+        <View style={styles.container}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={accessibilityLabel}
+            accessibilityState={{ expanded: !collapsed }}
+            onPress={onToggle}
+            style={styles.collapsibleHeading}
+          >
+            <Text style={[styles.heading, style]}>{children}</Text>
+          </Pressable>
+          {action}
+          <Pressable
+            accessible={false}
+            aria-hidden
+            tabIndex={-1}
+            hitSlop={{ top: 8, bottom: 8, right: 8, left: 0 }}
+            onPress={onToggle}
+          >
+            {chevron}
+          </Pressable>
+        </View>
+      );
+    }
+
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${collapsed ? "Expand" : "Collapse"} ${String(children)}`}
+        accessibilityLabel={accessibilityLabel}
         accessibilityState={{ expanded: !collapsed }}
         hitSlop={8}
         onPress={onToggle}
@@ -36,11 +73,7 @@ export default function Subheading({
         <Text style={[styles.heading, styles.collapsibleHeading, style]}>
           {children}
         </Text>
-        <Ionicons
-          name={collapsed ? "chevron-forward" : "chevron-down"}
-          size={20}
-          color={isDark ? Colors.lightGray : Colors.darkGray}
-        />
+        {chevron}
       </Pressable>
     );
   }

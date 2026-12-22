@@ -1,5 +1,6 @@
-import { FORUM_LEAGUES } from "constants/leagues";
+import { FORUM_LEAGUES, LEAGUE_CONFIG } from "constants/leagues";
 import type { ForumLeague, ForumPostDestination } from "types/forum";
+import type { Team } from "types/team";
 
 type RouteParam = string | string[] | undefined;
 
@@ -50,4 +51,26 @@ export function getForumPostCreateEndpoint(destination: ForumPostDestination) {
   return destination.kind === "team"
     ? `/api/forum/team/${encodeURIComponent(destination.teamId)}`
     : `/api/forum/league/${encodeURIComponent(destination.league)}`;
+}
+
+export function getForumPostDestinationLabel(
+  destination: ForumPostDestination | null,
+  teams: readonly Pick<Team, "id" | "league" | "name" | "fullName">[],
+): string {
+  if (!destination) return "Choose destination";
+
+  const league = LEAGUE_CONFIG[destination.league];
+  if (destination.kind === "league") return league.shortName;
+
+  const team = teams.find((candidate) => {
+    if (String(candidate.id) !== destination.teamId) return false;
+
+    return (
+      normalizeForumPostLeague(candidate.league) === destination.league ||
+      (league.route === "/league/soccer" &&
+        candidate.league.trim().toLowerCase() === "socc")
+    );
+  });
+
+  return team?.fullName ?? team?.name ?? `${league.shortName} team`;
 }

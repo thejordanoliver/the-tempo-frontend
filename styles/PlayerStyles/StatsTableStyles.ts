@@ -1,7 +1,7 @@
 import { Colors, Fonts } from "constants/styles";
 import { StyleSheet } from "react-native";
 
-export const statsTableStyles = (isDark: boolean) => {
+export const StatsTableStyles = (isDark: boolean) => {
   const borderColor = isDark ? Colors.darkGray : Colors.lightGray;
   const textColor = isDark ? Colors.white : Colors.black;
 

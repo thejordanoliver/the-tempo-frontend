@@ -82,6 +82,9 @@ const NewMessageHeader = memo(function NewMessageHeader({
         </View>
 
         <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: isCreating }}
+          accessibilityLabel="Close new message"
           hitSlop={10}
           style={styles.closeButton}
           onPress={onRequestClose}
@@ -195,6 +198,8 @@ const NewMessageModal = forwardRef<NewMessageModalRef, Props>(
 
         return (
           <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: isCreating }}
             style={({ pressed }) => [
               styles.userRow,
               pressed && styles.userRowPressed,

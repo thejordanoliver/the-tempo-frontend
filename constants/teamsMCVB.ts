@@ -1,101 +1,101 @@
 import type { Team } from "@/types/team";
-import AmericanInternationalLogo from "assets/College_Logos/AmericanInternationalLogo.png";
-import AmericanInternationalLogoLight from "assets/College_Logos/AmericanInternationalLogoLight.png";
-import BYULogo from "assets/College_Logos/BYULogo.png";
-import BYULogoLight from "assets/College_Logos/BYULogoLight.png";
-import BallStateLogo from "assets/College_Logos/BallStateLogo.png";
-import BallStateLogoLight from "assets/College_Logos/BallStateLogoLight.png";
-import CalStateNorthridgeLogo from "assets/College_Logos/CalStateNorthridgeLogo.png";
-import CalStateNorthridgeLogoLight from "assets/College_Logos/CalStateNorthridgeLogoLight.png";
-import CharlestonWVLogo from "assets/College_Logos/CharlestonWVLogo.png";
-import CharlestonWVLogoLight from "assets/College_Logos/CharlestonWVLogoLight.png";
-import FairleighDickinsonLogo from "assets/College_Logos/FairleighDickinsonLogo.png";
-import FairleighDickinsonLogoLight from "assets/College_Logos/FairleighDickinsonLogoLight.png";
-import FranklinLogo from "assets/College_Logos/FranklinLogo.png";
-import FranklinLogoLight from "assets/College_Logos/FranklinLogoLight.png";
-import GeorgeMasonLogo from "assets/College_Logos/GeorgeMasonLogo.png";
-import GeorgeMasonLogoLight from "assets/College_Logos/GeorgeMasonLogoLight.png";
-import GrandCanyonLogo from "assets/College_Logos/GrandCanyonLogo.png";
-import GrandCanyonLogoLight from "assets/College_Logos/GrandCanyonLogoLight.png";
-import HarvardLogo from "assets/College_Logos/HarvardLogo.png";
-import HarvardLogoLight from "assets/College_Logos/HarvardLogoLight.png";
-import HawaiiLogo from "assets/College_Logos/HawaiiLogo.png";
-import HawaiiLogoLight from "assets/College_Logos/HawaiiLogoLight.png";
-import IUIndianapolisLogo from "assets/College_Logos/IUIndianapolisLogo.png";
-import IUIndianapolisLogoLight from "assets/College_Logos/IUIndianapolisLogoLight.png";
-import KentuckyStateLogo from "assets/College_Logos/KentuckyStateLogo.png";
-import KentuckyStateLogoLight from "assets/College_Logos/KentuckyStateLogoLight.png";
-import KingTNLogo from "assets/College_Logos/KingTNLogo.png";
-import KingTNLogoLight from "assets/College_Logos/KingTNLogoLight.png";
-import LindenwoodLogo from "assets/College_Logos/LindenwoodLogo.png";
-import LindenwoodLogoLight from "assets/College_Logos/LindenwoodLogoLight.png";
-import LongBeachStateLogo from "assets/College_Logos/LongBeachStateLogo.png";
-import LongBeachStateLogoLight from "assets/College_Logos/LongBeachStateLogoLight.png";
-import LongIslandLogo from "assets/College_Logos/LongIslandLogo.png";
-import LongIslandLogoLight from "assets/College_Logos/LongIslandLogoLight.png";
-import LoyolaChicagoLogo from "assets/College_Logos/LoyolaChicagoLogo.png";
-import LoyolaChicagoLogoLight from "assets/College_Logos/LoyolaChicagoLogoLight.png";
-import ManhattanLogo from "assets/College_Logos/ManhattanLogo.png";
-import ManhattanLogoLight from "assets/College_Logos/ManhattanLogoLight.png";
-import McKendreeLogo from "assets/College_Logos/McKendreeLogo.png";
-import McKendreeLogoLight from "assets/College_Logos/McKendreeLogoLight.png";
-import MdEastShoreLogo from "assets/College_Logos/MdEastShoreLogo.png";
-import MdEastShoreLogoLight from "assets/College_Logos/MdEastShoreLogoLight.png";
-import MercyLogo from "assets/College_Logos/MercyLogo.png";
-import MercyLogoLight from "assets/College_Logos/MercyLogoLight.png";
-import MerrimackLogo from "assets/College_Logos/MerrimackLogo.png";
-import MerrimackLogoLight from "assets/College_Logos/MerrimackLogoLight.png";
-import MissouriSAndTLogo from "assets/College_Logos/MissouriSAndTLogo.png";
-import MissouriSAndTLogoLight from "assets/College_Logos/MissouriSAndTLogoLight.png";
-import NJITLogo from "assets/College_Logos/NJITLogo.png";
-import NJITLogoLight from "assets/College_Logos/NJITLogoLight.png";
-import NewberryLogo from "assets/College_Logos/NewberryLogo.png";
-import NewberryLogoLight from "assets/College_Logos/NewberryLogoLight.png";
-import NorthGreenvilleLogo from "assets/College_Logos/NorthGreenvilleLogo.png";
-import NorthGreenvilleLogoLight from "assets/College_Logos/NorthGreenvilleLogoLight.png";
-import NorthernKentuckyLogo from "assets/College_Logos/NorthernKentuckyLogo.png";
-import NorthernKentuckyLogoLight from "assets/College_Logos/NorthernKentuckyLogoLight.png";
-import OhioStateLogo from "assets/College_Logos/OhioStateLogo.png";
-import OhioStateLogoLight from "assets/College_Logos/OhioStateLogoLight.png";
-import PacificLogo from "assets/College_Logos/PacificLogo.png";
-import PacificLogoLight from "assets/College_Logos/PacificLogoLight.png";
-import PennStateLogo from "assets/College_Logos/PennStateLogo.png";
-import PennStateLogoLight from "assets/College_Logos/PennStateLogoLight.png";
-import PepperdineLogo from "assets/College_Logos/PepperdineLogo.png";
-import PepperdineLogoLight from "assets/College_Logos/PepperdineLogoLight.png";
+import AmericanInternationalLogo from "assets/College/AmericanInternationalLogo.png";
+import AmericanInternationalLogoLight from "assets/College/AmericanInternationalLogoLight.png";
+import BYULogo from "assets/College/BYULogo.png";
+import BYULogoLight from "assets/College/BYULogoLight.png";
+import BallStateLogo from "assets/College/BallStateLogo.png";
+import BallStateLogoLight from "assets/College/BallStateLogoLight.png";
+import CalStateNorthridgeLogo from "assets/College/CalStateNorthridgeLogo.png";
+import CalStateNorthridgeLogoLight from "assets/College/CalStateNorthridgeLogoLight.png";
+import CharlestonWVLogo from "assets/College/CharlestonWVLogo.png";
+import CharlestonWVLogoLight from "assets/College/CharlestonWVLogoLight.png";
+import FairleighDickinsonLogo from "assets/College/FairleighDickinsonLogo.png";
+import FairleighDickinsonLogoLight from "assets/College/FairleighDickinsonLogoLight.png";
+import FranklinLogo from "assets/College/FranklinLogo.png";
+import FranklinLogoLight from "assets/College/FranklinLogoLight.png";
+import GeorgeMasonLogo from "assets/College/GeorgeMasonLogo.png";
+import GeorgeMasonLogoLight from "assets/College/GeorgeMasonLogoLight.png";
+import GrandCanyonLogo from "assets/College/GrandCanyonLogo.png";
+import GrandCanyonLogoLight from "assets/College/GrandCanyonLogoLight.png";
+import HarvardLogo from "assets/College/HarvardLogo.png";
+import HarvardLogoLight from "assets/College/HarvardLogoLight.png";
+import HawaiiLogo from "assets/College/HawaiiLogo.png";
+import HawaiiLogoLight from "assets/College/HawaiiLogoLight.png";
+import IUIndianapolisLogo from "assets/College/IUIndianapolisLogo.png";
+import IUIndianapolisLogoLight from "assets/College/IUIndianapolisLogoLight.png";
+import KentuckyStateLogo from "assets/College/KentuckyStateLogo.png";
+import KentuckyStateLogoLight from "assets/College/KentuckyStateLogoLight.png";
+import KingTNLogo from "assets/College/KingTNLogo.png";
+import KingTNLogoLight from "assets/College/KingTNLogoLight.png";
+import LindenwoodLogo from "assets/College/LindenwoodLogo.png";
+import LindenwoodLogoLight from "assets/College/LindenwoodLogoLight.png";
+import LongBeachStateLogo from "assets/College/LongBeachStateLogo.png";
+import LongBeachStateLogoLight from "assets/College/LongBeachStateLogoLight.png";
+import LongIslandLogo from "assets/College/LongIslandLogo.png";
+import LongIslandLogoLight from "assets/College/LongIslandLogoLight.png";
+import LoyolaChicagoLogo from "assets/College/LoyolaChicagoLogo.png";
+import LoyolaChicagoLogoLight from "assets/College/LoyolaChicagoLogoLight.png";
+import ManhattanLogo from "assets/College/ManhattanLogo.png";
+import ManhattanLogoLight from "assets/College/ManhattanLogoLight.png";
+import McKendreeLogo from "assets/College/McKendreeLogo.png";
+import McKendreeLogoLight from "assets/College/McKendreeLogoLight.png";
+import MdEastShoreLogo from "assets/College/MdEastShoreLogo.png";
+import MdEastShoreLogoLight from "assets/College/MdEastShoreLogoLight.png";
+import MercyLogo from "assets/College/MercyLogo.png";
+import MercyLogoLight from "assets/College/MercyLogoLight.png";
+import MerrimackLogo from "assets/College/MerrimackLogo.png";
+import MerrimackLogoLight from "assets/College/MerrimackLogoLight.png";
+import MissouriSAndTLogo from "assets/College/MissouriSAndTLogo.png";
+import MissouriSAndTLogoLight from "assets/College/MissouriSAndTLogoLight.png";
+import NJITLogo from "assets/College/NJITLogo.png";
+import NJITLogoLight from "assets/College/NJITLogoLight.png";
+import NewberryLogo from "assets/College/NewberryLogo.png";
+import NewberryLogoLight from "assets/College/NewberryLogoLight.png";
+import NorthGreenvilleLogo from "assets/College/NorthGreenvilleLogo.png";
+import NorthGreenvilleLogoLight from "assets/College/NorthGreenvilleLogoLight.png";
+import NorthernKentuckyLogo from "assets/College/NorthernKentuckyLogo.png";
+import NorthernKentuckyLogoLight from "assets/College/NorthernKentuckyLogoLight.png";
+import OhioStateLogo from "assets/College/OhioStateLogo.png";
+import OhioStateLogoLight from "assets/College/OhioStateLogoLight.png";
+import PacificLogo from "assets/College/PacificLogo.png";
+import PacificLogoLight from "assets/College/PacificLogoLight.png";
+import PennStateLogo from "assets/College/PennStateLogo.png";
+import PennStateLogoLight from "assets/College/PennStateLogoLight.png";
+import PepperdineLogo from "assets/College/PepperdineLogo.png";
+import PepperdineLogoLight from "assets/College/PepperdineLogoLight.png";
 import PlaceholderLogo from "assets/Placeholders/teamPlaceholder.png";
-import PrincetonLogo from "assets/College_Logos/PrincetonLogo.png";
-import PrincetonLogoLight from "assets/College_Logos/PrincetonLogoLight.png";
-import PuertoRicoMayaguezLogo from "assets/College_Logos/PuertoRicoMayaguezLogo.png";
-import PuertoRicoMayaguezLogoLight from "assets/College_Logos/PuertoRicoMayaguezLogoLight.png";
-import PurdueFortWayneLogo from "assets/College_Logos/PurdueFortWayneLogo.png";
-import PurdueFortWayneLogoLight from "assets/College_Logos/PurdueFortWayneLogoLight.png";
-import QueensLogo from "assets/College_Logos/QueensLogo.png";
-import QueensLogoLight from "assets/College_Logos/QueensLogoLight.png";
-import QuincyLogo from "assets/College_Logos/QuincyLogo.png";
-import QuincyLogoLight from "assets/College_Logos/QuincyLogoLight.png";
-import RutgersLogo from "assets/College_Logos/RutgersLogo.png";
-import RutgersLogoLight from "assets/College_Logos/RutgersLogoLight.png";
-import SacredHeartLogo from "assets/College_Logos/SacredHeartLogo.png";
-import SacredHeartLogoLight from "assets/College_Logos/SacredHeartLogoLight.png";
-import SaintFrancisLogo from "assets/College_Logos/SaintFrancisLogo.png";
-import SaintFrancisLogoLight from "assets/College_Logos/SaintFrancisLogoLight.png";
-import SouthwestBaptistLogo from "assets/College_Logos/SouthwestBaptistLogo.png";
-import SouthwestBaptistLogoLight from "assets/College_Logos/SouthwestBaptistLogoLight.png";
-import StanfordLogo from "assets/College_Logos/StanfordLogo.png";
-import StanfordLogoLight from "assets/College_Logos/StanfordLogoLight.png";
-import ThomasMoreLogo from "assets/College_Logos/ThomasMoreLogo.png";
-import ThomasMoreLogoLight from "assets/College_Logos/ThomasMoreLogoLight.png";
-import UCIrvineLogo from "assets/College_Logos/UCIrvineLogo.png";
-import UCIrvineLogoLight from "assets/College_Logos/UCIrvineLogoLight.png";
-import UCLALogo from "assets/College_Logos/UCLALogo.png";
-import UCLALogoLight from "assets/College_Logos/UCLALogoLight.png";
-import UCSanDiegoLogo from "assets/College_Logos/UCSanDiegoLogo.png";
-import UCSanDiegoLogoLight from "assets/College_Logos/UCSanDiegoLogoLight.png";
-import UCSantaBarbaraLogo from "assets/College_Logos/UCSantaBarbaraLogo.png";
-import UCSantaBarbaraLogoLight from "assets/College_Logos/UCSantaBarbaraLogoLight.png";
-import USCLogo from "assets/College_Logos/USCLogo.png";
-import USCLogoLight from "assets/College_Logos/USCLogoLight.png";
+import PrincetonLogo from "assets/College/PrincetonLogo.png";
+import PrincetonLogoLight from "assets/College/PrincetonLogoLight.png";
+import PuertoRicoMayaguezLogo from "assets/College/PuertoRicoMayaguezLogo.png";
+import PuertoRicoMayaguezLogoLight from "assets/College/PuertoRicoMayaguezLogoLight.png";
+import PurdueFortWayneLogo from "assets/College/PurdueFortWayneLogo.png";
+import PurdueFortWayneLogoLight from "assets/College/PurdueFortWayneLogoLight.png";
+import QueensLogo from "assets/College/QueensLogo.png";
+import QueensLogoLight from "assets/College/QueensLogoLight.png";
+import QuincyLogo from "assets/College/QuincyLogo.png";
+import QuincyLogoLight from "assets/College/QuincyLogoLight.png";
+import RutgersLogo from "assets/College/RutgersLogo.png";
+import RutgersLogoLight from "assets/College/RutgersLogoLight.png";
+import SacredHeartLogo from "assets/College/SacredHeartLogo.png";
+import SacredHeartLogoLight from "assets/College/SacredHeartLogoLight.png";
+import SaintFrancisLogo from "assets/College/SaintFrancisLogo.png";
+import SaintFrancisLogoLight from "assets/College/SaintFrancisLogoLight.png";
+import SouthwestBaptistLogo from "assets/College/SouthwestBaptistLogo.png";
+import SouthwestBaptistLogoLight from "assets/College/SouthwestBaptistLogoLight.png";
+import StanfordLogo from "assets/College/StanfordLogo.png";
+import StanfordLogoLight from "assets/College/StanfordLogoLight.png";
+import ThomasMoreLogo from "assets/College/ThomasMoreLogo.png";
+import ThomasMoreLogoLight from "assets/College/ThomasMoreLogoLight.png";
+import UCIrvineLogo from "assets/College/UCIrvineLogo.png";
+import UCIrvineLogoLight from "assets/College/UCIrvineLogoLight.png";
+import UCLALogo from "assets/College/UCLALogo.png";
+import UCLALogoLight from "assets/College/UCLALogoLight.png";
+import UCSanDiegoLogo from "assets/College/UCSanDiegoLogo.png";
+import UCSanDiegoLogoLight from "assets/College/UCSanDiegoLogoLight.png";
+import UCSantaBarbaraLogo from "assets/College/UCSantaBarbaraLogo.png";
+import UCSantaBarbaraLogoLight from "assets/College/UCSantaBarbaraLogoLight.png";
+import USCLogo from "assets/College/USCLogo.png";
+import USCLogoLight from "assets/College/USCLogoLight.png";
 
 // IDs and team metadata match the backend MCVB directory.
 // Schools without a bundled logo use the local team placeholder.
@@ -106,7 +106,7 @@ export const mcvbTeams: Team[] = [
     shortName: "Stanford",
     fullName: "Stanford Cardinal",
     code: "STAN",
-    primaryColor: "#b72931",
+    primaryColor: "#8c1515",
     secondaryColor: "#ffffff",
     location: null,
     city: null,
@@ -124,7 +124,7 @@ export const mcvbTeams: Team[] = [
     shortName: "UCLA",
     fullName: "UCLA Bruins",
     code: "UCLA",
-    primaryColor: "#005a94",
+    primaryColor: "#2774ae",
     secondaryColor: "#f2a900",
     location: null,
     city: null,
@@ -160,7 +160,7 @@ export const mcvbTeams: Team[] = [
     shortName: "USC",
     fullName: "USC Trojans",
     code: "USC",
-    primaryColor: "#a50010",
+    primaryColor: "#9e2237",
     secondaryColor: "#ffcc00",
     location: null,
     city: null,
@@ -178,7 +178,7 @@ export const mcvbTeams: Team[] = [
     shortName: "Hawai'i",
     fullName: "Hawai'i Rainbow Warriors",
     code: "HAW",
-    primaryColor: "#004231",
+    primaryColor: "#003420",
     secondaryColor: "#ffffff",
     location: null,
     city: null,
@@ -268,7 +268,7 @@ export const mcvbTeams: Team[] = [
     shortName: "Princeton",
     fullName: "Princeton Tigers",
     code: "PRIN",
-    primaryColor: "#ff9408",
+    primaryColor: "#000000",
     secondaryColor: "#ff6000",
     location: null,
     city: null,
@@ -286,7 +286,7 @@ export const mcvbTeams: Team[] = [
     shortName: "Rutgers",
     fullName: "Rutgers Scarlet Knights",
     code: "RUTG",
-    primaryColor: "#000000",
+    primaryColor: "#d21034",
     secondaryColor: "#ffffff",
     location: null,
     city: null,
@@ -304,7 +304,7 @@ export const mcvbTeams: Team[] = [
     shortName: "Ohio St.",
     fullName: "Ohio State Buckeyes",
     code: "OSU",
-    primaryColor: "#de3129",
+    primaryColor: "#ce1141",
     secondaryColor: "#505056",
     location: null,
     city: null,
@@ -322,7 +322,7 @@ export const mcvbTeams: Team[] = [
     shortName: "Penn St.",
     fullName: "Penn State Nittany Lions",
     code: "PSU",
-    primaryColor: "#29294a",
+    primaryColor: "#00265D",
     secondaryColor: "#002e5c",
     location: null,
     city: null,
@@ -340,7 +340,7 @@ export const mcvbTeams: Team[] = [
     shortName: "BYU",
     fullName: "BYU Cougars",
     code: "BYU",
-    primaryColor: "#002942",
+    primaryColor: "#003da5",
     secondaryColor: "#ffffff",
     location: null,
     city: null,
@@ -430,8 +430,8 @@ export const mcvbTeams: Team[] = [
     shortName: "Ball St.",
     fullName: "Ball State Cardinals",
     code: "BALL",
-    primaryColor: "#de0000",
-    secondaryColor: "#ffffff",
+    primaryColor: "#cc0000",
+    secondaryColor: "#000000",
     location: null,
     city: null,
     established: 0,
@@ -538,7 +538,7 @@ export const mcvbTeams: Team[] = [
     shortName: "Franklin",
     fullName: "Franklin Grizzlies",
     code: "FRKL",
-    primaryColor: null,
+    primaryColor: "#1b295b",
     secondaryColor: "#fdd106",
     location: null,
     city: null,
@@ -718,8 +718,8 @@ export const mcvbTeams: Team[] = [
     shortName: "Newberry",
     fullName: "Newberry Wolves",
     code: "NBRY",
-    primaryColor: null,
-    secondaryColor: "#8a8c8f",
+    primaryColor: "#4b2e83",
+    secondaryColor: "#fdb913",
     location: null,
     city: null,
     established: 0,
@@ -772,7 +772,7 @@ export const mcvbTeams: Team[] = [
     shortName: "Pepperdine",
     fullName: "Pepperdine Waves",
     code: "PEPP",
-    primaryColor: "#009c98",
+    primaryColor: "#003A72",
     secondaryColor: "#dc762f",
     location: null,
     city: null,
@@ -826,7 +826,7 @@ export const mcvbTeams: Team[] = [
     shortName: "Sacred Heart",
     fullName: "Sacred Heart Pioneers",
     code: "SHU",
-    primaryColor: "#bb003a",
+    primaryColor: "#a40012",
     secondaryColor: "#c29472",
     location: null,
     city: null,
@@ -862,8 +862,8 @@ export const mcvbTeams: Team[] = [
     shortName: "SW Baptist",
     fullName: "Southwest Baptist Bearcats",
     code: "SWBU",
-    primaryColor: null,
-    secondaryColor: null,
+    primaryColor: "#000000",
+    secondaryColor: "#ffffff",
     location: null,
     city: null,
     established: 0,
@@ -898,8 +898,8 @@ export const mcvbTeams: Team[] = [
     shortName: "Lindenwood",
     fullName: "Lindenwood Lions",
     code: "LIN",
-    primaryColor: null,
-    secondaryColor: null,
+    primaryColor: "#101820",
+    secondaryColor: "#B5A36A",
     location: null,
     city: null,
     established: 0,
@@ -916,8 +916,8 @@ export const mcvbTeams: Team[] = [
     shortName: "McKendree",
     fullName: "McKendree Bearcats",
     code: "MCK",
-    primaryColor: null,
-    secondaryColor: null,
+    primaryColor: "#000000",
+    secondaryColor: "#ffffff",
     location: null,
     city: null,
     established: 0,
@@ -934,8 +934,8 @@ export const mcvbTeams: Team[] = [
     shortName: "Quincy",
     fullName: "Quincy Hawks",
     code: "QUI",
-    primaryColor: null,
-    secondaryColor: null,
+    primaryColor: "#000000",
+    secondaryColor: "#ffffff",
     location: null,
     city: null,
     established: 0,
@@ -1132,8 +1132,8 @@ export const mcvbTeams: Team[] = [
     shortName: "Thomas More",
     fullName: "Thomas More Saints",
     code: "TMOR",
-    primaryColor: null,
-    secondaryColor: null,
+    primaryColor: "#000000",
+    secondaryColor: "#ffffff",
     location: null,
     city: null,
     established: 0,
@@ -1186,8 +1186,8 @@ export const mcvbTeams: Team[] = [
     shortName: "Charleston WV",
     fullName: "Charleston (WV) Golden Eagles",
     code: "UCWV",
-    primaryColor: null,
-    secondaryColor: null,
+    primaryColor: "#000000",
+    secondaryColor: "#ffffff",
     location: null,
     city: null,
     established: 0,
@@ -1240,8 +1240,8 @@ export const mcvbTeams: Team[] = [
     shortName: "N Greenville",
     fullName: "North Greenville Trailblazers",
     code: "NGU",
-    primaryColor: null,
-    secondaryColor: null,
+    primaryColor: "#d91e39",
+    secondaryColor: "#000000",
     location: null,
     city: null,
     established: 0,
@@ -1312,8 +1312,8 @@ export const mcvbTeams: Team[] = [
     shortName: "Long Island",
     fullName: "Long Island University Sharks",
     code: "LIU",
-    primaryColor: null,
-    secondaryColor: null,
+    primaryColor: "#69B3E7",
+    secondaryColor: "#FFC72C",
     location: null,
     city: null,
     established: 0,
@@ -1384,8 +1384,8 @@ export const mcvbTeams: Team[] = [
     shortName: "Merrimack",
     fullName: "Merrimack Warriors",
     code: "MRMK",
-    primaryColor: null,
-    secondaryColor: null,
+    primaryColor: "#003768",
+    secondaryColor: "#fdb813",
     location: null,
     city: null,
     established: 0,
@@ -1402,8 +1402,8 @@ export const mcvbTeams: Team[] = [
     shortName: "Missouri S&T",
     fullName: "Missouri S&T Miners",
     code: "MS&T",
-    primaryColor: null,
-    secondaryColor: null,
+    primaryColor: "#000000",
+    secondaryColor: "#ffffff",
     location: null,
     city: null,
     established: 0,
@@ -1420,8 +1420,8 @@ export const mcvbTeams: Team[] = [
     shortName: "American Int'l",
     fullName: "American International Yellow Jackets",
     code: "AIC",
-    primaryColor: null,
-    secondaryColor: null,
+    primaryColor: "#000000",
+    secondaryColor: "#ffffff",
     location: null,
     city: null,
     established: 0,
@@ -1456,8 +1456,8 @@ export const mcvbTeams: Team[] = [
     shortName: "Kentucky St.",
     fullName: "Kentucky State Thorobreds",
     code: "KYSU",
-    primaryColor: null,
-    secondaryColor: null,
+    primaryColor: "#056839",
+    secondaryColor: "#FFDE16",
     location: null,
     city: null,
     established: 0,

@@ -46,12 +46,13 @@ test("profile route counts normalize arrays and reject invalid values", () => {
   }
 });
 
-test("Explore navigation supplies immediate username and known profile counts", () => {
+test("Explore navigation supplies immediate username, bio, and known profile counts", () => {
   assert.deepEqual(
     getExploreRouteForResult({
       type: "user",
       id: 42,
       username: "tempo",
+      bio: "Home & away\nGo Tempo!",
       full_name: null,
       profileImageUrl: null,
       matchClass: 4,
@@ -62,7 +63,13 @@ test("Explore navigation supplies immediate username and known profile counts", 
     }),
     {
       pathname: "/(tabs)/(explore)/user/[id]",
-      params: { id: "42", username: "tempo", followers: "24", following: "8" },
+      params: {
+        id: "42",
+        username: "tempo",
+        bio: "Home & away\nGo Tempo!",
+        followers: "24",
+        following: "8",
+      },
     },
   );
 });

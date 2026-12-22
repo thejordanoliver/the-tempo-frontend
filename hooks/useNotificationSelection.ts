@@ -47,13 +47,14 @@ export function useNotificationSelection({
     [],
   );
 
+  const allSelectedNotifications = isAllSelected ? visibleNotifications : null;
   const handleToggleSelection = useCallback(
     (id: string) => {
       setIsAllSelected(false);
       setSelectedIds((current) => {
-        if (isAllSelected) {
+        if (allSelectedNotifications) {
           return new Set(
-            visibleNotifications
+            allSelectedNotifications
               .filter((notification) => notification.id !== id)
               .map((notification) => notification.id),
           );
@@ -67,7 +68,7 @@ export function useNotificationSelection({
         return next;
       });
     },
-    [isAllSelected, visibleNotifications],
+    [allSelectedNotifications],
   );
 
   const idsToDelete = useMemo(

@@ -1,11 +1,11 @@
 import {
-  Venue,
   HeadCoaches,
   Highlights,
   LastFiveGames,
   LineScore,
   Officials,
   TeamInjuries,
+  Venue,
 } from "@/components/Sports/Basketball/GameDetails";
 import {
   Official,
@@ -68,8 +68,6 @@ export default function GamePreviewContent({
   awayCode,
   homeId,
   awayId,
-  homeName,
-  awayName,
   awayLogo,
   homeCoach,
   awayCoach,
@@ -124,9 +122,10 @@ export default function GamePreviewContent({
           awayId={awayId}
           homeCode={homeCode}
           awayCode={awayCode}
-          homeGames={homeLastGames}
-          awayGames={awayLastGames}
+          homeLogo={homeLogo}
+          awayLogo={awayLogo}
           league={league}
+          sport={"hockey"}
           state={state}
           isDark={isDark}
         />
@@ -147,6 +146,8 @@ export default function GamePreviewContent({
         />
 
         <HeadCoaches
+          homeId={homeId}
+          awayId={awayId}
           homeCode={homeCode}
           awayCode={awayCode}
           homeCoach={homeCoach}

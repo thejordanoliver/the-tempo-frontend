@@ -204,7 +204,7 @@ const FavoriteGamesWidget = (
   );
 };
 
-export default createWidget<DeviceGameWidgetProps, DeviceGameWidgetConfiguration>(
-  "TempoFavoriteGames",
-  FavoriteGamesWidget,
-);
+export default createWidget<
+  DeviceGameWidgetProps,
+  DeviceGameWidgetConfiguration
+>("TempoFavoriteGames", FavoriteGamesWidget);

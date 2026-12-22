@@ -13,15 +13,22 @@ import {
   getWCBBConferenceSelectionName,
   wcbbConferences,
 } from "@/constants/conferences/wcbbConferences";
+import {
+  COLLEGE_CONFERENCES,
+  isCollegeConferenceLeague,
+  resolveCollegeConference,
+  type CollegeConferenceLeague,
+} from "constants/conferences/collegeConferences";
+import { resolveLeagueConfig } from "constants/leagues";
 import { Ionicons } from "@expo/vector-icons";
 import {
   BottomSheetBackdrop,
   BottomSheetModal,
   BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
-import MCBBLogo from "assets/College_Logos/Conference_Logos/MCBB.png";
-import CFBLogo from "assets/College_Logos/Conference_Logos/CFB.png";
-import WCBBLogo from "assets/College_Logos/Conference_Logos/WCBB.png";
+import MCBBLogo from "assets/College/Conference_Logos/MCBB.png";
+import CFBLogo from "assets/College/Conference_Logos/CFB.png";
+import WCBBLogo from "assets/College/Conference_Logos/WCBB.png";
 import { Colors } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 
@@ -36,7 +43,7 @@ export type ConferenceListModalRef = {
   close: () => void;
 };
 
-type ConferenceLeague = "cfb" | "mcbb" | "wcbb";
+type ConferenceLeague = "cfb" | "mcbb" | "wcbb" | CollegeConferenceLeague;
 
 type ConferenceOption = {
   label: string;
@@ -121,10 +128,30 @@ const ConferenceListModal = forwardRef<ConferenceListModalRef, Props>(
         return WCBBLogo;
       }
 
-      return MCBBLogo;
-    }, [isCFB, isWCBB]);
+      return isMCBB ? MCBBLogo : resolveLeagueConfig(league)?.logo;
+    }, [isCFB, isMCBB, isWCBB, league]);
 
     const conferences = useMemo<ConferenceOption[]>(() => {
+      if (!isCFB && !isMCBB && !isWCBB && isCollegeConferenceLeague(league)) {
+        return [
+          { label: "Rankings", value: "top25", logo: defaultLeagueLogo },
+          ...COLLEGE_CONFERENCES[league].map((conference) => {
+            const branding = resolveCollegeConference(
+              league,
+              conference.groupId,
+            );
+            return {
+              label: conference.shortName,
+              value: conference.groupId,
+              logo:
+                (isDark
+                  ? branding?.logoLight || branding?.logo
+                  : branding?.logo) ?? defaultLeagueLogo,
+            };
+          }),
+        ];
+      }
+
       if (isCFB) {
         return [
           {
@@ -186,7 +213,7 @@ const ConferenceListModal = forwardRef<ConferenceListModalRef, Props>(
       }
 
       return [];
-    }, [defaultLeagueLogo, isMCBB, isCFB, isDark, isWCBB]);
+    }, [defaultLeagueLogo, isMCBB, isCFB, isDark, isWCBB, league]);
 
     const fallbackIcon = isCFB
       ? "american-football-outline"
@@ -233,6 +260,11 @@ const ConferenceListModal = forwardRef<ConferenceListModalRef, Props>(
                   style={styles.buttonContainer}
                 >
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={conference.label}
+                    accessibilityState={{
+                      selected: selectedConference === conference.value,
+                    }}
                     onPress={() => {
                       onSelect(conference.value);
                       modalRef.current?.close();

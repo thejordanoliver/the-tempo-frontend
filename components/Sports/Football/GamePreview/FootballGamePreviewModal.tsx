@@ -197,6 +197,7 @@ export default function FootballGamePreviewModal({
     current: [],
     previous: [],
   };
+
   const fieldPlay = (() => {
     const plays = score?.plays ?? [];
     const currentDrives = score?.drives?.current ?? [];
@@ -229,6 +230,10 @@ export default function FootballGamePreviewModal({
     return null;
   })();
 
+  const downDistance = fieldPlay?.end?.downDistanceText;
+  const yardsToEndzone = fieldPlay?.end?.yardsToEndzone;
+  const redzone =
+    yardsToEndzone != null && yardsToEndzone >= 0 && yardsToEndzone <= 20;
   const neutralSite = details?.neutralSite;
   const officials = details?.officials ?? [];
   const highlights = details?.highlights ?? [];
@@ -304,7 +309,7 @@ export default function FootballGamePreviewModal({
               <View style={styles.gameHeaderContainer}>
                 <TeamRow
                   id={awayId}
-                  isActive={awayTeam.isActive}
+                  isActive={false}
                   name={awayCode}
                   logo={awayLogo}
                   rank={awayRank}
@@ -327,8 +332,8 @@ export default function FootballGamePreviewModal({
                   gameStatusShortDetail={gameStatusDetail}
                   gameStatusDescription={gameStatusDescription}
                   broadcast={broadcast}
-                  downDistance={null}
-                  redzone={false}
+                  downDistance={downDistance}
+                  redzone={redzone}
                   period={period}
                   clock={clock}
                   state={state}
@@ -338,7 +343,7 @@ export default function FootballGamePreviewModal({
 
                 <TeamRow
                   id={homeId}
-                  isActive={homeTeam.isActive}
+                  isActive={false}
                   name={homeCode}
                   logo={homeLogo}
                   rank={homeRank}

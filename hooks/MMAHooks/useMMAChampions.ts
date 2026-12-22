@@ -44,7 +44,7 @@ export default function useMMAChampions(
         setError(null);
 
         const response = await apiClient.get<MMAChampionsApiResponse>(
-          "/api/mma/champions",
+          "/api/champions/mma",
           {
             params: division
               ? {

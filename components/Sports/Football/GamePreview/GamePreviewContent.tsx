@@ -1,11 +1,11 @@
 import {
-  Venue,
   HeadCoaches,
   Highlights,
   LastFiveGames,
   LineScore,
   MatchupPredictor,
   Officials,
+  Venue,
 } from "@/components/Sports/Basketball/GameDetails";
 import {
   BoxScorePlayerTeam,
@@ -16,8 +16,8 @@ import {
   TeamInjury,
   TeamLeaders,
 } from "@/hooks/FootballHooks/useFootballGameDetails";
-import type { Coach } from "@/types/team";
 import { GamePreviewModalStyles } from "@/styles/ModalsStyles/GamePreviewModalStyles";
+import type { Coach } from "@/types/team";
 import { Highlight } from "@/types/types";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import React from "react";
@@ -223,9 +223,10 @@ export default function GamePreviewContent({
           awayId={awayId}
           homeCode={homeCode}
           awayCode={awayCode}
-          homeGames={homeLastGames}
-          awayGames={awayLastGames}
+          homeLogo={homeLogo}
+          awayLogo={awayLogo}
           league={league}
+          sport={"football"}
           state={state}
           isDark={isDark}
         />
@@ -246,6 +247,8 @@ export default function GamePreviewContent({
         />
 
         <HeadCoaches
+          homeId={homeId}
+          awayId={awayId}
           homeCode={homeCode}
           awayCode={awayCode}
           homeCoach={homeCoach}

@@ -70,6 +70,7 @@ export function usePredictionScoring(
   return {
     scoring: result?.key === key ? result.scoring : null,
     scoringError: result?.key === key && result.error,
+    scoringLoading: enabled && result?.key !== key,
     retryScoring,
   };
 }

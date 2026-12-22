@@ -1,7 +1,8 @@
-import type { ScheduleMonthGroup } from "../schedule";
-import type { GameVenueInfo } from "../gameVenue";
-import type { Highlight } from "../types";
 import type { Official } from "hooks/FootballHooks/useFootballGameDetails";
+import type { GameOdds, ScoreboardOdds } from "types/odds";
+import type { GameVenueInfo } from "../gameVenue";
+import type { ScheduleMonthGroup } from "../schedule";
+import type { Highlight } from "../types";
 
 export type VolleyballLeagueKey = "mcvb" | "wcvb";
 
@@ -20,7 +21,7 @@ export type VolleyballSeason = {
 };
 
 export type VolleyballTeam = {
-  id: string | null;
+  id: number | null;
   name: string | null;
   shortName?: string | null;
   fullName: string | null;
@@ -38,13 +39,14 @@ export type VolleyballTeam = {
 };
 
 export type VolleyballGame = {
+  odds?: ScoreboardOdds | null;
   id: string;
   uid?: string | null;
   league: VolleyballLeague;
   season: VolleyballSeason;
   name: string | null;
   shortName: string | null;
-  date: string | null;
+  date: string;
   startDate: string | null;
   timestamp: number | null;
   state: string;
@@ -73,6 +75,7 @@ export type VolleyballGame = {
     state: string | null;
     indoor: boolean;
   } | null;
+  neutralSite: boolean;
   broadcasts: string[];
   headline: string | null;
 };
@@ -217,6 +220,7 @@ export type VolleyballScore = VolleyballGame & {
 };
 
 export type VolleyballMatchDetails = {
+  odds?: GameOdds | [] | null;
   headline: string | null;
   broadcast: string | null;
   broadcasts: string[];
@@ -248,8 +252,9 @@ export type VolleyballMatchDetails = {
 
 export type VolleyballGameDetailsResponse = Pick<
   VolleyballGameDetails,
-  "score" | "details"
->;
+  "score"
+> &
+  Partial<Pick<VolleyballGameDetails, "details">>;
 
 export type VolleyballDirectoryTeam = {
   id: number;

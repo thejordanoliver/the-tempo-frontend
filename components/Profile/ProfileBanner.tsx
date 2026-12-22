@@ -18,22 +18,41 @@ export default function ProfileBanner({
   onPressProfile,
 }: ProfileBannerProps) {
   const styles = profileStyles(isDark);
+  const hasPhotoActions = Boolean(onPressBanner || onPressProfile);
   const BannerComponent = editable ? TouchableOpacity : View;
   const ProfileComponent = editable ? TouchableOpacity : View;
 
   return (
-    <View style={styles.bannerContainer}>
-      <BannerComponent onPress={onPressBanner} activeOpacity={activeOpacity}>
+    <View
+      style={[
+        styles.bannerContainer,
+        hasPhotoActions && styles.editableBannerContainer,
+      ]}
+    >
+      <BannerComponent
+        accessibilityRole={editable ? "button" : undefined}
+        accessibilityLabel={editable ? "Change banner photo" : undefined}
+        onPress={onPressBanner}
+        activeOpacity={activeOpacity}
+      >
         <Image
           source={{ uri: bannerImage ?? PLACEHOLDER_BANNER }}
           style={styles.banner as ImageStyle}
         />
       </BannerComponent>
 
-      <View style={styles.profilePicWrapper}>
+      <View
+        style={[
+          styles.profilePicWrapper,
+          hasPhotoActions && styles.editableProfilePicWrapper,
+        ]}
+      >
         <ProfileComponent
+          accessibilityRole={editable ? "button" : undefined}
+          accessibilityLabel={editable ? "Change profile photo" : undefined}
           onPress={onPressProfile}
           activeOpacity={activeOpacity}
+          style={styles.profilePicContent}
         >
           <Image
             source={{ uri: profileImage ?? PLACEHOLDER_AVATAR }}

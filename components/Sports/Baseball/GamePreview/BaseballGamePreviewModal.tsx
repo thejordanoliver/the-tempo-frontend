@@ -195,8 +195,8 @@ export default function BaseballGamePreviewModal({
   const awayRuns = score?.away.score ?? 0;
   const homeRecord = home?.record ?? "0—0";
   const awayRecord = away?.record ?? "0—0";
-  const homeRank = home?.homeRank;
-  const awayRank = away?.awayRank;
+  const homeRank = home?.rank;
+  const awayRank = away?.rank;
   const teamStats = score?.teamStats ?? [];
   const playerStats = score?.playerStats ?? [];
   const officials = details?.officials ?? [];
@@ -266,7 +266,7 @@ export default function BaseballGamePreviewModal({
                 <TeamRow
                   state={state}
                   id={awayId}
-                  isActive={awayTeam.isActive}
+                  isActive={false}
                   logo={awayLogo}
                   name={awayCode}
                   score={awayScore}
@@ -296,7 +296,7 @@ export default function BaseballGamePreviewModal({
                 <TeamRow
                   state={state}
                   id={homeId}
-                  isActive={homeTeam.isActive}
+                  isActive={false}
                   logo={homeLogo}
                   name={homeCode}
                   rank={homeRank}

@@ -37,7 +37,6 @@ export default function ForumFeed({
     refresh,
     loadMore,
     deletePost,
-    editPost,
     updatePost,
   } = useForum({ teamId, league });
 
@@ -86,17 +85,6 @@ export default function ForumFeed({
     [deletePost, runPostAction],
   );
 
-  const handleEditPost = useCallback(
-    (postId: string, text: string) =>
-      runPostAction(
-        () => editPost(postId, text),
-        "Updated",
-        "Post updated.",
-        "Failed to update post.",
-      ),
-    [editPost, runPostAction],
-  );
-
   const handleCreatePost = useCallback(() => {
     router.push({
       pathname: "/create-post",
@@ -130,7 +118,6 @@ export default function ForumFeed({
         onRetry={() => fetchPosts(1)}
         onLoadMore={loadMore}
         onDeletePost={handleDeletePost}
-        onEditPost={handleEditPost}
         onBookmarkChange={updatePost}
         onImagePress={handleImagePress}
         showCreateButton={showCreateButton}

@@ -1,8 +1,12 @@
 import HeadingTwo from "@/components/Headings/HeadingTwo";
+import {
+  GameListEmpty,
+  GameListError,
+} from "components/League/Games/GameListStatus";
 import GameCardSkeleton from "components/Skeletons/GameCards/GameCardSkeleton";
 import SquareGameCardSkeleton from "components/Skeletons/GameCards/SquareGameCardSkeleton";
 import StackedGameCardSkeleton from "components/Skeletons/GameCards/StackedGameCardSkeleton";
-import { Colors, globalStyles } from "constants/styles";
+import { Colors } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
 import { useCallback, useMemo } from "react";
@@ -11,7 +15,6 @@ import {
   RefreshControl,
   ScrollView,
   SectionList,
-  Text,
   View,
 } from "react-native";
 import { gameListStyles } from "styles/GamecardStyles/GameListStyles";
@@ -54,7 +57,6 @@ export default function TennisGamesList({
 
   const isDark = resolvedColorScheme === "dark";
 
-  const global = useMemo(() => globalStyles(isDark), [isDark]);
   const navigationContentStyle = useNavigationBarContentStyle();
   const styles = gameListStyles;
 
@@ -139,26 +141,12 @@ export default function TennisGamesList({
 
   if (error && matches.length === 0) {
     return (
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={navigationContentStyle(global.emptyContainer)}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={isDark ? Colors.white : Colors.black}
-          />
-        }
-      >
-        <Text selectable style={global.errorText}>
-          Couldn’t load tennis matches
-        </Text>
-
-        <Text selectable style={global.emptySubText}>
-          Pull down to try again.
-        </Text>
-      </ScrollView>
+      <GameListError
+        isDark={isDark}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        items="matches"
+      />
     );
   }
 
@@ -167,7 +155,7 @@ export default function TennisGamesList({
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={navigationContentStyle(global.emptyContainer)}
+        contentContainerStyle={navigationContentStyle(styles.contentContainer)}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -176,9 +164,11 @@ export default function TennisGamesList({
           />
         }
       >
-        <Text selectable style={global.emptyTitle}>
-          No matches scheduled
-        </Text>
+        <GameListEmpty
+          isDark={isDark}
+          refreshing={refreshing}
+          items="matches"
+        />
       </ScrollView>
     );
   }

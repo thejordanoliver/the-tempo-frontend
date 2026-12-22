@@ -21,12 +21,15 @@ import {
   isAuthSessionCurrent,
 } from "utils/auth/authSessionLifecycle";
 
+export const REMEMBERED_USERNAME_KEY = "@tempo/remembered-username";
+
 interface User {
   id: number;
   username: string;
   fullName?: string;
   full_name?: string;
   bio?: string;
+  instagramHandle?: string | null;
   profileImage?: string | null;
   profile_image?: string | null;
   banner_image?: string | null;
@@ -61,6 +64,7 @@ const loadStoredAuthSnapshot = async (): Promise<{
       "username",
       "fullName",
       "bio",
+      "instagramHandle",
       "profileImage",
       "bannerImage",
     ]),
@@ -86,6 +90,7 @@ const loadStoredAuthSnapshot = async (): Promise<{
       username: stored.username,
       full_name: stored.fullName ?? "",
       bio: stored.bio ?? "",
+      instagramHandle: stored.instagramHandle || null,
       profile_image: normalizeImage(stored.profileImage),
       banner_image: normalizeImage(stored.bannerImage),
     },
@@ -176,6 +181,7 @@ export function useAuth() {
       ["username", normalizeString(user.username)],
       ["fullName", normalizeString(user.full_name ?? user.fullName)],
       ["bio", normalizeString(user.bio)],
+      ["instagramHandle", normalizeString(user.instagramHandle)],
       [
         "profileImage",
         normalizeImage(user.profile_image ?? user.profileImage) ?? "",
@@ -192,7 +198,11 @@ export function useAuth() {
     setUser(user);
   };
 
-  const login = async (username: string, password: string) => {
+  const login = async (
+    username: string,
+    password: string,
+    rememberMe: boolean,
+  ) => {
     setLoadingAction(true);
 
     try {
@@ -208,7 +218,15 @@ export function useAuth() {
         res.data.user,
       );
 
-      router.replace("/profile");
+      await (
+        rememberMe
+          ? AsyncStorage.setItem(REMEMBERED_USERNAME_KEY, username)
+          : AsyncStorage.removeItem(REMEMBERED_USERNAME_KEY)
+      ).catch(() => {
+        if (__DEV__) console.warn("Couldn’t update the remembered username.");
+      });
+
+      router.replace("/profile-loading");
     } catch (err: any) {
       const message =
         err.response?.data?.error ||
@@ -243,7 +261,10 @@ export function useAuth() {
         res.data.user,
       );
 
-      router.replace("/signup/success");
+      router.replace({
+        pathname: "/edit-favorites",
+        params: { onboarding: "1" },
+      });
     } catch (err: any) {
       const message =
         err.response?.data?.error ?? err.message ?? "Signup failed";

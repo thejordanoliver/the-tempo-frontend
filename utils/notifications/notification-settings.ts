@@ -1,4 +1,5 @@
 import type {
+  LeagueNotificationSubscription,
   GameNotificationSettings,
   GameNotificationSubscription,
   TeamNotificationSettings,
@@ -14,6 +15,7 @@ export const DEFAULT_NOTIFICATION_EVENT_SETTINGS: NotificationEventSettings = {
   halftimeEnabled: true,
   closeGameEnabled: true,
   finalScoreEnabled: true,
+  recruitCommitmentEnabled: false,
 };
 
 export const DISABLED_NOTIFICATION_EVENT_SETTINGS: NotificationEventSettings = {
@@ -23,10 +25,14 @@ export const DISABLED_NOTIFICATION_EVENT_SETTINGS: NotificationEventSettings = {
   halftimeEnabled: false,
   closeGameEnabled: false,
   finalScoreEnabled: false,
+  recruitCommitmentEnabled: false,
 };
 
 export function notificationSettingsFromSubscription(
-  subscription: TeamNotificationSubscription | GameNotificationSubscription,
+  subscription:
+    | TeamNotificationSubscription
+    | GameNotificationSubscription
+    | LeagueNotificationSubscription,
 ): NotificationEventSettings {
   return {
     gameStartEnabled: subscription.gameStartEnabled,
@@ -35,6 +41,12 @@ export function notificationSettingsFromSubscription(
     halftimeEnabled: subscription.halftimeEnabled,
     closeGameEnabled: subscription.closeGameEnabled,
     finalScoreEnabled: subscription.finalScoreEnabled,
+    ...("teamId" in subscription
+      ? {
+          recruitCommitmentEnabled:
+            subscription.recruitCommitmentEnabled ?? false,
+        }
+      : {}),
   };
 }
 

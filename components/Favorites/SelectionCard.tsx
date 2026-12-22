@@ -1,7 +1,6 @@
 import { SelectionCardStyles } from "@/styles/TeamStyles/SelectionCardStyles";
 import { Colors } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
-import { getContrastingTextColor } from "utils/ui/color";
 import React, { useCallback } from "react";
 import {
   Image,
@@ -10,6 +9,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { getContrastingTextColor } from "utils/ui/color";
 
 export type SelectionCardItem = {
   id: string | number;
@@ -76,17 +76,23 @@ function SelectionCard({
       : Colors.light.text;
 
   const sportTagColor =
-    item.league === "mcvb" || item.league === "wcvb"
+    item.league === "mcvb"
       ? "#009CDE"
-      : item.league === "cfb"
-        ? "#228B22"
-        : item.league === "wcbb"
-          ? "#C2185B"
-          : item.league === "cb"
-            ? "#0F766E"
-            : item.league === "sb"
-              ? "#B45309"
-              : "#1E90FF";
+      : item.league === "wcvb"
+        ? "#C2185B"
+        : item.league === "cfb"
+          ? "#009CDE"
+          : item.league === "wcbb"
+            ? "#C2185B"
+            : item.league === "cb"
+              ? "#009CDE"
+              : item.league === "sb"
+                ? "#C2185B"
+                : item.league === "mch"
+                  ? "#009CDE"
+                  : item.league === "wch"
+                    ? "#C2185B"
+                    : "#009CDE";
 
   return (
     <Pressable

@@ -2,29 +2,14 @@ import { getUserProfileParams } from "utils/navigation/userProfileNavigation";
 import { CustomHeader } from "@/components/CustomHeader";
 import { usePreferences } from "contexts/PreferencesContext";
 import { useLocalSearchParams, useNavigation } from "expo-router";
-import {
-  useFollowers,
-  User,
-  type User as FollowersHookUser,
-} from "hooks/UserHooks/useFollowers";
+import { useFollowers, type User } from "hooks/UserHooks/useFollowers";
 import { useScopedRouter } from "hooks/useScopedRouter";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { useProfileRefreshStore } from "store/profileRefreshStore";
+import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { followersListStyles } from "styles/ProfileStyles/FollowersListStyles";
 import { Mode } from "types/user";
 type RouteParam = string | string[] | undefined;
 
-export type FollowerUser = Omit<
-  FollowersHookUser,
-  "id" | "full_name" | "profile_image"
-> & {
+export type FollowerUser = Omit<User, "id" | "full_name" | "profile_image"> & {
   id: string;
   username: string;
   full_name: string;
@@ -40,7 +25,7 @@ const normalizeRouteParam = (param: RouteParam) => {
 };
 
 const normalizeFollowerUser = (
-  user: FollowersHookUser & {
+  user: User & {
     fullName?: string | null;
     profileImage?: string | null;
   },
@@ -59,29 +44,14 @@ const normalizeFollowerUser = (
   };
 };
 
-const getUserSignature = (user: FollowerUser) =>
-  [
-    user.id,
-    user.username,
-    user.full_name,
-    user.fullName ?? "",
-    user.profile_image,
-    user.profileImage ?? "",
-    String(user.followers_count ?? ""),
-    String(user.following_count ?? ""),
-    String(user.isFollowing),
-    String(user.followsYou ?? false),
-  ].join("\u0001");
-
 export function useFollowersScreen() {
   const router = useScopedRouter();
   const navigation = useNavigation();
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
   const styles = useMemo(() => followersListStyles(isDark), [isDark]);
-  const { type, currentUserId, targetUserId } = useLocalSearchParams<{
+  const { type, targetUserId } = useLocalSearchParams<{
     type?: Mode | string[];
-    currentUserId?: string | string[];
     targetUserId?: string | string[];
   }>();
 
@@ -90,18 +60,9 @@ export function useFollowersScreen() {
     return normalizedType === "following" ? "following" : "followers";
   }, [type]);
 
-  const normalizedCurrentUserId = useMemo(
-    () => normalizeRouteParam(currentUserId),
-    [currentUserId],
-  );
-
   const normalizedTargetUserId = useMemo(
     () => normalizeRouteParam(targetUserId),
     [targetUserId],
-  );
-
-  const requestProfileRefresh = useProfileRefreshStore(
-    (state) => state.requestProfileRefresh,
   );
 
   const headerTitle = useMemo(
@@ -110,33 +71,19 @@ export function useFollowersScreen() {
   );
 
   const [search, setSearch] = useState("");
-  const [loadingIdSet, setLoadingIdSet] = useState<Set<string>>(
-    () => new Set(),
-  );
-  const [users, setUsers] = useState<FollowerUser[]>([]);
-
-  const usersRef = useRef<FollowerUser[]>([]);
-  const loadingIdsRef = useRef<Set<string>>(new Set());
-  const sourceSignatureRef = useRef("");
-
   const {
     users: usersFromHook,
+    currentUserId: normalizedCurrentUserId,
+    loadingIds,
     loading,
     error,
-    toggleFollow,
-  } = useFollowers(normalizedCurrentUserId, normalizedTargetUserId, mode);
+    toggleFollow: handleToggleFollow,
+  } = useFollowers(normalizedTargetUserId, mode);
 
-  const normalizedSourceUsers = useMemo(
-    () => (usersFromHook ?? []).map(normalizeFollowerUser),
+  const users = useMemo(
+    () => usersFromHook.map(normalizeFollowerUser),
     [usersFromHook],
   );
-
-  const sourceSignature = useMemo(
-    () => normalizedSourceUsers.map(getUserSignature).join("\u0002"),
-    [normalizedSourceUsers],
-  );
-
-  const loadingIds = useMemo(() => Array.from(loadingIdSet), [loadingIdSet]);
 
   const handleBack = useCallback(() => {
     router.back();
@@ -149,42 +96,6 @@ export function useFollowersScreen() {
       ),
     });
   }, [navigation, headerTitle, handleBack]);
-
-  useEffect(() => {
-    usersRef.current = users;
-  }, [users]);
-
-  const addLoadingId = useCallback((targetId: string) => {
-    loadingIdsRef.current.add(targetId);
-    setLoadingIdSet(new Set(loadingIdsRef.current));
-  }, []);
-
-  const removeLoadingId = useCallback((targetId: string) => {
-    loadingIdsRef.current.delete(targetId);
-    setLoadingIdSet(new Set(loadingIdsRef.current));
-  }, []);
-
-  useEffect(() => {
-    if (sourceSignatureRef.current === sourceSignature) return;
-
-    sourceSignatureRef.current = sourceSignature;
-
-    setUsers((prevUsers) => {
-      if (loadingIdsRef.current.size === 0) {
-        return normalizedSourceUsers;
-      }
-
-      const optimisticUsersById = new Map(
-        prevUsers.map((user) => [user.id, user]),
-      );
-
-      return normalizedSourceUsers.map((user) =>
-        loadingIdsRef.current.has(user.id)
-          ? (optimisticUsersById.get(user.id) ?? user)
-          : user,
-      );
-    });
-  }, [normalizedSourceUsers, sourceSignature]);
 
   const handleSearchChange = useCallback((value: string) => {
     setSearch(value);
@@ -199,75 +110,6 @@ export function useFollowersScreen() {
     },
     [router],
   );
-  const handleToggleFollow = useCallback(
-    async (targetId: string) => {
-      if (
-        !normalizedCurrentUserId ||
-        !targetId ||
-        targetId === normalizedCurrentUserId ||
-        loadingIdsRef.current.has(targetId)
-      ) {
-        return;
-      }
-
-      const previousIsFollowing = usersRef.current.find(
-        (user) => user.id === targetId,
-      )?.isFollowing;
-
-      if (previousIsFollowing === undefined) return;
-
-      addLoadingId(targetId);
-
-      setUsers((prevUsers) =>
-        prevUsers.map((user) =>
-          user.id === targetId
-            ? { ...user, isFollowing: !user.isFollowing }
-            : user,
-        ),
-      );
-
-      try {
-        const nextIsFollowing = await toggleFollow(
-          targetId,
-          !previousIsFollowing,
-        );
-
-        setUsers((prevUsers) =>
-          !nextIsFollowing &&
-          mode === "following" &&
-          normalizedTargetUserId === normalizedCurrentUserId
-            ? prevUsers.filter((user) => user.id !== targetId)
-            : prevUsers.map((user) =>
-                user.id === targetId
-                  ? { ...user, isFollowing: nextIsFollowing }
-                  : user,
-              ),
-        );
-
-        requestProfileRefresh();
-      } catch {
-        setUsers((prevUsers) =>
-          prevUsers.map((user) =>
-            user.id === targetId
-              ? { ...user, isFollowing: previousIsFollowing }
-              : user,
-          ),
-        );
-      } finally {
-        removeLoadingId(targetId);
-      }
-    },
-    [
-      addLoadingId,
-      mode,
-      normalizedCurrentUserId,
-      normalizedTargetUserId,
-      removeLoadingId,
-      requestProfileRefresh,
-      toggleFollow,
-    ],
-  );
-
   const filteredUsers = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
     if (!normalizedSearch) return users;

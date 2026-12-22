@@ -1,26 +1,49 @@
-import { loadPostPolls } from "services/forumApi";
-
 import { useBadgeNotifications } from "@/hooks/ForumHooks/useBadgeNotifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type {
   ForumPost,
-  ForumPostUpdateResponse,
   ForumPostsResponse,
   UseForumOptions,
 } from "types/forum";
 import { apiClient } from "utils/apiClient";
 
+const EMPTY_POSTS: ForumPost[] = [];
+
 export function useForum({ teamId, league }: UseForumOptions) {
-  const [posts, setPosts] = useState<ForumPost[]>([]);
-  const [loading, setLoading] = useState(false);
+  const endpoint = league
+    ? teamId
+      ? `/api/forum/team/${league}/${teamId}`
+      : `/api/forum/league/${league}`
+    : null;
+  const [dataEndpoint, setDataEndpoint] = useState(endpoint);
+  const [posts, setPosts] = useState(EMPTY_POSTS);
+  const [loading, setLoading] = useState(endpoint !== null);
   const [refreshing, setRefreshing] = useState(false);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [currentUserId, setCurrentUserId] = useState<number | null>(null);
+  const activeEndpointRef = useRef(endpoint);
+  const nextPageRef = useRef<number | null>(null);
+  const requestRef = useRef<AbortController | null>(null);
 
   const { requestBadgeDataRefresh } = useBadgeNotifications();
+
+  const sameForum = dataEndpoint === endpoint;
+  if (!sameForum) {
+    setDataEndpoint(endpoint);
+    setPosts(EMPTY_POSTS);
+    setLoading(endpoint !== null);
+    setRefreshing(false);
+    setHasMore(false);
+    setError(null);
+  }
 
   useEffect(() => {
     AsyncStorage.getItem("userId")
@@ -28,50 +51,77 @@ export function useForum({ teamId, league }: UseForumOptions) {
       .catch(() => setCurrentUserId(null));
   }, []);
 
+  useLayoutEffect(() => {
+    activeEndpointRef.current = endpoint;
+    nextPageRef.current = null;
+
+    return () => {
+      activeEndpointRef.current = null;
+      requestRef.current?.abort();
+      requestRef.current = null;
+    };
+  }, [endpoint]);
+
   const fetchPosts = useCallback(
     async (pageNumber = 1, isRefresh = false) => {
-      if (!league) return;
-
-      if (isRefresh) {
-        setRefreshing(true);
-      } else if (pageNumber === 1) {
-        setLoading(true);
+      if (
+        !endpoint ||
+        endpoint !== activeEndpointRef.current ||
+        (pageNumber > 1 && requestRef.current)
+      ) {
+        return;
       }
 
+      // Reloading page one supersedes any pending pagination.
+      requestRef.current?.abort();
+      const request = new AbortController();
+      requestRef.current = request;
+
+      setRefreshing(isRefresh);
+      setLoading(pageNumber === 1 && !isRefresh);
       setError(null);
 
       try {
-        const endpoint = teamId
-          ? `/api/forum/team/${league}/${teamId}`
-          : `/api/forum/league/${league}`;
-
         const res = await apiClient.get<ForumPostsResponse>(endpoint, {
+          signal: request.signal,
           params: { page: pageNumber, limit: 10 },
         });
+        if (requestRef.current !== request) return;
 
         const data = res.data;
-        const nextPosts = await loadPostPolls(
-          Array.isArray(data?.posts) ? data.posts : [],
-        );
-        const nextTotalPages = Number(data?.pagination?.totalPages) || 1;
+        const nextPosts = Array.isArray(data?.posts) ? data.posts : [];
 
-        setPosts((prev) =>
-          pageNumber === 1 ? nextPosts : [...prev, ...nextPosts],
-        );
+        setPosts((prev) => {
+          const currentPosts = pageNumber === 1 ? [] : prev;
+          const postIds = new Set(currentPosts.map((post) => String(post.id)));
+          const uniquePosts = nextPosts.filter((post) => {
+            const id = String(post.id);
+            if (postIds.has(id)) return false;
+            postIds.add(id);
+            return true;
+          });
+          return [...currentPosts, ...uniquePosts];
+        });
 
-        setPage(pageNumber);
-        setTotalPages(nextTotalPages);
+        const totalPages = Number(data?.pagination?.totalPages) || 1;
+        const canLoadMore = pageNumber < totalPages;
+        nextPageRef.current = canLoadMore ? pageNumber + 1 : null;
+        setHasMore(canLoadMore);
       } catch (err: any) {
+        if (requestRef.current !== request) return;
         console.error("Fetch posts error:", err);
         setError(
           err.response?.data?.error ?? err.message ?? "Error loading posts",
         );
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (requestRef.current === request) {
+          requestRef.current = null;
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
-    [teamId, league],
+    [endpoint],
   );
 
   const refresh = useCallback(() => {
@@ -79,10 +129,11 @@ export function useForum({ teamId, league }: UseForumOptions) {
   }, [fetchPosts]);
 
   const loadMore = useCallback(() => {
-    if (page < totalPages && !loading && !refreshing) {
-      fetchPosts(page + 1);
+    const nextPage = nextPageRef.current;
+    if (nextPage !== null) {
+      fetchPosts(nextPage);
     }
-  }, [page, totalPages, loading, refreshing, fetchPosts]);
+  }, [fetchPosts]);
 
   const deletePost = useCallback(
     async (postId: string) => {
@@ -100,27 +151,6 @@ export function useForum({ teamId, league }: UseForumOptions) {
     [requestBadgeDataRefresh],
   );
 
-  const editPost = useCallback(async (postId: string, newText: string) => {
-    try {
-      const res = await apiClient.patch<ForumPostUpdateResponse>(
-        `/api/forum/post/${postId}`,
-        {
-          text: newText,
-        },
-      );
-      setPosts((prev) =>
-        prev.map((p) =>
-          String(p.id) === postId && res.data.post ? res.data.post : p,
-        ),
-      );
-    } catch (err: any) {
-      const message =
-        err.response?.data?.error ?? err.message ?? "Failed to edit post";
-      console.error("Edit post error:", message);
-      throw new Error(message);
-    }
-  }, []);
-
   const prependPost = useCallback((newPost: ForumPost) => {
     setPosts((prev) => [newPost, ...prev]);
   }, []);
@@ -136,17 +166,16 @@ export function useForum({ teamId, league }: UseForumOptions) {
   }, []);
 
   return {
-    posts,
-    loading,
-    refreshing,
-    error,
+    posts: sameForum ? posts : EMPTY_POSTS,
+    loading: endpoint !== null && (!sameForum || loading),
+    refreshing: sameForum && refreshing,
+    error: sameForum ? error : null,
     currentUserId,
-    hasMore: page < totalPages,
+    hasMore: sameForum && hasMore,
     fetchPosts,
     refresh,
     loadMore,
     deletePost,
-    editPost,
     prependPost,
     updatePost,
   };

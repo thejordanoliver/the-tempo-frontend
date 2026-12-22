@@ -1,573 +1,154 @@
-import { useReducedMotion } from "hooks/useReducedMotion";
-import AuthFormLayout from "./AuthFormLayout";
-import { LEAGUE_CONFIG, type FavoriteSportId } from "@/constants/leagues";
-import { useFavoriteTeamsContext } from "@/contexts/FavoriteTeamsContext";
-import FavoriteSportsSelector from "components/Favorites/FavoriteSportsSelector";
-import FavoriteTeamsSelector from "components/Favorites/FavoriteTeamsSelector";
-import { globalStyles } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useWatch, type Control } from "react-hook-form";
+import { Link } from "expo-router";
+import type { useLoginForm } from "hooks/UserHooks/useLoginForm";
+import { useState } from "react";
+import { Controller } from "react-hook-form";
+import { Text, View } from "react-native";
 import {
-  Animated,
-  Easing,
-  Image,
-  ImageSourcePropType,
-  Pressable,
-  ScrollView,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
-import { passwordRules, usernameRules } from "schemas/auth/credentialRules";
-import { type SignupFormValues } from "schemas/auth/signupSchema";
-import { formStyles } from "styles/FormStyles";
-import type { LeagueType } from "types/types";
-import CredentialRequirements from "./CredentialRequirements";
-
-import { getNBATeamLogo } from "@/constants/teams";
-import { getCBTeamLogo } from "@/constants/teamsCB";
-import { getMCBBTeamLogo } from "@/constants/teamsMCBB";
-import { getCFBTeamLogo } from "@/constants/teamsCFB";
-import { getMLBTeamLogo } from "@/constants/teamsMLB";
-import { getNFLTeamLogo } from "@/constants/teamsNFL";
-import { getNHLTeamLogo } from "@/constants/teamsNHL";
-import { getSBTeamLogo } from "@/constants/teamsSB";
-import { getWCBBTeamLogo } from "@/constants/teamsWCBB";
-import { getWNBATeamLogo } from "@/constants/teamsWNBA";
-import Button from "../Buttons/Button";
-import SelectionCard from "../Favorites/SelectionCard";
-import TabBar from "../TabBars/TabBar";
+  PASSWORD_REQUIREMENTS,
+  USERNAME_MAX_LENGTH,
+} from "schemas/auth/credentialRules";
+import { authFormStyles } from "styles/AuthFormStyles";
+import {
+  AuthCheckbox,
+  AuthLink,
+  AuthPasswordToggle,
+  AuthSubmitButton,
+} from "./AuthFormControls";
+import AuthFormLayout from "./AuthFormLayout";
 import FormInput from "./FormInput";
 
-export type SignupStepsProps = {
-  control: Control<SignupFormValues>;
-  signupStep: number;
-  onNextStep: () => Promise<void>;
-  onToggleFavorite: (league: string, id: string) => void;
-  onToggleFavoriteSport: (sport: FavoriteSportId) => void;
-  onOpenImagePickerFor: (target: "profile" | "banner") => void;
-  isGridView: boolean;
-  fadeAnim: Animated.Value;
-  isSubmitting: boolean;
-  isValidating: boolean;
-  onSubmit: () => Promise<void>;
+type SignUpFormProps = ReturnType<typeof useLoginForm>["signUp"] & {
+  onSignIn: () => void;
 };
-
-const TOTAL_STEPS = 4;
-const FAVORITES_TABS = ["teams", "leagues"] as const;
-const COLLEGE_LEAGUES = new Set(["cfb", "mcbb", "wcbb", "cb", "sb"]);
-
-const getTeamLogo = (
-  league: string | null,
-  id: number,
-  useAltLogo: boolean,
-): ImageSourcePropType | undefined => {
-  switch (league) {
-    case "cfb":
-      return getCFBTeamLogo(id, useAltLogo);
-
-    case "mcbb":
-      return getMCBBTeamLogo(id, useAltLogo);
-
-    case "wcbb":
-      return getWCBBTeamLogo(id, useAltLogo);
-
-    case "mlb":
-      return getMLBTeamLogo(id, useAltLogo);
-
-    case "cb":
-      return getCBTeamLogo(id, useAltLogo);
-
-    case "sb":
-      return getSBTeamLogo(id, useAltLogo);
-
-    case "nba":
-      return getNBATeamLogo(id, useAltLogo);
-
-    case "wnba":
-      return getWNBATeamLogo(id, useAltLogo);
-
-    case "nfl":
-      return getNFLTeamLogo(id, useAltLogo);
-
-    case "nhl":
-      return getNHLTeamLogo(id, useAltLogo);
-
-    default:
-      return undefined;
-  }
-};
-
-type FavoritesTab = (typeof FAVORITES_TABS)[number];
 
 export default function SignUpForm({
-  signupStep,
   control,
-  onNextStep,
-  onToggleFavorite,
-  onToggleFavoriteSport,
-  onOpenImagePickerFor,
-  isGridView,
-  fadeAnim,
+  error,
   isSubmitting,
-  isValidating,
   onSubmit,
-}: SignupStepsProps) {
-  const reduceMotion = useReducedMotion();
+  onSignIn,
+}: SignUpFormProps) {
   const { resolvedColorScheme } = usePreferences();
-  const { width: screenWidth } = useWindowDimensions();
+  const styles = authFormStyles(resolvedColorScheme === "dark");
+  const [passwordVisible, setPasswordVisible] = useState(false);
 
-  const { allTeams, search, setSearch, filteredTeams } =
-    useFavoriteTeamsContext();
-
-  const isDark = resolvedColorScheme === "dark";
-
-  const styles = formStyles(isDark);
-  const global = useMemo(() => globalStyles(isDark), [isDark]);
-
-  const [progress] = useState(() => new Animated.Value(0));
-
-  const [selectedFavoritesTab, setSelectedFavoritesTab] =
-    useState<FavoritesTab>("teams");
-
-  const [
-    fullName,
-    username,
-    email,
-    password,
-    favoriteTeams,
-    favoriteSports,
-    profileImage,
-    bannerImage,
-  ] = useWatch({
-    control,
-    name: [
-      "fullName",
-      "username",
-      "email",
-      "password",
-      "favoriteTeams",
-      "favoriteSports",
-      "profileImage",
-      "bannerImage",
-    ],
-  });
-
-  useEffect(() => {
-    Animated.timing(progress, {
-      toValue: signupStep / TOTAL_STEPS,
-      duration: reduceMotion ? 0 : 300,
-      easing: Easing.out(Easing.ease),
-      useNativeDriver: false,
-    }).start();
-  }, [progress, signupStep, reduceMotion]);
-
-  useEffect(() => {
-    return () => {
-      setSearch("");
-    };
-  }, [setSearch]);
-
-  const progressWidth = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: ["0%", "100%"],
-  });
-
-  const itemWidth = useMemo(() => {
-    const numColumns = 3;
-    const containerPadding = 40;
-    const columnGap = 12;
-    const totalSpacing = columnGap * (numColumns - 1);
-
-    return (screenWidth - containerPadding - totalSpacing) / numColumns;
-  }, [screenWidth]);
-
-  const showProgress = signupStep > 0;
-
-  const handleTabPress = useCallback(
-    (tab: FavoritesTab) => {
-      setSearch("");
-      setSelectedFavoritesTab(tab);
-    },
-    [setSearch],
-  );
-
-  const findFavoriteTeam = useCallback(
-    (league: LeagueType | null, id: string) =>
-      allTeams.find((team) => {
-        if (team.id == null) {
-          return false;
-        }
-
-        const leagueMatches = league ? team.league === league : true;
-
-        return leagueMatches && String(team.id) === String(id);
-      }),
-    [allTeams],
-  );
-
-  const renderStep = () => {
-    switch (signupStep) {
-      case 0:
-        return (
-          <View style={[styles.formWrapper, styles.credentialsForm]}>
-            <FormInput
-              control={control}
-              name="fullName"
-              placeholder="Display name"
-              autoComplete="name"
-              textContentType="name"
-              returnKeyType="next"
-            />
-            <FormInput
-              control={control}
-              name="username"
-              placeholder="Username"
-              normalize={(value) => value.toLowerCase()}
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="username-new"
-              textContentType="username"
-              returnKeyType="next"
-            />
-            <CredentialRequirements
-              title="Username requirements"
-              value={username ?? ""}
-              rules={usernameRules}
-            />
-          </View>
-        );
-      case 1:
-        return (
-          <View style={[styles.formWrapper, styles.credentialsForm]}>
-            <FormInput
-              control={control}
-              name="email"
-              placeholder="johndoe@example.com"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="email"
-              textContentType="emailAddress"
-              returnKeyType="next"
-            />
-            <FormInput
-              control={control}
-              name="password"
-              placeholder="Password"
-              secureTextEntry
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="new-password"
-              textContentType="newPassword"
-              returnKeyType="next"
-            />
-            <CredentialRequirements
-              title="Password requirements"
-              value={password ?? ""}
-              rules={passwordRules}
-            />
-
-            <FormInput
-              control={control}
-              name="confirmPassword"
-              placeholder="Confirm Password"
-              secureTextEntry
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="new-password"
-              textContentType="newPassword"
-              returnKeyType="done"
-            />
-          </View>
-        );
-
-      // Step 2: Favorite Teams & Leagues
-      case 2:
-        return (
-          <View style={styles.sectionContainer}>
-            <TabBar
-              tabs={FAVORITES_TABS}
-              selected={selectedFavoritesTab}
-              onTabPress={handleTabPress}
-              isDark={isDark}
-            />
-
-            {selectedFavoritesTab === "teams" ? (
-              <FavoriteTeamsSelector
-                teams={filteredTeams}
-                favorites={favoriteTeams}
-                toggleFavorite={onToggleFavorite}
-                itemWidth={itemWidth}
-              />
-            ) : (
-              <FavoriteSportsSelector
-                favorites={favoriteSports}
-                loading={false}
-                saving={isSubmitting}
-                toggleFavorite={onToggleFavoriteSport}
-                search={search}
-                itemWidth={itemWidth}
-              />
-            )}
-          </View>
-        );
-
-      // Step 3: Images
-      case 3:
-        return (
-          <View style={styles.sectionContainer}>
-            <Text style={styles.reviewText}>Banner Image</Text>
-
-            <Pressable
-              onPress={() => onOpenImagePickerFor("banner")}
-              style={styles.imageUploadBox}
-              accessibilityRole="button"
-              accessibilityLabel="Select banner image"
-            >
-              {bannerImage ? (
-                <Image
-                  source={{
-                    uri: bannerImage,
-                  }}
-                  style={styles.bannerImage}
-                />
-              ) : (
-                <Text style={styles.imagePlaceholder}>
-                  Tap to select banner image
-                </Text>
-              )}
-            </Pressable>
-
-            <Text style={styles.reviewText}>Profile Picture</Text>
-
-            <Pressable
-              onPress={() => onOpenImagePickerFor("profile")}
-              style={styles.profileImageUploadBox}
-              accessibilityRole="button"
-              accessibilityLabel="Select profile picture"
-            >
-              {profileImage ? (
-                <Image
-                  source={{
-                    uri: profileImage,
-                  }}
-                  style={styles.imagePreview}
-                />
-              ) : (
-                <Text style={styles.imagePlaceholder}>
-                  Tap to select profile image
-                </Text>
-              )}
-            </Pressable>
-          </View>
-        );
-
-      // Step 4: Review
-      case 4:
-        return (
-          <ScrollView
-            contentContainerStyle={styles.reviewContainer}
-            keyboardShouldPersistTaps="handled"
-          >
-            <Text style={styles.reviewText}>Banner Image</Text>
-            <View style={styles.imageUploadBox}>
-              {bannerImage && (
-                <Image
-                  source={{
-                    uri: bannerImage,
-                  }}
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    borderRadius: 10,
-                  }}
-                />
-              )}
-            </View>
-            <Text style={styles.reviewText}>Profile Picture</Text>
-            <View style={styles.profileImageUploadBox}>
-              {profileImage && (
-                <Image
-                  source={{
-                    uri: profileImage,
-                  }}
-                  style={styles.imagePreview}
-                />
-              )}
-            </View>
-            <Text style={styles.heading}>Display name</Text>
-            <View style={styles.reviewInput}>
-              <Text style={styles.reviewText}>{fullName}</Text>
-            </View>
-            <Text style={styles.heading}>Username</Text>
-            <View style={styles.reviewInput}>
-              <Text style={styles.reviewText}>{username}</Text>
-            </View>
-            <Text style={styles.heading}>Email</Text>
-            <View style={styles.reviewInput}>
-              <Text style={styles.reviewText}>{email}</Text>
-            </View>
-            <Text style={styles.heading}>Password</Text>
-            <View style={styles.reviewInput}>
-              <Text style={styles.reviewText}>
-                {password.replace(/./g, "*")}
-              </Text>
-            </View>
-            <Text style={styles.heading}>Favorite Teams</Text>
-
-            {favoriteTeams.length === 0 && (
-              <View style={global.emptyContainer}>
-                <Text style={global.emptyText}>No teams selected</Text>
-              </View>
-            )}
-
-            {favoriteTeams.map((favoriteId) => {
-              let league: LeagueType | null = null;
-              let id: string = favoriteId;
-
-              if (favoriteId.includes(":")) {
-                const [favoriteLeague, favoriteTeamId] = favoriteId.split(":");
-
-                league = favoriteLeague as LeagueType;
-                id = favoriteTeamId;
-              }
-
-              const team = findFavoriteTeam(league, id);
-
-              if (!team) {
-                return null;
-              }
-
-              const logo = getTeamLogo(league, Number(team.id), true);
-
-              return (
-                <SelectionCard
-                  key={favoriteId}
-                  item={team}
-                  logo={logo}
-                  isSelected
-                  onPress={() => onToggleFavorite(team.league, String(team.id))}
-                  itemWidth={itemWidth}
-                  showSportTag={COLLEGE_LEAGUES.has(team.league)}
-                />
-              );
-            })}
-
-            <Text style={styles.heading}>Favorite Leagues</Text>
-            {favoriteSports.length === 0 && (
-              <View style={global.emptyContainer}>
-                <Text style={global.emptyText}>No leagues selected</Text>
-              </View>
-            )}
-            <View style={styles.favoritesContainer}>
-              {favoriteSports.map((sport) => {
-                const config = LEAGUE_CONFIG[sport];
-
-                if (!config) {
-                  return null;
-                }
-
-                const leagueItem = {
-                  id: config.id,
-                  name: config.shortName,
-                  league: config.shortName,
-                  color: config.color,
-                  logo: config.logo,
-                  logoLight: config.logoLight,
-                  route: config.route,
-                };
-
-                const leagueLogo = config.logoLight ?? config.logo;
-
-                return (
-                  <SelectionCard
-                    key={sport}
-                    item={leagueItem}
-                    logo={leagueLogo}
-                    isSelected
-                    onPress={() => onToggleFavoriteSport(sport)}
-                    itemWidth={itemWidth}
-                  />
-                );
-              })}
-            </View>
-          </ScrollView>
-        );
-
-      default:
-        return null;
-    }
-  };
-
-  const content = (
-    <View
-      style={
-        signupStep <= 1 ? styles.credentialsSection : styles.sectionContainer
-      }
-    >
-      {renderStep()}
-
-      {showProgress && (
-        <View
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityLabel="Sign up progress"
-          accessibilityValue={{
-            min: 0,
-            max: TOTAL_STEPS,
-            now: signupStep,
-            text: `Step ${signupStep} of ${TOTAL_STEPS}`,
-          }}
-          style={styles.progressContainer}
-        >
-          <View style={styles.progressMeta}>
-            <Text style={styles.progressLabel}>
-              Step {signupStep} of {TOTAL_STEPS}
-            </Text>
-
-            <Text style={styles.progressLabel}>
-              {Math.round((signupStep / TOTAL_STEPS) * 100)}%
-            </Text>
-          </View>
-
-          <View style={styles.progressBarBackground}>
-            <Animated.View
-              style={[
-                styles.progressBarFill,
-                {
-                  width: progressWidth,
-                },
-              ]}
-            />
-          </View>
+  return (
+    <AuthFormLayout includeTopInset contentContainerStyle={styles.content}>
+      <View style={styles.panel}>
+        <View style={styles.headingGroup}>
+          <Text accessibilityRole="header" style={styles.heading}>
+            Create your account
+          </Text>
+          <Text style={styles.secondary}>
+            Follow your teams and leagues on Tempo.
+          </Text>
         </View>
-      )}
-
-      <Button
-        isDark={isDark}
-        onPress={async () => {
-          if (signupStep === TOTAL_STEPS) {
-            await onSubmit();
-            return;
+        <FormInput
+          control={control}
+          name="fullName"
+          label="Display name"
+          placeholder="Enter your display name"
+          autoComplete="name"
+          textContentType="name"
+          maxLength={80}
+          editable={!isSubmitting}
+          returnKeyType="next"
+        />
+        <FormInput
+          control={control}
+          name="username"
+          label="Username"
+          placeholder="Choose a username"
+          normalize={(value) => value.toLowerCase()}
+          autoComplete="username-new"
+          textContentType="username"
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={USERNAME_MAX_LENGTH}
+          editable={!isSubmitting}
+          returnKeyType="next"
+        />
+        <FormInput
+          control={control}
+          name="email"
+          label="Email"
+          placeholder="Enter your email"
+          keyboardType="email-address"
+          autoComplete="email"
+          textContentType="emailAddress"
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={254}
+          editable={!isSubmitting}
+          returnKeyType="next"
+        />
+        <FormInput
+          control={control}
+          name="password"
+          label="Password"
+          placeholder="Create a password"
+          helperText={PASSWORD_REQUIREMENTS}
+          secureTextEntry={!passwordVisible}
+          autoComplete="new-password"
+          textContentType="newPassword"
+          autoCapitalize="none"
+          autoCorrect={false}
+          editable={!isSubmitting}
+          returnKeyType="done"
+          trailing={
+            <AuthPasswordToggle
+              visible={passwordVisible}
+              onPress={() => setPasswordVisible(!passwordVisible)}
+              disabled={isSubmitting}
+            />
           }
-
-          await onNextStep();
-        }}
-        disabled={isSubmitting || isValidating}
-      >
-        {signupStep === TOTAL_STEPS
-          ? isSubmitting
-            ? "Creating Account…"
-            : "Sign Up"
-          : "Next"}
-      </Button>
-    </View>
-  );
-  return signupStep <= 1 ? (
-    <AuthFormLayout keyboardAware>{content}</AuthFormLayout>
-  ) : (
-    content
+        />
+        <Controller
+          control={control}
+          name="acceptedTerms"
+          render={({ field, fieldState }) => (
+            <View>
+              <View style={styles.row}>
+                <AuthCheckbox
+                  text="I agree to the"
+                  accessibilityLabel="I agree to the Terms and Privacy Policy"
+                  checked={field.value}
+                  disabled={isSubmitting}
+                  onPress={() => field.onChange(!field.value)}
+                />
+                <Link
+                  href="https://thetemposports.com/privacy/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={styles.link}
+                >
+                  Terms and Privacy Policy
+                </Link>
+              </View>
+              {!!fieldState.error?.message && (
+                <Text accessibilityRole="alert" style={styles.error}>
+                  {fieldState.error.message}
+                </Text>
+              )}
+            </View>
+          )}
+        />
+        {!!error && (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {error}
+          </Text>
+        )}
+        <AuthSubmitButton
+          text={isSubmitting ? "Creating account…" : "Create account"}
+          onPress={() => void onSubmit()}
+          busy={isSubmitting}
+        />
+        <View style={[styles.row, styles.switchPrompt]}>
+          <Text style={styles.secondary}>Already have an account?</Text>
+          <AuthLink text="Sign in" onPress={onSignIn} disabled={isSubmitting} />
+        </View>
+      </View>
+    </AuthFormLayout>
   );
 }

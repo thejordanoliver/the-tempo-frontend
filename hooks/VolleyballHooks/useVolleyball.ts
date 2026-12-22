@@ -9,6 +9,7 @@ import dayjs from "dayjs";
 import type { OnScoreboardCalendar } from "hooks/LeagueHooks/useScoreboardCalendar";
 import { useLiveSportsSubscription } from "hooks/useLiveSportsSubscription";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getTeamDirectory } from "services/teamsApi";
 import { apiClient } from "utils/apiClient";
 import { volleyballDirectoryTeam } from "utils/volleyball";
 
@@ -16,6 +17,7 @@ import { volleyballDirectoryTeam } from "utils/volleyball";
 export function useVolleyballResource<T>(
   path: string | null,
   { enabled = true, scopeKey = "" }: SportsRequestOptions = {},
+  load?: (path: string, signal: AbortSignal) => Promise<T>,
 ) {
   const identity = JSON.stringify([path, scopeKey]);
   const [state, setState] = useState<{
@@ -51,7 +53,9 @@ export function useVolleyballResource<T>(
         error: null,
       }));
       try {
-        const { data } = await apiClient.get<T>(path, { signal: abort.signal });
+        const data = load
+          ? await load(path, abort.signal)
+          : (await apiClient.get<T>(path, { signal: abort.signal })).data;
         if (!abort.signal.aborted && generation.current === id)
           setState({
             identity,
@@ -73,7 +77,7 @@ export function useVolleyballResource<T>(
         }));
       }
     },
-    [path, enabled, identity],
+    [path, enabled, identity, load],
   );
   useEffect(() => {
     activeIdentity.current = enabled && path ? identity : null;
@@ -184,18 +188,20 @@ export function useVolleyballGame(league: string, gameId: string) {
 }
 
 export function useVolleyballDirectory() {
-  const men = useVolleyballResource<{ teams: VolleyballDirectoryTeam[] }>(
-    "/api/teams/mcvb",
+  const men = useVolleyballResource<VolleyballDirectoryTeam[]>(
+    "mcvb",
+    undefined,
+    getTeamDirectory<VolleyballDirectoryTeam>,
   );
-  const women = useVolleyballResource<{ teams: VolleyballDirectoryTeam[] }>(
-    "/api/teams/wcvb",
+  const women = useVolleyballResource<VolleyballDirectoryTeam[]>(
+    "wcvb",
+    undefined,
+    getTeamDirectory<VolleyballDirectoryTeam>,
   );
   const teams = useMemo(
     () => [
-      ...(men.data?.teams ?? []).map((team) =>
-        volleyballDirectoryTeam(team, "mcvb"),
-      ),
-      ...(women.data?.teams ?? []).map((team) =>
+      ...(men.data ?? []).map((team) => volleyballDirectoryTeam(team, "mcvb")),
+      ...(women.data ?? []).map((team) =>
         volleyballDirectoryTeam(team, "wcvb"),
       ),
     ],

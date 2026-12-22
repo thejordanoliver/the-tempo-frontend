@@ -38,7 +38,7 @@ export default function FollowersList({
   if (error && (!users || users.length === 0)) {
     return (
       <View style={global.emptyContainer}>
-        <Text style={global.emptyText}>{error}</Text>
+        <Text style={global.errorText}>{error}</Text>
       </View>
     );
   }
@@ -59,6 +59,7 @@ export default function FollowersList({
       <View style={styles.itemRow}>
         <View style={styles.itemContainer}>
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={() => onUserPress(item)}
             style={styles.userRow}
           >

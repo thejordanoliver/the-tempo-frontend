@@ -1,145 +1,218 @@
-import { Colors, Fonts } from "constants/styles";
-import { StyleSheet } from "react-native";
+import { Colors, Fonts, MIN_TOUCH_TARGET } from "constants/styles";
+import { Platform, StyleSheet } from "react-native";
 
-export const cropEditorModalStyles = (
-  isDark: boolean,
-  isProfile: boolean,
-  cropWidth: number,
-  cropHeight: number,
-) =>
-  StyleSheet.create({
+const TOUCH_SIZE = Math.max(44, MIN_TOUCH_TARGET);
+
+export const cropEditorModalStyles = (isDark: boolean) => {
+  const colors = isDark ? Colors.dark : Colors.light;
+
+  return StyleSheet.create({
     container: {
       flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: isDark ? Colors.black : Colors.white,
+      backgroundColor: colors.background,
     },
     wrapper: {
       flex: 1,
-      justifyContent: "flex-start",
-      padding: 12,
+      width: "100%",
+      maxWidth: 720,
+      alignSelf: "center",
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      gap: 12,
     },
-
     header: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      marginVertical: 20,
+      gap: 12,
     },
-
-    headerBtn: { padding: 8 },
-    headerTitle: {
-      fontFamily: Fonts.MEDIUM,
-      fontSize: 18,
-      color: isDark ? Colors.white : Colors.black,
-    },
-    cropContainer: {
+    stage: {
       flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    loadingContainer: {
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    loadingText: {
-      marginTop: 12,
-      fontFamily: Fonts.REGULAR,
-      fontSize: 16,
-      color: Colors.white,
-    },
-    cropBox: {
-      borderWidth: 2,
-      backgroundColor: Colors.black,
+      minHeight: 0,
       overflow: "hidden",
-    },
-    imageContainer: {
-      alignItems: "center",
-      justifyContent: "center",
-      width: cropWidth,
-      height: cropHeight,
-      borderRadius: isProfile ? cropHeight / 2 : 8,
+      borderRadius: 12,
       backgroundColor: Colors.black,
-      overflow: "hidden",
+      ...(Platform.OS === "web" && { touchAction: "none" as const }),
     },
-    cropFrame: {
+    stageContent: {
       ...StyleSheet.absoluteFill,
-      borderWidth: 2,
-      borderColor: isDark ? Colors.white : Colors.black,
-      borderRadius: isProfile ? cropHeight / 2 : 8,
+      alignItems: "center",
+      justifyContent: "center",
     },
-    controlsContainer: {
-      paddingVertical: 20,
-      paddingHorizontal: 16,
+    guide: StyleSheet.absoluteFill,
+    tools: {
+      gap: 5,
     },
-    controlRow: {
+    toolsBody: {
+      height: 106,
+      justifyContent: "center",
+    },
+    hiddenTools: {
+      display: "none",
+    },
+    toolTabs: {
+      alignSelf: "center",
+      width: "100%",
+      maxWidth: 280,
+      marginTop: 0,
+      marginBottom: 0,
+    },
+    toolTab: {
+      minHeight: TOUCH_SIZE,
+      paddingVertical: 0,
+    },
+    sliderRow: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-around",
-      marginBottom: 12,
+      gap: 8,
+      paddingHorizontal: 4,
     },
-    controlButton: {
+    sliderLabel: {
+      width: 78,
+      flexDirection: "row",
       alignItems: "center",
-      padding: 8,
-    },
-    controlButtonDisabled: {
-      opacity: 0.5,
+      gap: 6,
     },
     controlLabel: {
-      marginTop: 4,
-      fontFamily: Fonts.REGULAR,
-      fontSize: 12,
-      color: Colors.white,
-    },
-    controlLabelDisabled: {
-      color: Colors.darkGray,
-    },
-    scaleIndicator: {
+      color: colors.text,
       fontFamily: Fonts.MEDIUM,
-      fontSize: 16,
-      color: isDark ? Colors.white : Colors.black,
+      fontSize: 15,
+    },
+    sliderTouch: {
+      flex: 1,
+      minWidth: 40,
+      minHeight: TOUCH_SIZE,
+      justifyContent: "center",
+      paddingHorizontal: 9,
+      ...(Platform.OS === "web" && {
+        touchAction: "none" as const,
+        cursor: "pointer",
+      }),
+    },
+    sliderTrack: {
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: colors.gray,
+      justifyContent: "center",
+    },
+    sliderFill: {
+      position: "absolute",
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: colors.text,
+    },
+    sliderTick: {
+      position: "absolute",
+      top: 7,
+      width: 1,
+      height: 4,
+      backgroundColor: colors.gray,
+    },
+    sliderMajorTick: {
+      height: 6,
+      backgroundColor: colors.secondaryText,
+    },
+    sliderThumb: {
+      position: "absolute",
+      width: 18,
+      height: 18,
+      marginLeft: -9,
+      borderRadius: 9,
+      borderWidth: 2,
+      borderColor: colors.background,
+      backgroundColor: colors.text,
+    },
+    sliderValue: {
+      width: 48,
+      textAlign: "right",
+      color: colors.secondaryText,
+      fontFamily: Fonts.MEDIUM,
+      fontVariant: ["tabular-nums"],
+      fontSize: 14,
+    },
+    filterStrip: {
+      flexGrow: 0,
+    },
+    filterStripContent: {
+      paddingHorizontal: 2,
+      gap: 8,
+    },
+    filterOption: {
+      gap: 2,
+      alignItems: "center",
+      minWidth: 72,
+    },
+    filterFrame: {
+      padding: 2,
+      borderWidth: 2,
+      borderColor: "transparent",
+      borderRadius: 12,
+    },
+    activeFilterFrame: {
+      borderColor: colors.text,
+    },
+    filterTile: {
+      width: 64,
+      height: 64,
+      borderRadius: 8,
+      overflow: "hidden",
+      backgroundColor: colors.itemBackground,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    filterLabel: {
+      color: colors.secondaryText,
+      fontFamily: Fonts.REGULAR,
+      fontSize: 14,
+    },
+    activeFilterLabel: {
+      color: colors.text,
+      fontFamily: Fonts.BOLD,
+    },
+    pressed: {
+      opacity: 0.75,
+    },
+    imageStatus: {
+      maxWidth: "90%",
+      alignItems: "center",
+      gap: 8,
+    },
+    imageStatusText: {
+      color: Colors.white,
+      fontFamily: Fonts.REGULAR,
+      fontSize: 15,
       textAlign: "center",
     },
-    buttonContainer: {
-      flexDirection: "row",
-      justifyContent: "space-around",
-      paddingHorizontal: 40,
-      paddingVertical: 20,
+    filterProgress: {
+      position: "absolute",
+      top: 8,
+      right: 8,
+      borderRadius: 8,
+      padding: 8,
+      backgroundColor: Colors.black,
     },
-    cancelButton: {
-      flex: 1,
+    cropError: {
+      position: "absolute",
+      top: 8,
+      left: 8,
+      right: 8,
+      padding: 8,
+      borderRadius: 8,
+      backgroundColor: colors.background,
+      color: isDark ? Colors.dark.lightRed : Colors.light.red,
+      fontFamily: Fonts.REGULAR,
+      fontSize: 15,
+      textAlign: "center",
+    },
+    iconButton: {
+      minWidth: TOUCH_SIZE,
+      minHeight: TOUCH_SIZE,
       alignItems: "center",
       justifyContent: "center",
-      marginRight: 8,
-      paddingVertical: 12,
-      paddingHorizontal: 24,
       borderRadius: 8,
     },
-    saveButton: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
+    applyButton: {
       minHeight: 48,
-      marginLeft: 8,
-      paddingVertical: 12,
-      paddingHorizontal: 24,
-      borderRadius: 8,
-      backgroundColor: isDark ? Colors.dark.leafGreen : Colors.light.green,
-    },
-    buttonDisabled: {
-      opacity: 0.5,
-    },
-    saveText: {
-      fontFamily: Fonts.MEDIUM,
-      fontSize: 18,
-      color: isDark ? Colors.white : Colors.black,
-    },
-    cancelText: {
-      fontFamily: Fonts.MEDIUM,
-      fontSize: 18,
-      color: isDark ? Colors.white : Colors.black,
-    },
-    buttonTextDisabled: {
-      opacity: 0.5,
     },
   });
+};

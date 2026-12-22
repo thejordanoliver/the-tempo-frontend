@@ -1,10 +1,11 @@
-import { useForumMediaLike } from "hooks/ForumHooks/useForumMediaLike";
 import { supportsLiquidGlass } from "@/utils/ui/glass";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors, Fonts } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import { BlurView } from "expo-blur";
 import { GlassView } from "expo-glass-effect";
+import { useForumMediaLike } from "hooks/ForumHooks/useForumMediaLike";
+import { useReducedMotion } from "hooks/useReducedMotion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Animated,
@@ -53,9 +54,10 @@ export default function PostImagesModal({
   postAuthorUserId,
   currentUserId,
 }: ForumPostImagesModalProps) {
+  const reduceMotion = useReducedMotion();
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
-  const styles = getStyles(isDark);
+  const styles = PostImagesModalStyles(isDark);
 
   const flatListRef = useRef<FlatList<ForumDisplayMediaItem>>(null);
   const [opacity] = useState(() => new Animated.Value(0));
@@ -86,7 +88,8 @@ export default function PostImagesModal({
   /* -------------------- Open / Close Animation -------------------- */
 
   const toggleCaption = () => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    if (!reduceMotion)
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setExpanded((prev) => !prev);
   };
 
@@ -96,13 +99,13 @@ export default function PostImagesModal({
     Animated.parallel([
       Animated.timing(opacity, {
         toValue: 1,
-        duration: 300,
+        duration: reduceMotion ? 0 : 300,
         easing: Easing.out(Easing.ease),
         useNativeDriver: true,
       }),
       Animated.timing(scale, {
         toValue: 1,
-        duration: 300,
+        duration: reduceMotion ? 0 : 300,
         easing: Easing.out(Easing.ease),
         useNativeDriver: true,
       }),
@@ -120,18 +123,18 @@ export default function PostImagesModal({
         }
       });
     });
-  }, [initialIndex, media.length, opacity, scale, visible]);
+  }, [initialIndex, media.length, opacity, reduceMotion, scale, visible]);
 
   useEffect(() => {
     if (!collapsedHeight || !expandedHeight) return;
 
     Animated.timing(animatedHeight, {
       toValue: expanded ? expandedHeight : collapsedHeight,
-      duration: 300,
+      duration: reduceMotion ? 0 : 300,
       easing: Easing.out(Easing.ease),
       useNativeDriver: false, // ❗ height animation
     }).start();
-  }, [animatedHeight, collapsedHeight, expanded, expandedHeight]);
+  }, [animatedHeight, collapsedHeight, expanded, expandedHeight, reduceMotion]);
 
   useEffect(() => {
     let cancelled = false;
@@ -187,7 +190,7 @@ export default function PostImagesModal({
 
     Animated.timing(captionOpacity, {
       toValue,
-      duration: 200,
+      duration: reduceMotion ? 0 : 200,
       useNativeDriver: true,
     }).start();
 
@@ -230,9 +233,18 @@ export default function PostImagesModal({
   /* -------------------- Render -------------------- */
 
   return (
-    <Modal visible={visible} transparent animationType="fade">
-      <SafeAreaView style={styles.modalContainer}>
-        <BlurView intensity={90} style={StyleSheet.absoluteFill} />
+    <Modal
+      visible={visible}
+      transparent
+      animationType={reduceMotion ? "none" : "fade"}
+      onRequestClose={onClose}
+    >
+      <SafeAreaView
+        style={styles.modalContainer}
+        accessibilityViewIsModal
+        onAccessibilityEscape={onClose}
+      >
+        <BlurView intensity={100} style={StyleSheet.absoluteFill} />
         <View style={styles.modalBackground} />
 
         <Animated.View
@@ -249,8 +261,16 @@ export default function PostImagesModal({
               )}
               <Text style={styles.username}>{username}</Text>
             </View>
-            <TouchableOpacity onPress={onClose}>
-              <Ionicons name="close" size={28} color={Colors.white} />
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Close post media"
+              onPress={onClose}
+            >
+              <Ionicons
+                name="close"
+                size={28}
+                color={isDark ? Colors.white : Colors.black}
+              />
             </TouchableOpacity>
           </View>
 
@@ -272,6 +292,8 @@ export default function PostImagesModal({
             initialScrollIndex={initialIndex}
             renderItem={({ item, index }) => (
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={`Image ${index + 1}. ${captionVisible ? "Hide" : "Show"} caption`}
                 activeOpacity={1}
                 onPress={toggleCaptionVisibility}
                 style={styles.imageContainer}
@@ -288,6 +310,8 @@ export default function PostImagesModal({
                     />
                   ) : (
                     <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={`Play video ${index + 1}`}
                       activeOpacity={0.9}
                       onPress={() => setPlayingIndex(index)}
                     >
@@ -356,7 +380,11 @@ export default function PostImagesModal({
               {postText}
             </Text>
             {isTruncated && (
-              <TouchableOpacity onPress={toggleCaption}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ expanded }}
+                onPress={toggleCaption}
+              >
                 <Text style={styles.showMoreText}>
                   {expanded ? "Show less" : "Show more"}
                 </Text>
@@ -364,6 +392,9 @@ export default function PostImagesModal({
             )}
             <View style={styles.engagementRow}>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ disabled: likePending }}
+                accessibilityLabel={`${liked ? "Unlike" : "Like"} post, ${likeCount} likes`}
                 onPress={toggleLikePress}
                 disabled={likePending}
                 style={styles.iconWithText}
@@ -376,7 +407,9 @@ export default function PostImagesModal({
                       ? Colors.dark.lightRed
                       : liked
                         ? Colors.light.red
-                        : Colors.white
+                        : isDark
+                          ? Colors.white
+                          : Colors.black
                   }
                 />
                 <Text style={styles.engagementText}>{likeCount}</Text>
@@ -386,7 +419,7 @@ export default function PostImagesModal({
                 <Ionicons
                   name="chatbubble-outline"
                   size={28}
-                  color={Colors.white}
+                  color={isDark ? Colors.white : Colors.black}
                 />
                 <Text style={styles.engagementText}>{commentsCount}</Text>
               </View>
@@ -400,7 +433,12 @@ export default function PostImagesModal({
 
 /* -------------------- Styles -------------------- */
 
-function getStyles(isDark: boolean) {
+const PostImagesModalStyles = (isDark: boolean) => {
+
+  const textColor = isDark ? Colors.dark.text : Colors.light.text;
+  const subTextColor = isDark ? Colors.lightGray : Colors.darkGray;
+  const borderColor = isDark ? Colors.lightGray : Colors.darkGray;
+
   return StyleSheet.create({
     modalContainer: {
       position: "relative",
@@ -473,19 +511,19 @@ function getStyles(isDark: boolean) {
       width: 40,
       height: 40,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: Colors.white,
+      borderColor: borderColor,
       borderRadius: 60,
     },
     username: {
       marginBottom: 4,
       fontFamily: Fonts.REGULAR,
-      color: Colors.white,
+      color: textColor,
     },
     captionText: {
       marginBottom: 10,
       fontFamily: Fonts.REGULAR,
       fontSize: 14,
-      color: Colors.white,
+      color: subTextColor,
       textAlign: "left",
     },
 
@@ -503,7 +541,7 @@ function getStyles(isDark: boolean) {
     engagementText: {
       fontFamily: Fonts.REGULAR,
       fontSize: 16,
-      color: Colors.white,
+      color: textColor,
     },
     closeButton: {
       zIndex: 10,
@@ -523,7 +561,7 @@ function getStyles(isDark: boolean) {
       marginVertical: 12,
       fontFamily: Fonts.REGULAR,
       fontSize: 13,
-      color: Colors.lightGray,
+      color: subTextColor,
     },
     playOverlay: {
       position: "absolute",
@@ -536,4 +574,4 @@ function getStyles(isDark: boolean) {
       backgroundColor: "rgba(0,0,0,0.25)",
     },
   });
-}
+};

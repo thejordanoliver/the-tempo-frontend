@@ -500,6 +500,7 @@ async function testRealtimeHelpers() {
   const realtime = loadTranspiledModule(
     "hooks/ForumHooks/useBadgeRealtimeNotifications.ts",
     {
+      axios: require("axios"),
       "services/predictionUpdates": { notifyPredictionPicksChanged() {} },
       react: {
         useEffect() {},

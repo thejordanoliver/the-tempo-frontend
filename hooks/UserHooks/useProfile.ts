@@ -24,12 +24,37 @@ type ProfileResponse = {
   fullName?: string;
   full_name?: string;
   bio?: string | null;
+  instagramHandle?: string | null;
   profileImage?: string | null;
   profile_image?: string | null;
   bannerImage?: string | null;
   banner_image?: string | null;
   followersCount?: number;
   followingCount?: number;
+};
+
+type ProfileSnapshot = {
+  currentUserId: number | null;
+  username: string | null;
+  fullName: string | null;
+  bio: string | null;
+  instagramHandle: string | null;
+  profileImage: string | null;
+  bannerImage: string | null;
+  followersCount: number;
+  followingCount: number;
+};
+
+const emptyProfile: ProfileSnapshot = {
+  currentUserId: null,
+  username: null,
+  fullName: null,
+  bio: null,
+  instagramHandle: null,
+  profileImage: null,
+  bannerImage: null,
+  followersCount: 0,
+  followingCount: 0,
 };
 
 type ProfileRequest = {
@@ -39,14 +64,10 @@ type ProfileRequest = {
 
 export function useProfile() {
   const [isLoading, setIsLoading] = useState(true);
-  const [currentUserId, setCurrentUserId] = useState<number | null>(null);
-  const [username, setUsername] = useState<string | null>(null);
-  const [fullName, setFullName] = useState<string | null>(null);
-  const [bio, setBio] = useState<string | null>(null);
-  const [profileImage, setProfileImage] = useState<string | null>(null);
-  const [bannerImage, setBannerImage] = useState<string | null>(null);
-  const [followersCount, setFollowersCount] = useState(0);
-  const [followingCount, setFollowingCount] = useState(0);
+  const [profile, setProfile] = useState(emptyProfile);
+  const [profileSessionVersion, setProfileSessionVersion] = useState<
+    number | null
+  >(null);
   const requestRef = useRef<ProfileRequest | null>(null);
   const mounted = useRef(true);
 
@@ -54,20 +75,16 @@ export function useProfile() {
     requestRef.current?.controller.abort();
     requestRef.current = null;
     setIsLoading(false);
-    setCurrentUserId(null);
-    setUsername(null);
-    setFullName(null);
-    setBio(null);
-    setProfileImage(null);
-    setBannerImage(null);
-    setFollowersCount(0);
-    setFollowingCount(0);
+    setProfile(emptyProfile);
+    setProfileSessionVersion(null);
   }, []);
 
   useEffect(() => {
     mounted.current = true;
     const unsubscribe = subscribeAuthSession(({ accessToken }) => {
-      if (!accessToken) resetProfile();
+      if (!accessToken) {
+        resetProfile();
+      }
     });
     return () => {
       mounted.current = false;
@@ -77,116 +94,128 @@ export function useProfile() {
     };
   }, [resetProfile]);
 
-  const loadProfile = useCallback(async () => {
-    requestRef.current?.controller.abort();
-    const request: ProfileRequest = {
-      version: getAuthSessionVersion(),
-      controller: new AbortController(),
-    };
-    requestRef.current = request;
-    const isCurrent = () =>
-      mounted.current &&
-      requestRef.current === request &&
-      isAuthSessionCurrent(request.version);
-    setIsLoading(true);
-    let userId: number | null = null;
+  const loadProfile = useCallback(
+    async ({ requireFresh = false } = {}) => {
+      requestRef.current?.controller.abort();
+      const request: ProfileRequest = {
+        version: getAuthSessionVersion(),
+        controller: new AbortController(),
+      };
+      requestRef.current = request;
+      const isCurrent = () =>
+        mounted.current &&
+        requestRef.current === request &&
+        isAuthSessionCurrent(request.version);
+      setIsLoading(true);
+      let userId: number | null = null;
 
-    try {
-      const values = await AsyncStorage.multiGet([
-        "userId",
-        "username",
-        "fullName",
-        "bio",
-        "profileImage",
-        "bannerImage",
-      ]);
-      if (!isCurrent()) return null;
-      const cached = Object.fromEntries(values);
-      userId = cached.userId ? Number(cached.userId) : null;
-      if (!userId || !Number.isSafeInteger(userId) || userId < 1) {
-        resetProfile();
-        return null;
-      }
-
-      setCurrentUserId(userId);
-      setUsername(parseString(cached.username));
-      setFullName(parseString(cached.fullName));
-      setBio(parseString(cached.bio));
-      setProfileImage(parseImageUrl(cached.profileImage));
-      setBannerImage(parseImageUrl(cached.bannerImage));
-
-      const { data } = await apiClient.get<ProfileResponse>(
-        `/api/users/id/${userId}`,
-        { signal: request.controller.signal },
-      );
-      if (!isCurrent()) return null;
-      if (Number(data.id) !== userId)
-        throw new Error("Profile identity mismatch");
-
-      const nextUsername = parseString(data.username);
-      const nextFullName = parseString(data.fullName ?? data.full_name);
-      const nextBio = parseString(data.bio);
-      const nextProfileImage = parseImageUrl(
-        data.profileImage ?? data.profile_image,
-      );
-      const nextBannerImage = parseImageUrl(
-        data.bannerImage ?? data.banner_image,
-      );
-
-      await withAuthStorageLock(async () => {
-        if (!isCurrent()) return;
-        try {
-          // Authentication owns userId. Profile hydration can only update the
-          // current account's presentation fields and never replace its identity.
-          await AsyncStorage.multiSet([
-            ["username", nextUsername ?? ""],
-            ["fullName", nextFullName ?? ""],
-            ["bio", nextBio ?? ""],
-            ["profileImage", nextProfileImage ?? ""],
-            ["bannerImage", nextBannerImage ?? ""],
-            [
-              "authUser",
-              JSON.stringify({
-                id: userId,
-                username: nextUsername ?? "",
-                fullName: nextFullName ?? "",
-                profileImage: nextProfileImage ?? "",
-              }),
-            ],
-          ]);
-        } catch (error) {
-          console.warn("[useProfile] Cache save failed:", error);
+      try {
+        const values = await AsyncStorage.multiGet([
+          "userId",
+          "username",
+          "fullName",
+          "bio",
+          "instagramHandle",
+          "profileImage",
+          "bannerImage",
+          "followersCount",
+          "followingCount",
+        ]);
+        if (!isCurrent()) return null;
+        const cached = Object.fromEntries(values);
+        userId = cached.userId ? Number(cached.userId) : null;
+        if (!userId || !Number.isSafeInteger(userId) || userId < 1) {
+          resetProfile();
+          return null;
         }
-      });
-      if (!isCurrent()) return null;
 
-      setUsername(nextUsername);
-      setFullName(nextFullName);
-      setBio(nextBio);
-      setProfileImage(nextProfileImage);
-      setBannerImage(nextBannerImage);
-      setFollowersCount(data.followersCount ?? 0);
-      setFollowingCount(data.followingCount ?? 0);
-      return userId;
-    } catch (error) {
-      if (!isCurrent()) return null;
-      console.warn("[useProfile] Load failed:", error);
-      return userId;
-    } finally {
-      if (isCurrent()) setIsLoading(false);
-    }
-  }, [resetProfile]);
+        const cachedUsername = parseString(cached.username);
+        if (!requireFresh && cachedUsername) {
+          setProfile({
+            currentUserId: userId,
+            username: cachedUsername,
+            fullName: parseString(cached.fullName),
+            bio: parseString(cached.bio),
+            instagramHandle: parseString(cached.instagramHandle),
+            profileImage: parseImageUrl(cached.profileImage),
+            bannerImage: parseImageUrl(cached.bannerImage),
+            followersCount: Number(cached.followersCount) || 0,
+            followingCount: Number(cached.followingCount) || 0,
+          });
+          setProfileSessionVersion(request.version);
+          setIsLoading(false);
+        }
+
+        const { data } = await apiClient.get<ProfileResponse>(
+          `/api/users/id/${userId}`,
+          { signal: request.controller.signal },
+        );
+        if (!isCurrent()) return null;
+        if (Number(data.id) !== userId) {
+          throw new Error("Profile identity mismatch");
+        }
+        const nextProfile = {
+          currentUserId: userId,
+          username: parseString(data.username),
+          fullName: parseString(data.fullName ?? data.full_name),
+          bio: parseString(data.bio),
+          instagramHandle: parseString(data.instagramHandle),
+          profileImage: parseImageUrl(data.profileImage ?? data.profile_image),
+          bannerImage: parseImageUrl(data.bannerImage ?? data.banner_image),
+          followersCount: data.followersCount ?? 0,
+          followingCount: data.followingCount ?? 0,
+        };
+        if (requireFresh && !nextProfile.username) {
+          throw new Error("Profile is missing a username");
+        }
+
+        await withAuthStorageLock(async () => {
+          if (!isCurrent()) return;
+          try {
+            // Authentication owns userId. Only update presentation fields.
+            await AsyncStorage.multiSet([
+              ["username", nextProfile.username ?? ""],
+              ["fullName", nextProfile.fullName ?? ""],
+              ["bio", nextProfile.bio ?? ""],
+              ["instagramHandle", nextProfile.instagramHandle ?? ""],
+              ["profileImage", nextProfile.profileImage ?? ""],
+              ["bannerImage", nextProfile.bannerImage ?? ""],
+              ["followersCount", String(nextProfile.followersCount)],
+              ["followingCount", String(nextProfile.followingCount)],
+              [
+                "authUser",
+                JSON.stringify({
+                  id: userId,
+                  username: nextProfile.username ?? "",
+                  fullName: nextProfile.fullName ?? "",
+                  profileImage: nextProfile.profileImage ?? "",
+                }),
+              ],
+            ]);
+          } catch (error) {
+            console.warn("[useProfile] Cache save failed:", error);
+          }
+        });
+        if (!isCurrent()) return null;
+
+        setProfile(nextProfile);
+        setProfileSessionVersion(request.version);
+        return userId;
+      } catch (error) {
+        if (!isCurrent()) return null;
+        console.warn("[useProfile] Load failed:", error);
+        return requireFresh ? null : userId;
+      } finally {
+        if (isCurrent()) setIsLoading(false);
+      }
+    },
+    [resetProfile],
+  );
 
   return {
     isLoading,
-    currentUserId,
-    username,
-    fullName,
-    bio,
-    profileImage,
-    bannerImage,
-    followersCount,
-    followingCount,
+    ...profile,
+    profileSessionVersion,
     loadProfile,
     resetProfile,
   };

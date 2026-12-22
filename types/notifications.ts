@@ -11,6 +11,7 @@ export const NOTIFICATION_TYPES = [
   "game_halftime",
   "game_close",
   "game_final",
+  "recruit_commitment",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -22,7 +23,8 @@ export type NotificationEntityType =
   | "message"
   | "badge"
   | "game"
-  | "profile";
+  | "profile"
+  | "recruit";
 
 export type NotificationDataValue =
   | string
@@ -62,12 +64,14 @@ export type NotificationTeamSport =
   | "football"
   | "baseball"
   | "hockey"
-  | "soccer";
+  | "soccer"
+  | "volleyball";
 
 export type TeamNotificationSubscription = {
   sport: NotificationTeamSport;
   league: string;
   teamId: string;
+  recruitCommitmentEnabled?: boolean;
   gameStartEnabled: boolean;
   touchdownEnabled: boolean;
   quarterEndEnabled: boolean;
@@ -100,6 +104,7 @@ export type TeamNotificationSettings = Pick<
   | "halftimeEnabled"
   | "closeGameEnabled"
   | "finalScoreEnabled"
+  | "recruitCommitmentEnabled"
 >;
 
 export type GameNotificationSettings = Pick<
@@ -110,4 +115,9 @@ export type GameNotificationSettings = Pick<
   | "halftimeEnabled"
   | "closeGameEnabled"
   | "finalScoreEnabled"
+>;
+
+export type LeagueNotificationSubscription = Omit<
+  TeamNotificationSubscription,
+  "teamId" | "recruitCommitmentEnabled"
 >;

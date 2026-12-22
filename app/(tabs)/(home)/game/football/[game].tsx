@@ -12,8 +12,10 @@ import {
   TeamInjuries,
   Venue,
 } from "@/components/Sports/Basketball/GameDetails";
+import Odds from "@/components/Sports/Basketball/GameDetails/Odds";
 import BoxScore from "@/components/Sports/Football/GameDetails/BoxScore";
 import GameLeaders from "@/components/Sports/Football/GameDetails/GameLeaders";
+import MatchupHistory from "@/components/Sports/Football/GameDetails/MatchupHistory";
 import PlayByPlay from "@/components/Sports/Football/GameDetails/PlayByPlay/PlayByPlay";
 import ScoringSummary from "@/components/Sports/Football/GameDetails/ScoringSummary";
 import TeamDrives from "@/components/Sports/Football/GameDetails/TeamDrives";
@@ -27,7 +29,6 @@ import { getUFLTeam, getUFLTeamLogo } from "@/constants/teamsUFL";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { useLiveVotes } from "@/hooks/FanPredictionHooks/useLiveVotes";
 import { useFootballGameDetails } from "@/hooks/FootballHooks/useFootballGameDetails";
-import { useLastFiveGames } from "@/hooks/useLastFiveGames";
 import useTeams from "@/hooks/useTeams";
 import { FootballGameCardProps } from "@/types/football/football";
 import {
@@ -39,11 +40,12 @@ import { isGameFinalStatus } from "@/utils/games/gameStatus";
 import CustomActivityIndicator from "components/CustomActivityIndicator";
 import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceholder";
 import GameHeader from "components/Sports/Football/GameDetails/GameHeader";
+import GameInstagramSection from "components/Sports/Football/GameDetails/GameInstagramSection";
 import GameSummary from "components/Sports/Football/GameDetails/GameSummary";
 import { getNFLTeam, getNFLTeamLogo } from "constants/teamsNFL";
 import { usePreferences } from "contexts/PreferencesContext";
 import { useLocalSearchParams, useNavigation } from "expo-router";
-import { useGameChatAvailability } from "hooks/useGameChatAvailability";
+import { useGameInstagramPosts } from "hooks/NewsHooks/useGameInstagramPosts";
 import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
 import { useScrollFade } from "hooks/useScrollFade";
 import { useWeather } from "hooks/useWeather";
@@ -57,6 +59,11 @@ import {
   getHolidayLabel,
   safeDate,
 } from "utils/common/dateUtils";
+import {
+  getRouteGameId,
+  getRouteLeague,
+  parseGameParam,
+} from "utils/navigation/gameRouteParams";
 
 type RouteParams = {
   game?: string | string[];
@@ -66,57 +73,6 @@ type RouteParams = {
 };
 
 type FootballGame = FootballGameCardProps["game"];
-
-function getFirstParam(value?: string | string[]) {
-  if (Array.isArray(value)) return value[0];
-  return value;
-}
-
-function safeDecode(value: string) {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
-}
-
-function parseGameParam(value?: string | string[]): FootballGame | undefined {
-  const rawValue = getFirstParam(value);
-
-  if (!rawValue || rawValue === "undefined" || rawValue === "null") {
-    return undefined;
-  }
-
-  const decodedValue = safeDecode(rawValue).trim();
-
-  // Dynamic route params are often just the game id.
-  // Only JSON strings should be parsed into a full game object.
-  if (!decodedValue.startsWith("{")) {
-    return undefined;
-  }
-
-  try {
-    return JSON.parse(decodedValue) as FootballGame;
-  } catch {
-    return undefined;
-  }
-}
-
-function getRouteGameId(value?: string | string[]) {
-  const rawValue = getFirstParam(value);
-
-  if (!rawValue || rawValue === "undefined" || rawValue === "null") {
-    return null;
-  }
-
-  const decodedValue = safeDecode(rawValue).trim();
-  return decodedValue && !decodedValue.startsWith("{") ? decodedValue : null;
-}
-
-function getRouteLeague(value?: string | string[]) {
-  const league = getFirstParam(value)?.trim().toLowerCase();
-  return league && /^[a-z0-9][a-z0-9._-]*$/.test(league) ? league : null;
-}
 
 export default function GameDetailsScreen(
   props: Partial<FootballGameCardProps> = {},
@@ -129,65 +85,40 @@ export default function GameDetailsScreen(
   const isDark = resolvedColorScheme === "dark";
   const navigation = useNavigation();
   const { opacityAnim, handleScrollStart, handleScrollEnd } = useScrollFade();
-
-  const routeGame = useMemo(() => {
+  const game = useMemo(() => {
     return (
-      props.game ?? parseGameParam(params.data) ?? parseGameParam(params.game)
+      props.game ??
+      parseGameParam<FootballGame>(params.data) ??
+      parseGameParam<FootballGame>(params.game)
     );
   }, [params.data, params.game, props.game]);
 
-  const LEAGUE = (
-    routeGame?.league?.code ??
+  const league = (
+    game?.league?.code ??
     getRouteLeague(params.league) ??
     "nfl"
   ).toLowerCase();
-  const isCFB = LEAGUE === "cfb";
-  const isNFL = LEAGUE === "nfl";
+  const isCFB = league === "cfb";
+  const isNFL = league === "nfl";
 
-  const rawGameId = routeGame?.id ?? getRouteGameId(params.game);
+  const rawGameId = game?.id ?? getRouteGameId(params.game);
   const parsedGameId = Number(rawGameId);
   const gameId = Number.isFinite(parsedGameId) ? parsedGameId : 0;
-  const { score, details, loading } = useFootballGameDetails(LEAGUE, gameId);
+  const { score, details, loading } = useFootballGameDetails(league, gameId);
 
-  const game = useMemo(() => {
-    if (routeGame) return routeGame;
-    if (!score) return undefined;
-
-    return {
-      id: Number(score.gameId),
-      date: score.date,
-      league: { code: LEAGUE },
-      home: {
-        ...score.home,
-        logo: score.home.logo ?? "",
-        primaryColor: score.home.color,
-        conferenceId: null,
-      },
-      away: {
-        ...score.away,
-        logo: score.away.logo ?? "",
-        primaryColor: score.away.color,
-        conferenceId: null,
-      },
-      situation: { isRedZone: false },
-    };
-  }, [LEAGUE, routeGame, score]);
-
-  const gameDateObj = useMemo(() => {
-    return game?.date ? new Date(game.date) : null;
-  }, [game]);
-
-  const gameDate = safeDate(game?.date);
+  const chatDate = score?.date || game?.date;
+  const gameDateObj = chatDate ? new Date(chatDate) : null;
+  const startDate = game?.date || score?.date;
+  const gameDate = safeDate(startDate);
   const formattedDate = formatDate(gameDate);
   const formattedTime = formatTime(gameDate);
-  const showGameChat = useGameChatAvailability(gameDateObj);
   const holidayLabel = getHolidayLabel(gameDate);
 
-  const home = game?.home;
-  const away = game?.away;
+  const home = game?.home ?? score?.home;
+  const away = game?.away ?? score?.away;
 
-  const homeId = home?.id ?? 0;
-  const awayId = away?.id ?? 0;
+  const homeId = Number(home?.id ?? 0);
+  const awayId = Number(away?.id ?? 0);
 
   const homeTeam =
     (isNFL
@@ -228,6 +159,7 @@ export default function GameDetailsScreen(
         : isCFB
           ? getCFBTeamLogo(homeId, true)
           : getUFLTeamLogo(homeId, true);
+
   const awayHeaderLogo =
     awayTeam.id === emptyAwayTeam.id
       ? emptyAwayTeam.logo
@@ -237,51 +169,38 @@ export default function GameDetailsScreen(
           ? getCFBTeamLogo(awayId, true)
           : getUFLTeamLogo(awayId, true);
 
-  const homeCode = homeTeam.code ?? home?.code ?? "";
-  const awayCode = awayTeam.code ?? away?.code ?? "";
-  const homeName = homeTeam.fullName ?? home?.name ?? "";
-  const awayName = awayTeam.fullName ?? away?.name ?? "";
+  const homeCode = home?.code ?? "";
+  const awayCode = away?.code ?? "";
+  const homeName = game?.home?.fullName ?? home?.shortName ?? home?.name ?? "";
+  const awayName = game?.away?.fullName ?? away?.shortName ?? away?.name ?? "";
+
+  const isHomeActive = homeTeam.isActive;
+  const isAwayActive = awayTeam.isActive;
 
   const awayColor =
-    awayTeam.primaryColor ??
-    away?.primaryColor ??
+    awayTeam?.primaryColor ??
+    game?.away?.primaryColor ??
     away?.secondaryColor ??
     Colors.midTone;
 
   const homeColor =
-    homeTeam.primaryColor ??
-    home?.primaryColor ??
+    homeTeam?.primaryColor ??
+    game?.home?.primaryColor ??
     home?.secondaryColor ??
     Colors.midTone;
 
-  const { teamDetails: homeTeamDetails } = useTeams(LEAGUE, homeId);
-  const { teamDetails: awayTeamDetails } = useTeams(LEAGUE, awayId);
-
-  const {
-    votes: liveVotes,
-    castVote: castLiveVote,
-    scoring,
-    scoringError,
-    retryScoring,
-  } = useLiveVotes(gameId, {
-    sport: "football",
-    league: LEAGUE,
-    state: score?.status?.state ?? undefined,
-    date: game?.date ?? undefined,
-  });
-  const homeLastGames = useLastFiveGames(homeId, "football", LEAGUE).games;
-  const awayLastGames = useLastFiveGames(awayId, "football", LEAGUE).games;
+  const { teamDetails: homeTeamDetails } = useTeams(league, homeId);
+  const { teamDetails: awayTeamDetails } = useTeams(league, awayId);
 
   const homeCoach = homeTeamDetails?.coach;
   const awayCoach = awayTeamDetails?.coach;
 
-  const isLoading = loading || !game || !home || !away || !score || !details;
   const status = score?.status;
   const state = status?.state ?? "pre";
   const isFinal = isGameFinalStatus(score?.status);
   const gameNotificationsEnabled = isGameNotified(
     "football",
-    LEAGUE,
+    league,
     gameId,
     homeId,
     awayId,
@@ -295,17 +214,39 @@ export default function GameDetailsScreen(
   const isForfeited = gameStatusDescription === "Forfeit";
   const dontShowDetails =
     isCanceled || isPostponed || isSuspended || isForfeited;
+  const {
+    votes: liveVotes,
+    castVote: castLiveVote,
+    scoring,
+    scoringError,
+    retryScoring,
+    initialState,
+    loadError,
+    predictionLoading,
+  } = useLiveVotes(
+    gameId,
+    {
+      sport: "football",
+      league: league,
+      state: score?.status?.state ?? undefined,
+      date: startDate,
+    },
+    !dontShowDetails,
+  );
+  const isLoading =
+    loading || !home || !away || !score || !details || predictionLoading;
   const clock = status?.displayClock ?? "0:00";
   const period = formatPeriod({ period: status?.period });
-  const redzone = game?.situation?.isRedZone ?? false;
   const rivalry = isCFB ? getCFBRivalry(homeId, awayId)?.name : null;
   const headline = details?.headline ?? rivalry ?? holidayLabel;
   const broadcast = getBroadcastDisplay(details?.broadcasts) ?? "";
   const scoringPlays = score?.scoringPlays;
   const lastPlay = score?.lastPlay ?? null;
+
   const drives = score?.drives;
   const currentDrives = drives?.current ?? [];
   const previousDrives = drives?.previous ?? [];
+
   const fieldPlay = (() => {
     const plays = score?.plays ?? [];
     const currentDrives = score?.drives?.current ?? [];
@@ -337,8 +278,17 @@ export default function GameDetailsScreen(
 
     return null;
   })();
+  const downDistance = fieldPlay?.end?.downDistanceText;
+  const yardsToEndzone = fieldPlay?.end?.yardsToEndzone;
+  const redzone =
+    yardsToEndzone != null && yardsToEndzone >= 0 && yardsToEndzone < 20;
 
-  const downDistance = currentDrives[0]?.end?.downDistanceText;
+  const odds =
+    details?.odds === undefined
+      ? game?.odds
+      : Array.isArray(details.odds)
+        ? null
+        : details.odds;
 
   const homeHasPossession = score?.home?.possession ?? false;
   const awayHasPossession = score?.away?.possession ?? false;
@@ -361,6 +311,16 @@ export default function GameDetailsScreen(
         away: score.periodScores.map((p) => p.away.toString()),
       }
     : undefined;
+
+  const instagramPosts = useGameInstagramPosts({
+    league,
+    gameId,
+    startDate: score?.date ?? startDate,
+    home: homeTeam,
+    away: awayTeam,
+    enabled: !dontShowDetails,
+    isLive: true,
+  });
 
   const homeRank = score?.home?.rank;
   const awayRank = score?.away?.rank;
@@ -418,7 +378,7 @@ export default function GameDetailsScreen(
           homeColor={homeColor}
           awayColor={awayColor}
           isNeutralSite={neutralSite}
-          league={LEAGUE}
+          league={league}
           isNotified={gameNotificationsEnabled}
           onToggleNotifications={
             isFinal
@@ -426,7 +386,7 @@ export default function GameDetailsScreen(
               : () =>
                   openGameNotificationSettings(
                     "football",
-                    LEAGUE,
+                    league,
                     gameId,
                     homeId,
                     awayId,
@@ -436,7 +396,7 @@ export default function GameDetailsScreen(
       ),
     });
   }, [
-    LEAGUE,
+    league,
     away,
     awayId,
     awayCode,
@@ -465,22 +425,21 @@ export default function GameDetailsScreen(
     );
   }
 
-  if (!game) return <View />;
-
   return (
     <>
       <ScrollView
         contentContainerStyle={navigationContentStyle(styles.container)}
         onScrollBeginDrag={handleScrollStart}
+        onScrollEndDrag={handleScrollEnd}
         onMomentumScrollEnd={handleScrollEnd}
         stickyHeaderIndices={[0]}
       >
         <GameHeader
-          isHomeActive={homeTeam.isActive}
-          isAwayActive={awayTeam.isActive}
+          isHomeActive={isHomeActive}
+          isAwayActive={isAwayActive}
           // Game details
           headline={headline}
-          league={LEAGUE}
+          league={league}
           state={state}
           date={formattedDate}
           time={formattedTime}
@@ -537,7 +496,7 @@ export default function GameDetailsScreen(
               showPlay={Boolean(fieldPlay)}
               isDark={isDark}
               state={state}
-              league={LEAGUE}
+              league={league}
               neutralSite={neutralSite}
             />
 
@@ -547,10 +506,18 @@ export default function GameDetailsScreen(
               awayCode={awayCode}
               isDark={isDark}
               state={state}
-              league={LEAGUE}
+              league={league}
+            />
+
+            <GameInstagramSection
+              key={gameId}
+              posts={instagramPosts}
+              isDark={isDark}
             />
 
             <FanPrediction
+              initialState={initialState}
+              loadError={loadError}
               scoring={scoring}
               scoringError={scoringError}
               retryScoring={retryScoring}
@@ -586,6 +553,26 @@ export default function GameDetailsScreen(
               state={state}
             />
 
+            <Odds
+              homeId={homeId}
+              homeCode={homeCode}
+              homeLogo={homeLogo}
+              awayId={awayId}
+              awayCode={awayCode}
+              awayLogo={awayLogo}
+              odds={odds}
+              isDark={isDark}
+            />
+
+            <MatchupHistory
+              teamId={homeId}
+              opponentId={awayId}
+              teamName={homeName || homeCode}
+              opponentName={awayName || awayCode}
+              league={league}
+              isDark={isDark}
+            />
+
             <GameLeaders
               leaders={leaders}
               awayId={awayId}
@@ -596,7 +583,7 @@ export default function GameDetailsScreen(
               homeCode={homeCode}
               isDark={isDark}
               state={state}
-              league={LEAGUE}
+              league={league}
             />
 
             <GameTeamStats
@@ -607,7 +594,7 @@ export default function GameDetailsScreen(
               homeName={homeCode}
               homeLogo={homeLogo}
               homeColor={homeColor}
-              league={LEAGUE}
+              league={league}
               state={state}
               isDark={isDark}
             />
@@ -620,7 +607,7 @@ export default function GameDetailsScreen(
               awayName={awayName}
               homeLogo={homeLogo}
               awayLogo={awayLogo}
-              league={LEAGUE}
+              league={league}
               isDark={isDark}
               state={state}
             />
@@ -647,7 +634,7 @@ export default function GameDetailsScreen(
               awayLogo={awayLogo}
               isDark={isDark}
               state={state}
-              league={LEAGUE}
+              league={league}
             />
 
             <TeamDrives
@@ -659,7 +646,7 @@ export default function GameDetailsScreen(
               awayCode={awayCode}
               homeLogo={homeLogo}
               awayLogo={awayLogo}
-              league={LEAGUE}
+              league={league}
               isDark={isDark}
               state={state}
             />
@@ -669,9 +656,10 @@ export default function GameDetailsScreen(
               awayId={awayId}
               homeCode={homeCode}
               awayCode={awayCode}
-              homeGames={homeLastGames}
-              awayGames={awayLastGames}
-              league={LEAGUE}
+              homeLogo={homeLogo}
+              awayLogo={awayLogo}
+              league={league}
+              sport={"football"}
               state={state}
               isDark={isDark}
             />
@@ -688,10 +676,12 @@ export default function GameDetailsScreen(
               awayLogo={awayLogo}
               isDark={isDark}
               state={state}
-              league={LEAGUE}
+              league={league}
             />
 
             <HeadCoaches
+              homeId={homeId}
+              awayId={awayId}
               homeCode={homeCode}
               awayCode={awayCode}
               homeCoach={homeCoach}
@@ -720,16 +710,16 @@ export default function GameDetailsScreen(
         )}
       </ScrollView>
 
-      {!dontShowDetails && showGameChat && (
+      {!dontShowDetails && gameDateObj && (
         <GameLiveChatOverlay
           context={{
             sport: "football",
-            league: LEAGUE,
-            date: gameDateObj?.toISOString(),
+            league: league,
+            date: gameDateObj.toJSON() ?? undefined,
           }}
           gameId={String(gameId)}
           opacityAnim={opacityAnim}
-          state={state}
+          isLive={state === "in"}
         />
       )}
     </>

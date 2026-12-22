@@ -32,7 +32,6 @@ import PollEditorModal from "../components/Forum/PollEditorModal";
 import PostDestinationModal from "../components/Forum/PostDestinationModal";
 import VideoEditorModal from "../components/Forum/VideoEditorModal";
 import { GiphySearchModal } from "../components/Messages/GiphySearchModal";
-import { LEAGUE_CONFIG } from "../constants/leagues";
 import { useFavoriteTeamsContext } from "../contexts/FavoriteTeamsContext";
 import { usePreferences } from "../contexts/PreferencesContext";
 import { useCreatePost } from "../hooks/ForumHooks/useCreatePost";
@@ -44,22 +43,9 @@ import type {
   ForumPostDestination,
 } from "../types/forum";
 import {
-  normalizeForumPostLeague,
+  getForumPostDestinationLabel,
   parseForumPostDestinationParams,
 } from "../utils/forums/forumPostDestination";
-
-const SOCCER_FORUM_LEAGUES = new Set([
-  "bundesliga",
-  "champions",
-  "epl",
-  "europa",
-  "fifa",
-  "fifaw",
-  "leaguescup",
-  "mls",
-  "msoc",
-  "wsoc",
-]);
 
 // ═══════════════════════════════════════════════════════════════════════════
 // COMPONENT
@@ -153,25 +139,10 @@ export default function CreatePostScreen() {
   const charCount = newPostText.length;
   const charLimit = 5000;
   const charsRemaining = charLimit - charCount;
-  const destinationLabel = useMemo(() => {
-    if (!destination) return "Choose destination";
-
-    const leagueLabel = LEAGUE_CONFIG[destination.league].shortName;
-    if (destination.kind === "league") return leagueLabel;
-
-    const team = allTeams.find((candidate) => {
-      if (String(candidate.id) !== destination.teamId) return false;
-
-      const candidateLeague = normalizeForumPostLeague(candidate.league);
-      return (
-        candidateLeague === destination.league ||
-        (candidate.league.toLowerCase() === "socc" &&
-          SOCCER_FORUM_LEAGUES.has(destination.league))
-      );
-    });
-
-    return team?.fullName ?? team?.name ?? `${leagueLabel} team`;
-  }, [allTeams, destination]);
+  const destinationLabel = useMemo(
+    () => getForumPostDestinationLabel(destination, allTeams),
+    [allTeams, destination],
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
   // LAYOUT EFFECT
@@ -179,7 +150,9 @@ export default function CreatePostScreen() {
 
   useLayoutEffect(() => {
     navigation.setOptions({
-      header: () => <CustomHeader title="New post" onBack={navigation.goBack} />,
+      header: () => (
+        <CustomHeader title="New post" onBack={navigation.goBack} />
+      ),
     });
   }, [navigation, router, createPost, loading, newPostText, poll, media]);
 
@@ -327,6 +300,8 @@ export default function CreatePostScreen() {
           }}
         >
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={`Edit ${item.type}, attachment ${index + 1}`}
             onLongPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
               drag();
@@ -366,6 +341,8 @@ export default function CreatePostScreen() {
 
           {!isActive && (
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={`Remove attachment ${index + 1}`}
               style={styles.removeButton}
               onPress={() => removeMedia(item.id)}
               hitSlop={10}
@@ -452,6 +429,7 @@ export default function CreatePostScreen() {
 
           <View style={styles.metaContainer}>
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={() => setPoll(null)}
               hitSlop={8}
               style={styles.pollRemoveContainer}
@@ -497,6 +475,7 @@ export default function CreatePostScreen() {
         {/* Media Button */}
         {!poll && (
           <TouchableOpacity
+            accessibilityState={{ disabled: loading }}
             onPress={pickMedia}
             disabled={loading}
             style={styles.toolBtn}
@@ -511,6 +490,7 @@ export default function CreatePostScreen() {
         {/* GIF Button */}
         {!poll && (
           <TouchableOpacity
+            accessibilityState={{ disabled: loading }}
             onPress={handleOpenGifPicker}
             disabled={loading}
             style={styles.toolBtn}
@@ -524,6 +504,7 @@ export default function CreatePostScreen() {
 
         {/* Poll Button */}
         <TouchableOpacity
+          accessibilityState={{ disabled: loading }}
           onPress={poll ? () => setPollEditorVisible(true) : handleAddPollPress}
           disabled={loading}
           style={[styles.toolBtn, poll ? styles.toolBtnActive : undefined]}

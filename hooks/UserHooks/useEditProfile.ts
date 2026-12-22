@@ -48,6 +48,7 @@ const persistUpdatedUser = async (
       ["username", user.username],
       ["fullName", user.fullName],
       ["bio", user.bio],
+      ["instagramHandle", user.instagramHandle ?? ""],
       ["profileImage", user.profileImage ?? ""],
       ["bannerImage", user.bannerImage ?? ""],
       [
@@ -58,6 +59,7 @@ const persistUpdatedUser = async (
           username: user.username,
           fullName: user.fullName,
           bio: user.bio,
+          instagramHandle: user.instagramHandle ?? null,
           profileImage: user.profileImage,
           bannerImage: user.bannerImage,
         }),

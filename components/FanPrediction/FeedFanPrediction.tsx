@@ -7,19 +7,24 @@ import { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { FeedPrediction, FeedPredictionTeam } from "types/fanPredictions";
 import { formatDate } from "utils/common/dateUtils";
+import { canShowFanPrediction } from "utils/games/predictionAvailability";
 import { getPredictionTeamHelpers } from "utils/games/predictionTeamHelpers";
 import FanPrediction from "./FanPrediction";
 
 export default function FeedFanPrediction({
   game,
   isDark,
+  showHeader,
 }: {
   game: FeedPrediction;
   isDark: boolean;
+  showHeader: boolean;
 }) {
   const input = useFeedPredictionInput(game);
   const router = useScopedRouter();
   const global = useMemo(() => globalStyles(isDark), [isDark]);
+  if (!canShowFanPrediction(input)) return null;
+
   const theme = isDark ? Colors.dark : Colors.light;
   const helpers = getPredictionTeamHelpers(game.sport, game.league);
   const teamLogo = (team: FeedPredictionTeam) =>
@@ -64,6 +69,7 @@ export default function FeedFanPrediction({
         awayColor={teamColor(game.away)}
         homeLogo={teamLogo(game.home)}
         homeColor={teamColor(game.home)}
+        showHeader={showHeader}
       >
         <View style={[styles.gameInfo, { borderBottomColor: theme.gray }]}>
           <View style={styles.gameMeta}>

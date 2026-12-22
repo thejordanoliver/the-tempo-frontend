@@ -39,9 +39,39 @@ const profileA = {
   followersCount: 12,
 };
 
+test("a restored profile is ready while the network request is pending", async () => {
+  const { hook, auth, requests } = setup();
+  try {
+    auth.storage.set("fullName", "Cached Account A");
+    auth.storage.set("followersCount", "10");
+    auth.storage.set("followingCount", "4");
+    const pending = hook.state.loadProfile();
+    await flush();
+
+    assert.equal(requests.length, 1);
+    assert.equal(hook.state.isLoading, false);
+    assert.equal(
+      hook.state.profileSessionVersion,
+      auth.lifecycle.getAuthSessionVersion(),
+    );
+    assert.equal(hook.state.fullName, "Cached Account A");
+    assert.equal(hook.state.followersCount, 10);
+    assert.equal(hook.state.followingCount, 4);
+
+    requests[0].reject(new Error("Offline"));
+    assert.equal(await pending, 7);
+    await flush();
+    assert.equal(hook.state.fullName, "Cached Account A");
+    assert.equal(hook.state.followersCount, 10);
+  } finally {
+    hook.stop();
+  }
+});
+
 test("late profile hydration cannot overwrite the next account's identity or presentation", async () => {
   const { hook, auth, requests } = setup();
   try {
+    auth.storage.set("followersCount", "10");
     const pending = hook.state.loadProfile();
     await flush();
     await auth.switchAccount();
@@ -52,6 +82,7 @@ test("late profile hydration cannot overwrite the next account's identity or pre
     assert.equal(auth.storage.get("userId"), "9");
     assert.equal(auth.storage.get("username"), "account-B");
     assert.equal(auth.storage.has("authUser"), false);
+    assert.equal(auth.storage.has("followersCount"), false);
     assert.equal(hook.state.currentUserId, null);
     assert.equal(hook.state.username, null);
   } finally {
