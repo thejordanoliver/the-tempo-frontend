@@ -2,10 +2,17 @@ import HeadingTwo from "@/components/Headings/HeadingTwo";
 import { Colors, Fonts, gameDetailTeamLogo } from "@/constants/styles";
 import type { Coach } from "@/types/team";
 import { calculateAge } from "@/utils/common/dateUtils";
+import {
+  gameTeamIdsMatch,
+  hasValidGameTeamIds,
+  type GameTeamId,
+} from "utils/games/gameTeamIdentity";
 
 import { Image, StyleSheet, Text, View } from "react-native";
 
 type CoachesProps = {
+  homeId: GameTeamId;
+  awayId: GameTeamId;
   homeCoach: Coach | null | undefined;
   awayCoach: Coach | null | undefined;
   homeLogo: any;
@@ -17,6 +24,8 @@ type CoachesProps = {
 };
 
 export default function HeadCoaches({
+  homeId,
+  awayId,
   homeCoach,
   awayCoach,
   homeLogo,
@@ -26,10 +35,27 @@ export default function HeadCoaches({
   isDark,
   state,
 }: CoachesProps) {
+  if (
+    state === "post" ||
+    !hasValidGameTeamIds(awayId, homeId) ||
+    !awayCoach ||
+    !homeCoach ||
+    !gameTeamIdsMatch(awayCoach.teamId, awayId) ||
+    !gameTeamIdsMatch(homeCoach.teamId, homeId)
+  ) {
+    return null;
+  }
+
+  const awayCoachName =
+    `${awayCoach.firstName ?? ""} ${awayCoach.lastName ?? ""}`.trim();
+  const homeCoachName =
+    `${homeCoach.firstName ?? ""} ${homeCoach.lastName ?? ""}`.trim();
+  if (!awayCoachName || !homeCoachName) return null;
+
   const styles = coachesStyles(isDark);
 
-  const formatExperience = (coach: Coach | null | undefined) => {
-    const experience = coach?.experience;
+  const formatExperience = (coach: Coach) => {
+    const experience = coach.experience;
 
     if (experience === null || experience === undefined) {
       return "Unknown";
@@ -46,23 +72,16 @@ export default function HeadCoaches({
     return `${experience} Seasons`;
   };
 
-  const getCoachName = (coach: Coach | null | undefined) => {
-    const name = `${coach?.firstName ?? ""} ${coach?.lastName ?? ""}`.trim();
-
-    return name || "Coach";
-  };
-
-  const getCoachAge = (coach: Coach | null | undefined) => {
-    const age = calculateAge(coach?.birthDate);
+  const getCoachAge = (coach: Coach) => {
+    const age = calculateAge(coach.birthDate);
 
     return age === null ? "--" : String(age);
   };
 
-  const getCoachRecord = (coach: Coach | null | undefined) =>
-    coach?.record || "--";
+  const getCoachRecord = (coach: Coach) => coach.record || "--";
 
   const renderCoachHeader = (
-    coach: Coach | null | undefined,
+    coachName: string,
     teamName: string,
     teamLogo: any,
     side: "away" | "home",
@@ -79,7 +98,7 @@ export default function HeadCoaches({
             minimumFontScale={0.2}
             adjustsFontSizeToFit
           >
-            {getCoachName(coach)}
+            {coachName}
           </Text>
           {teamName && (
             <Text style={[styles.teamName, isHome && styles.homeText]}>
@@ -117,19 +136,17 @@ export default function HeadCoaches({
     </View>
   );
 
-  if (state === "post") return null;
-
   return (
     <View style={styles.container}>
       <HeadingTwo isDark={isDark}>Head Coaches</HeadingTwo>
       <View style={styles.wrapper}>
         <View style={[styles.comparisonRow, styles.headerRow]}>
           <View style={styles.sideCell}>
-            {renderCoachHeader(awayCoach, awayCode, awayLogo, "away")}
+            {renderCoachHeader(awayCoachName, awayCode, awayLogo, "away")}
           </View>
           <Text style={styles.statLabel}>Coach</Text>
           <View style={styles.sideCell}>
-            {renderCoachHeader(homeCoach, homeCode, homeLogo, "home")}
+            {renderCoachHeader(homeCoachName, homeCode, homeLogo, "home")}
           </View>
         </View>
         {renderComparisonRow(

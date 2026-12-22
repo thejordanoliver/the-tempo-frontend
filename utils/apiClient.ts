@@ -140,6 +140,8 @@ const AUTH_SESSION_STORAGE_KEYS = [
   "instagramHandle",
   "profileImage",
   "bannerImage",
+  "followersCount",
+  "followingCount",
   "loggedInUser",
   "favorites",
   "currentUser",

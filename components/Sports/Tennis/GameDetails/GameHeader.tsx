@@ -1,3 +1,4 @@
+import { BlurView } from "expo-blur";
 import { View } from "react-native";
 import { gameHeaderStyles } from "styles/GameDetailStyles/GameHeaderStyles";
 import { CompetitorRow } from "./CompetitorRow";
@@ -62,7 +63,7 @@ export default function GameHeader({
   const styles = gameHeaderStyles(isDark);
 
   return (
-    <View style={styles.container}>
+    <BlurView intensity={100} style={styles.container}>
       <View style={styles.teamsContainer}>
         <CompetitorRow
           id={leftCompetitorId}
@@ -104,6 +105,6 @@ export default function GameHeader({
           isHome={true}
         />
       </View>
-    </View>
+    </BlurView>
   );
 }

@@ -8,6 +8,7 @@ import { getSOCCTeam, getSOCCTeamLogo } from "@/constants/teamsSOCC";
 import { getUFLTeam, getUFLTeamLogo } from "@/constants/teamsUFL";
 import { getWCBBTeam, getWCBBTeamLogo } from "@/constants/teamsWCBB";
 import { getWCHTeamLogo } from "@/constants/teamsWCH";
+import { useLastFiveGames } from "@/hooks/useLastFiveGames";
 import HeadingTwo from "components/Headings/HeadingTwo";
 import { getNBATeam, getNBATeamLogo, getTeamBySummerId } from "constants/teams";
 import { getCBTeam, getCBTeamLogo } from "constants/teamsCB";
@@ -27,7 +28,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { lastFiveGameStyles } from "styles/GameDetailStyles/LastFiveGames.styles";
+import { LastFiveGameStyles } from "styles/GameDetailStyles/LastFiveGames.styles";
 
 type Opponent = {
   id?: number | string;
@@ -62,9 +63,14 @@ type Props = {
   awayId: number;
   homeCode: string;
   awayCode: string;
-  homeGames: LastFiveGame[];
-  awayGames: LastFiveGame[];
   league: string;
+  sport:
+    | "basketball"
+    | "baseball"
+    | "football"
+    | "hockey"
+    | "soccer"
+    | "volleyball";
   state?: string | null;
   homeLogo: any;
   awayLogo: any;
@@ -76,14 +82,16 @@ export default function LastFiveGames({
   awayId,
   homeCode,
   awayCode,
-  homeGames,
-  awayGames,
   league,
+  sport,
   state,
   homeLogo,
   awayLogo,
 }: Props) {
-  const styles = lastFiveGameStyles(isDark);
+  const styles = LastFiveGameStyles(isDark);
+
+  const homeGames = useLastFiveGames(homeId, sport, league).games;
+  const awayGames = useLastFiveGames(awayId, sport, league).games;
 
   const hasHomeGames = homeGames.length > 0;
   const hasAwayGames = awayGames.length > 0;

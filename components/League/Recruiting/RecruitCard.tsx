@@ -3,21 +3,16 @@ import { Recruit } from "@/types/recruiting/recruits";
 import { Ionicons } from "@expo/vector-icons";
 import { activeOpacity, Colors, Fonts } from "constants/styles";
 import { getCFBTeamLogo } from "constants/teamsCFB";
-import { LinearGradient } from "expo-linear-gradient";
 import { useScopedRouter } from "hooks/useScopedRouter";
 import { memo } from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import {
-  getSportsCardGradient,
-  SportsCardBackgroundStyles,
-} from "styles/SportsCardBackgroundStyles";
 import {
   formatRecruitRating,
   getRecruitRanking,
   getRecruitStatus,
   type RecruitRankingSource,
 } from "utils/recruiting/recruits";
-import RecruitingCardLogo from "./RecruitingCardLogo";
+import RecruitingCardBackground from "./RecruitingCardBackground";
 
 type Props = {
   recruit: Recruit;
@@ -82,19 +77,10 @@ const RecruitCard = memo(function RecruitCard({
           })
         }
       >
-        {committedLogo && (
-          <RecruitingCardLogo animationIndex={animationIndex}>
-            <Image
-              source={committedLogo}
-              style={styles.backgroundLogo}
-              resizeMode="contain"
-            />
-          </RecruitingCardLogo>
-        )}
-
-        <LinearGradient
-          {...getSportsCardGradient(isDark)}
-          style={styles.cardGradient}
+        <RecruitingCardBackground
+          logo={committedLogo}
+          isDark={isDark}
+          animationIndex={animationIndex}
         />
 
         <View style={styles.cardContent}>
@@ -224,10 +210,6 @@ export const RecruitCardStyles = (isDark: boolean) =>
         ? Colors.dark.itemBackground
         : Colors.light.itemBackground,
     },
-
-    backgroundLogo: SportsCardBackgroundStyles.backgroundLogo,
-
-    cardGradient: SportsCardBackgroundStyles.cardGradient,
 
     cardContent: {
       paddingHorizontal: 12,

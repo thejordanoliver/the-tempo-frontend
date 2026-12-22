@@ -5,7 +5,6 @@ import {
 import { getMCVBTeamLogo } from "@/constants/teamsMCVB";
 import { getWCVBTeamLogo } from "@/constants/teamsWCVB";
 import { useNotifications } from "@/contexts/NotificationContext";
-import { useLastFiveGames } from "@/hooks/useLastFiveGames";
 import { useNavigationBarContentStyle } from "@/hooks/useNavigationBarContentStyle";
 import { useScrollFade } from "@/hooks/useScrollFade";
 import { useWeather } from "@/hooks/useWeather";
@@ -52,7 +51,7 @@ type RouteParams = {
   game?: string | string[];
   data?: string | string[];
   leagueId?: string | string[];
-  LEAGUE?: string | string[];
+  league?: string | string[];
 };
 
 export default function VolleyballGameScreen(
@@ -77,9 +76,9 @@ export default function VolleyballGameScreen(
 
   const { gameId } = getVolleyballGameParams(params, game);
 
-  const LEAGUE = (
+  const league = (
     game?.league?.code ??
-    getRouteLeague(params.LEAGUE) ??
+    getRouteLeague(params.league) ??
     "mcvb"
   ).toLowerCase();
   const gameDate = game?.date ?? game?.startDate;
@@ -89,7 +88,7 @@ export default function VolleyballGameScreen(
   const holidayLabel = getHolidayLabel(gameDateObj);
 
   const { score, details, refreshing, refresh } = useVolleyballGameDetails(
-    LEAGUE,
+    league,
     gameId,
   );
 
@@ -105,27 +104,27 @@ export default function VolleyballGameScreen(
   const awayId = away?.id ?? 0;
 
   const homeLogo =
-    LEAGUE === "mcvb"
+    league === "mcvb"
       ? getMCVBTeamLogo(homeId, isDark)
       : getWCVBTeamLogo(homeId, isDark);
 
   const awayLogo =
-    LEAGUE === "mcvb"
+    league === "mcvb"
       ? getMCVBTeamLogo(awayId, isDark)
       : getWCVBTeamLogo(awayId, isDark);
 
   const homeHeaderLogo =
-    LEAGUE === "mcvb"
+    league === "mcvb"
       ? getMCVBTeamLogo(homeId, true)
       : getWCVBTeamLogo(homeId, true);
 
   const awayHeaderLogo =
-    LEAGUE === "mcvb"
+    league === "mcvb"
       ? getMCVBTeamLogo(awayId, true)
       : getWCVBTeamLogo(awayId, true);
 
   const gameNotificationsEnabled =
-    !!LEAGUE && isGameNotified("volleyball", LEAGUE, gameId, homeId, awayId);
+    !!league && isGameNotified("volleyball", league, gameId, homeId, awayId);
 
   const headline = details?.headline ?? game?.headline ?? holidayLabel ?? "";
   const broadcast = getBroadcastDisplay(
@@ -140,17 +139,6 @@ export default function VolleyballGameScreen(
   const awayRank = away?.rank ?? null;
   const homeRecord = home?.record ?? "—";
   const awayRecord = away?.record ?? "—";
-
-  const { games: homeLastGames } = useLastFiveGames(
-    homeId,
-    "volleyball",
-    LEAGUE,
-  );
-  const { games: awayLastGames } = useLastFiveGames(
-    awayId,
-    "volleyball",
-    LEAGUE,
-  );
 
   const status = game?.status;
   const state = status?.state ?? null;
@@ -239,7 +227,7 @@ export default function VolleyballGameScreen(
           homeColor={homeColor}
           awayColor={awayColor}
           isNeutralSite={!!neutralSite}
-          league={LEAGUE}
+          league={league}
           isNotified={gameNotificationsEnabled}
           onToggleNotifications={
             isFinal
@@ -247,7 +235,7 @@ export default function VolleyballGameScreen(
               : () =>
                   openGameNotificationSettings(
                     "volleyball",
-                    LEAGUE,
+                    league,
                     gameId,
                     homeId,
                     awayId,
@@ -257,7 +245,7 @@ export default function VolleyballGameScreen(
       ),
     });
   }, [
-    LEAGUE,
+    league,
     awayCode,
     awayColor,
     awayHeaderLogo,
@@ -302,7 +290,7 @@ export default function VolleyballGameScreen(
         <GameHeader
           // Game details
           headline={headline}
-          league={LEAGUE}
+          league={league}
           date={formattedDate}
           time={formattedTime}
           broadcast={broadcast}
@@ -356,7 +344,7 @@ export default function VolleyballGameScreen(
                 awayCode={awayCode}
                 isDark={isDark}
                 state={state}
-                league={LEAGUE}
+                league={league}
                 homeSets={homeScore}
                 awaySets={awayScore}
               />
@@ -367,7 +355,7 @@ export default function VolleyballGameScreen(
                 awayLogo={awayLogo}
                 homeCode={homeCode}
                 homeLogo={homeLogo}
-                league={LEAGUE}
+                league={league}
                 state={state}
                 isDark={isDark}
               />
@@ -381,9 +369,8 @@ export default function VolleyballGameScreen(
                 awayCode={awayCode}
                 homeLogo={homeLogo}
                 awayLogo={awayLogo}
-                homeGames={homeLastGames}
-                awayGames={awayLastGames}
-                league={LEAGUE}
+                league={league}
+                sport={"volleyball"}
                 state={state}
                 isDark={isDark}
               />
@@ -407,7 +394,7 @@ export default function VolleyballGameScreen(
         <GameLiveChatOverlay
           context={{
             sport: "volleyball",
-            league: LEAGUE,
+            league: league,
             date: gameDate,
           }}
           gameId={gameId}

@@ -8,6 +8,7 @@ import { useBadges } from "@/hooks/ForumHooks/useBadges";
 import { useBookmarkedPosts } from "@/hooks/ForumHooks/useBookmarkedPosts";
 import { useUserPosts } from "@/hooks/UserHooks/useUserPosts";
 import ConfirmModal from "components/ConfirmModal";
+import CustomActivityIndicator from "components/CustomActivityIndicator";
 import { CustomHeader } from "components/CustomHeader";
 import Forum from "components/Forum/Forum";
 import BioSection from "components/Profile/BioSection";
@@ -15,12 +16,12 @@ import FollowStats from "components/Profile/FollowStats";
 import ProfileBanner from "components/Profile/ProfileBanner";
 import ProfileHeader from "components/Profile/ProfileHeader";
 import { SkeletonProfileScreen } from "components/Skeletons/SkeletonProfileScreen";
+import { useCurrentProfile } from "contexts/CurrentProfileContext";
 import { usePreferences } from "contexts/PreferencesContext";
 import { useFocusEffect, useNavigation } from "expo-router";
 import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
 import { useProfilePredictions } from "hooks/useProfilePredictions";
 import { useAuth } from "hooks/UserHooks/useAuth";
-import { useProfile } from "hooks/UserHooks/useProfile";
 import { useProfileFavorites } from "hooks/UserHooks/useProfileFavorites";
 import { useScopedRouter } from "hooks/useScopedRouter";
 import {
@@ -82,7 +83,6 @@ export default function ProfileScreen() {
   const router = useScopedRouter();
   const [fadeAnim] = useState(() => new Animated.Value(1));
   const [sessionVersion, setSessionVersion] = useState(getAuthSessionVersion);
-  const loadedSessionRef = useRef<number | null>(null);
 
   const [showSignOutModal, setShowSignOutModal] = useState(false);
   const signOutPendingRef = useRef(false);
@@ -105,8 +105,9 @@ export default function ProfileScreen() {
     bannerImage,
     followersCount,
     followingCount,
+    profileSessionVersion,
     loadProfile,
-  } = useProfile();
+  } = useCurrentProfile();
   const {
     favoriteTeamsWithLeague,
     favoriteSports,
@@ -219,14 +220,13 @@ export default function ProfileScreen() {
   useFocusEffect(
     useCallback(() => {
       if (logoutPreview) return;
-      if (loadedSessionRef.current === sessionVersion && !shouldRefreshProfile)
+      if (profileSessionVersion === sessionVersion && !shouldRefreshProfile)
         return;
 
       let isActive = true;
 
-      void loadProfile({ refresh: shouldRefreshProfile }).then((userId) => {
+      void loadProfile().then(() => {
         if (!isActive || !isAuthSessionCurrent(sessionVersion)) return;
-        if (userId !== null) loadedSessionRef.current = sessionVersion;
         if (shouldRefreshProfile) clearProfileRefresh();
       });
 
@@ -235,6 +235,7 @@ export default function ProfileScreen() {
       };
     }, [
       logoutPreview,
+      profileSessionVersion,
       sessionVersion,
       loadProfile,
       shouldRefreshProfile,
@@ -242,9 +243,7 @@ export default function ProfileScreen() {
     ]),
   );
 
-  const showSkeleton =
-    !logoutPreview &&
-    (isLoading || (selectedTab === "favorites" && waitingForFavorites));
+  const showSkeleton = !logoutPreview && isLoading && currentUserId === null;
 
   useFocusEffect(
     useCallback(() => {
@@ -425,16 +424,20 @@ export default function ProfileScreen() {
 
       {selectedTab === "favorites" && (
         <View style={styles.contentContainer}>
-          <ProfileFavoritesSection
-            favoriteTeams={favoriteTeamsWithLeague}
-            dragScroll={dragScroll}
-            favoriteSports={favoriteSports}
-            favoriteSportsLoading={favoriteSportsLoading}
-            favoriteSportsReady={favoriteSportsReady}
-            fadeAnim={fadeAnim}
-            itemWidth={itemWidth}
-            isCurrentUser={currentUserId === viewedUserId}
-          />
+          {waitingForFavorites ? (
+            <CustomActivityIndicator />
+          ) : (
+            <ProfileFavoritesSection
+              favoriteTeams={favoriteTeamsWithLeague}
+              dragScroll={dragScroll}
+              favoriteSports={favoriteSports}
+              favoriteSportsLoading={favoriteSportsLoading}
+              favoriteSportsReady={favoriteSportsReady}
+              fadeAnim={fadeAnim}
+              itemWidth={itemWidth}
+              isCurrentUser={currentUserId === viewedUserId}
+            />
+          )}
         </View>
       )}
       {selectedTab === "badges" && (

@@ -23,23 +23,33 @@ interface Props {
 function Price({
   cell,
   styles,
+  textAlign = "center",
 }: {
   cell: OddsCell | null;
   styles: ReturnType<typeof OddsStyles>;
+  textAlign?: "left" | "center" | "right";
 }) {
+  const alignment = { textAlign };
+
   return (
     <View style={styles.priceCell}>
       <Text
-        style={[styles.value, !cell && styles.unavailable]}
+        style={[styles.value, alignment, !cell && styles.unavailable]}
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.75}
       >
         {cell?.value ?? "—"}
       </Text>
-      {cell?.price && <Text style={styles.price}>{cell.price}</Text>}
-      {cell?.isOpening && <Text style={styles.opening}>Opening</Text>}
-      {cell?.opening && <Text style={styles.opening}>{cell.opening}</Text>}
+      {cell?.price && (
+        <Text style={[styles.price, alignment]}>{cell.price}</Text>
+      )}
+      {cell?.isOpening && (
+        <Text style={[styles.opening, alignment]}>Opening</Text>
+      )}
+      {cell?.opening && (
+        <Text style={[styles.opening, alignment]}>{cell.opening}</Text>
+      )}
     </View>
   );
 }
@@ -122,9 +132,9 @@ export default function Odds({
               }
             >
               <View style={styles.valuesRow}>
-                <Price cell={row.away} styles={styles} />
+                <Price cell={row.away} styles={styles} textAlign="left" />
                 <Text style={styles.marketLabel}>{row.label}</Text>
-                <Price cell={row.home} styles={styles} />
+                <Price cell={row.home} styles={styles} textAlign="right" />
               </View>
             </View>
           ))}

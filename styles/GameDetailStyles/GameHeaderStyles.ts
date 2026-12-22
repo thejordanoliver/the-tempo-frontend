@@ -10,7 +10,7 @@ export const gameHeaderStyles = (isDark: boolean) =>
       paddingHorizontal: 12,
       borderBottomWidth: 1,
       borderColor: isDark ? Colors.darkGray : Colors.lightGray,
-      backgroundColor: isDark ? Colors.black : Colors.white,
+      
     },
     teamsContainer: {
       flex: 1,

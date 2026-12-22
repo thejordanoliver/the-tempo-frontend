@@ -1,3 +1,4 @@
+import { BlurView } from "expo-blur";
 import { Text, View } from "react-native";
 import { gameHeaderStyles } from "styles/GameDetailStyles/GameHeaderStyles";
 import { FighterRow } from "./FighterRow";
@@ -53,7 +54,7 @@ export default function GameHeader({
   const styles = gameHeaderStyles(isDark);
 
   return (
-    <View style={styles.container}>
+    <BlurView intensity={100} style={styles.container}>
       <Text style={styles.headlineText}>{headline}</Text>
 
       <View style={styles.teamsContainer}>
@@ -92,6 +93,6 @@ export default function GameHeader({
           isDark={isDark}
         />
       </View>
-    </View>
+    </BlurView>
   );
 }

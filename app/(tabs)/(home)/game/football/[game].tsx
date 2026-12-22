@@ -29,7 +29,6 @@ import { getUFLTeam, getUFLTeamLogo } from "@/constants/teamsUFL";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { useLiveVotes } from "@/hooks/FanPredictionHooks/useLiveVotes";
 import { useFootballGameDetails } from "@/hooks/FootballHooks/useFootballGameDetails";
-import { useLastFiveGames } from "@/hooks/useLastFiveGames";
 import useTeams from "@/hooks/useTeams";
 import { FootballGameCardProps } from "@/types/football/football";
 import {
@@ -92,31 +91,32 @@ export default function GameDetailsScreen(
     );
   }, [params.data, params.game, props.game]);
 
-  const LEAGUE = (
+  const league = (
     game?.league?.code ??
     getRouteLeague(params.league) ??
     "nfl"
   ).toLowerCase();
-  const isCFB = LEAGUE === "cfb";
-  const isNFL = LEAGUE === "nfl";
+  const isCFB = league === "cfb";
+  const isNFL = league === "nfl";
 
   const rawGameId = game?.id ?? getRouteGameId(params.game);
   const parsedGameId = Number(rawGameId);
   const gameId = Number.isFinite(parsedGameId) ? parsedGameId : 0;
-  const { score, details, loading } = useFootballGameDetails(LEAGUE, gameId);
+  const { score, details, loading } = useFootballGameDetails(league, gameId);
 
   const chatDate = score?.date || game?.date;
   const gameDateObj = chatDate ? new Date(chatDate) : null;
-  const gameDate = safeDate(game?.date);
+  const startDate = game?.date || score?.date;
+  const gameDate = safeDate(startDate);
   const formattedDate = formatDate(gameDate);
   const formattedTime = formatTime(gameDate);
   const holidayLabel = getHolidayLabel(gameDate);
 
-  const home = game?.home;
-  const away = game?.away;
+  const home = game?.home ?? score?.home;
+  const away = game?.away ?? score?.away;
 
-  const homeId = home?.id ?? 0;
-  const awayId = away?.id ?? 0;
+  const homeId = Number(home?.id ?? 0);
+  const awayId = Number(away?.id ?? 0);
 
   const homeTeam =
     (isNFL
@@ -169,29 +169,26 @@ export default function GameDetailsScreen(
 
   const homeCode = home?.code ?? "";
   const awayCode = away?.code ?? "";
-  const homeName = home?.fullName ?? home?.shortName ?? home?.name ?? "";
-  const awayName = away?.fullName ?? away?.shortName ?? away?.name ?? "";
+  const homeName = game?.home?.fullName ?? home?.shortName ?? home?.name ?? "";
+  const awayName = game?.away?.fullName ?? away?.shortName ?? away?.name ?? "";
 
   const isHomeActive = homeTeam.isActive;
   const isAwayActive = awayTeam.isActive;
 
   const awayColor =
     awayTeam?.primaryColor ??
-    away?.primaryColor ??
+    game?.away?.primaryColor ??
     away?.secondaryColor ??
     Colors.midTone;
 
   const homeColor =
     homeTeam?.primaryColor ??
-    home?.primaryColor ??
+    game?.home?.primaryColor ??
     home?.secondaryColor ??
     Colors.midTone;
 
-  const { teamDetails: homeTeamDetails } = useTeams(LEAGUE, homeId);
-  const { teamDetails: awayTeamDetails } = useTeams(LEAGUE, awayId);
-
-  const homeLastGames = useLastFiveGames(homeId, "football", LEAGUE).games;
-  const awayLastGames = useLastFiveGames(awayId, "football", LEAGUE).games;
+  const { teamDetails: homeTeamDetails } = useTeams(league, homeId);
+  const { teamDetails: awayTeamDetails } = useTeams(league, awayId);
 
   const homeCoach = homeTeamDetails?.coach;
   const awayCoach = awayTeamDetails?.coach;
@@ -201,7 +198,7 @@ export default function GameDetailsScreen(
   const isFinal = isGameFinalStatus(score?.status);
   const gameNotificationsEnabled = isGameNotified(
     "football",
-    LEAGUE,
+    league,
     gameId,
     homeId,
     awayId,
@@ -228,20 +225,14 @@ export default function GameDetailsScreen(
     gameId,
     {
       sport: "football",
-      league: LEAGUE,
+      league: league,
       state: score?.status?.state ?? undefined,
-      date: game?.date ?? undefined,
+      date: startDate,
     },
     !dontShowDetails,
   );
   const isLoading =
-    loading ||
-    !game ||
-    !home ||
-    !away ||
-    !score ||
-    !details ||
-    predictionLoading;
+    loading || !home || !away || !score || !details || predictionLoading;
   const clock = status?.displayClock ?? "0:00";
   const period = formatPeriod({ period: status?.period });
   const rivalry = isCFB ? getCFBRivalry(homeId, awayId)?.name : null;
@@ -375,7 +366,7 @@ export default function GameDetailsScreen(
           homeColor={homeColor}
           awayColor={awayColor}
           isNeutralSite={neutralSite}
-          league={LEAGUE}
+          league={league}
           isNotified={gameNotificationsEnabled}
           onToggleNotifications={
             isFinal
@@ -383,7 +374,7 @@ export default function GameDetailsScreen(
               : () =>
                   openGameNotificationSettings(
                     "football",
-                    LEAGUE,
+                    league,
                     gameId,
                     homeId,
                     awayId,
@@ -393,7 +384,7 @@ export default function GameDetailsScreen(
       ),
     });
   }, [
-    LEAGUE,
+    league,
     away,
     awayId,
     awayCode,
@@ -422,8 +413,6 @@ export default function GameDetailsScreen(
     );
   }
 
-  if (!game) return <View />;
-
   return (
     <>
       <ScrollView
@@ -438,7 +427,7 @@ export default function GameDetailsScreen(
           isAwayActive={isAwayActive}
           // Game details
           headline={headline}
-          league={LEAGUE}
+          league={league}
           state={state}
           date={formattedDate}
           time={formattedTime}
@@ -495,7 +484,7 @@ export default function GameDetailsScreen(
               showPlay={Boolean(fieldPlay)}
               isDark={isDark}
               state={state}
-              league={LEAGUE}
+              league={league}
               neutralSite={neutralSite}
             />
 
@@ -505,7 +494,7 @@ export default function GameDetailsScreen(
               awayCode={awayCode}
               isDark={isDark}
               state={state}
-              league={LEAGUE}
+              league={league}
             />
 
             <FanPrediction
@@ -562,7 +551,7 @@ export default function GameDetailsScreen(
               opponentId={awayId}
               teamName={homeName || homeCode}
               opponentName={awayName || awayCode}
-              league={LEAGUE}
+              league={league}
               isDark={isDark}
             />
 
@@ -576,7 +565,7 @@ export default function GameDetailsScreen(
               homeCode={homeCode}
               isDark={isDark}
               state={state}
-              league={LEAGUE}
+              league={league}
             />
 
             <GameTeamStats
@@ -587,7 +576,7 @@ export default function GameDetailsScreen(
               homeName={homeCode}
               homeLogo={homeLogo}
               homeColor={homeColor}
-              league={LEAGUE}
+              league={league}
               state={state}
               isDark={isDark}
             />
@@ -600,7 +589,7 @@ export default function GameDetailsScreen(
               awayName={awayName}
               homeLogo={homeLogo}
               awayLogo={awayLogo}
-              league={LEAGUE}
+              league={league}
               isDark={isDark}
               state={state}
             />
@@ -627,7 +616,7 @@ export default function GameDetailsScreen(
               awayLogo={awayLogo}
               isDark={isDark}
               state={state}
-              league={LEAGUE}
+              league={league}
             />
 
             <TeamDrives
@@ -639,7 +628,7 @@ export default function GameDetailsScreen(
               awayCode={awayCode}
               homeLogo={homeLogo}
               awayLogo={awayLogo}
-              league={LEAGUE}
+              league={league}
               isDark={isDark}
               state={state}
             />
@@ -651,9 +640,8 @@ export default function GameDetailsScreen(
               awayCode={awayCode}
               homeLogo={homeLogo}
               awayLogo={awayLogo}
-              homeGames={homeLastGames}
-              awayGames={awayLastGames}
-              league={LEAGUE}
+              league={league}
+              sport={"football"}
               state={state}
               isDark={isDark}
             />
@@ -670,10 +658,12 @@ export default function GameDetailsScreen(
               awayLogo={awayLogo}
               isDark={isDark}
               state={state}
-              league={LEAGUE}
+              league={league}
             />
 
             <HeadCoaches
+              homeId={homeId}
+              awayId={awayId}
               homeCode={homeCode}
               awayCode={awayCode}
               homeCoach={homeCoach}
@@ -706,7 +696,7 @@ export default function GameDetailsScreen(
         <GameLiveChatOverlay
           context={{
             sport: "football",
-            league: LEAGUE,
+            league: league,
             date: gameDateObj.toJSON() ?? undefined,
           }}
           gameId={String(gameId)}

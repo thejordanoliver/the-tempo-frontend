@@ -34,12 +34,13 @@ import {
 } from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Image } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import BadgeUnlockedModal from "../components/Badges/BadgeUnlockedModal";
 import { CustomHeader } from "../components/CustomHeader";
+import { CurrentProfileContext } from "contexts/CurrentProfileContext";
 import { ProfileTabAvatarContext } from "contexts/ProfileTabAvatarContext";
 import ForegroundNotificationBanner from "../components/Notifications/ForegroundNotificationBanner";
 import { Colors } from "../constants/styles";
@@ -56,6 +57,7 @@ import {
 } from "../contexts/PreferencesContext";
 import { useBadgeRealtimeNotifications } from "../hooks/ForumHooks/useBadgeRealtimeNotifications";
 import { useAuth } from "../hooks/UserHooks/useAuth";
+import { useProfile } from "../hooks/UserHooks/useProfile";
 import { useBadgeNotificationStore } from "../store/badgeNotificationStore";
 import { clearAuthSession, getAccessToken } from "../utils/apiClient";
 import { preloadFollowing } from "services/followsApi";
@@ -134,6 +136,9 @@ function AppLayout() {
   const router = useScopedRouter();
 
   const { user, token, loadingUser } = useAuth();
+  const currentProfile = useProfile();
+  const { isLoading: loadingProfile, loadProfile } = currentProfile;
+  const preloadedSession = useRef<number | null>(null);
   const viewerId = user?.id == null ? null : String(user.id);
   const sessionVersion = getAuthSessionVersion();
   const profileImageUri = parseImageUrl(
@@ -168,6 +173,21 @@ function AppLayout() {
       }
 
       if (user || isPublicRoute) {
+        if (
+          checkingStoredSession &&
+          user &&
+          token &&
+          !isPublicRoute &&
+          pathname !== "/profile-loading"
+        ) {
+          if (preloadedSession.current !== sessionVersion) {
+            preloadedSession.current = sessionVersion;
+            void loadProfile();
+            return;
+          }
+          if (loadingProfile) return;
+        }
+
         if (isMounted) {
           setCheckingStoredSession(false);
         }
@@ -231,11 +251,16 @@ function AppLayout() {
       isMounted = false;
     };
   }, [
+    checkingStoredSession,
     clearCenterNotifications,
     isPublicRoute,
+    loadingProfile,
     loadingUser,
+    loadProfile,
     pathname,
     router,
+    sessionVersion,
+    token,
     user,
   ]);
 
@@ -368,9 +393,11 @@ function AppLayout() {
   );
 
   return (
-    <ProfileTabAvatarContext value={profileImageUri}>
-      {navigation}
-    </ProfileTabAvatarContext>
+    <CurrentProfileContext value={currentProfile}>
+      <ProfileTabAvatarContext value={profileImageUri}>
+        {navigation}
+      </ProfileTabAvatarContext>
+    </CurrentProfileContext>
   );
 }
 

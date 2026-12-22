@@ -15,7 +15,7 @@ export const SportsCardBackgroundStyles = StyleSheet.create({
   },
   backgroundLogo: {
     position: "relative",
-    right: -105,
+    right: -55,
     top: 0,
     height: "170%",
     aspectRatio: 1,
@@ -37,7 +37,7 @@ export const getSportsCardGradient = (
   colors: isDark
     ? [Colors.dark.itemBackground, `${Colors.dark.itemBackground}00`]
     : [Colors.light.itemBackground, "#eeeeee00"],
-  locations: [0.55, 1],
+  locations: [0.52, 1],
   start: { x: 0, y: 0 },
   end: { x: 1, y: 0 },
 });

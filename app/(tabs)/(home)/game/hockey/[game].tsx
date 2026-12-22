@@ -21,7 +21,6 @@ import { getMCHTeam, getMCHTeamLogo } from "@/constants/teamsMCH";
 import { getWCHTeam, getWCHTeamLogo } from "@/constants/teamsWCH";
 import { useLiveVotes } from "@/hooks/FanPredictionHooks/useLiveVotes";
 import { useHockeyGameDetails } from "@/hooks/HockeyHooks/useHockeyGameDetails";
-import { useLastFiveGames } from "@/hooks/useLastFiveGames";
 import useTeams from "@/hooks/useTeams";
 import { HockeyGameCardProps } from "@/types/hockey/hockey";
 import {
@@ -87,15 +86,15 @@ export default function GameDetailsScreen(
   const routeLeague =
     getFirstParam(params.league) ?? getFirstParam(params.leagueId);
 
-  const LEAGUE = routeGame?.league?.code ?? routeLeague ?? "nhl";
-  const isNHL = LEAGUE === "nhl";
-  const isMCH = LEAGUE === "mch";
+  const league = routeGame?.league?.code ?? routeLeague ?? "nhl";
+  const isNHL = league === "nhl";
+  const isMCH = league === "mch";
 
   const parsedGameId = Number(routeGame?.id ?? getFirstParam(params.game));
   const gameId =
     Number.isSafeInteger(parsedGameId) && parsedGameId > 0 ? parsedGameId : 0;
   const { details, score, warning, refresh } = useHockeyGameDetails(
-    LEAGUE,
+    league,
     gameId,
   );
   const game = useMemo(() => {
@@ -104,12 +103,12 @@ export default function GameDetailsScreen(
     return {
       id: Number(score.gameId),
       odds: score.odds,
-      league: { code: LEAGUE },
+      league: { code: league },
       date: score.date ?? "",
       home: { ...score.home, id: Number(score.home.id) },
       away: { ...score.away, id: Number(score.away.id) },
     };
-  }, [LEAGUE, routeGame, score]);
+  }, [league, routeGame, score]);
 
   const chatDate = score?.date || game?.date;
   const gameDateObj = chatDate ? new Date(chatDate) : null;
@@ -192,11 +191,8 @@ export default function GameDetailsScreen(
     home?.secondaryColor ??
     Colors.midTone;
 
-  const { teamDetails: homeTeamDetails } = useTeams(LEAGUE, homeId);
-  const { teamDetails: awayTeamDetails } = useTeams(LEAGUE, awayId);
-
-  const homeLastGames = useLastFiveGames(homeId, "hockey", LEAGUE).games;
-  const awayLastGames = useLastFiveGames(awayId, "hockey", LEAGUE).games;
+  const { teamDetails: homeTeamDetails } = useTeams(league, homeId);
+  const { teamDetails: awayTeamDetails } = useTeams(league, awayId);
 
   const homeCoach = homeTeamDetails?.coach;
   const awayCoach = awayTeamDetails?.coach;
@@ -208,7 +204,7 @@ export default function GameDetailsScreen(
   const isFinal = isGameFinalStatus(status);
   const gameNotificationsEnabled = isGameNotified(
     "hockey",
-    LEAGUE,
+    league,
     gameId,
     homeId,
     awayId,
@@ -236,7 +232,7 @@ export default function GameDetailsScreen(
     gameId,
     {
       sport: "hockey",
-      league: LEAGUE,
+      league: league,
       state: state ?? undefined,
       date: game?.date ?? undefined,
     },
@@ -321,7 +317,7 @@ export default function GameDetailsScreen(
           homeColor={homeColor}
           awayColor={awayColor}
           isNeutralSite={neutralSite}
-          league={LEAGUE}
+          league={league}
           isNotified={gameNotificationsEnabled}
           onToggleNotifications={
             isFinal
@@ -329,7 +325,7 @@ export default function GameDetailsScreen(
               : () =>
                   openGameNotificationSettings(
                     "hockey",
-                    LEAGUE,
+                    league,
                     gameId,
                     homeId,
                     awayId,
@@ -339,7 +335,7 @@ export default function GameDetailsScreen(
       ),
     });
   }, [
-    LEAGUE,
+    league,
     away,
     awayId,
     awayCode,
@@ -402,7 +398,7 @@ export default function GameDetailsScreen(
           isAwayActive={isAwayActive}
           // Game details
           headline={headline}
-          league={LEAGUE}
+          league={league}
           date={formattedDate}
           time={formattedTime}
           broadcast={broadcast}
@@ -453,7 +449,7 @@ export default function GameDetailsScreen(
               linescore={lineScore}
               homeCode={homeCode}
               awayCode={awayCode}
-              league={LEAGUE}
+              league={league}
               isDark={isDark}
               state={state}
             />
@@ -515,7 +511,7 @@ export default function GameDetailsScreen(
               awayColor={awayColor}
               homeLogo={homeLogo}
               awayLogo={awayLogo}
-              league={LEAGUE}
+              league={league}
               state={state}
             />
 
@@ -527,13 +523,13 @@ export default function GameDetailsScreen(
               homeName={homeCode}
               homeLogo={homeLogo}
               homeColor={homeColor}
-              league={LEAGUE}
+              league={league}
               state={state}
               isDark={isDark}
             />
 
             <GameSummary
-              league={LEAGUE}
+              league={league}
               plays={plays}
               isDark={isDark}
               homeId={homeId}
@@ -549,9 +545,8 @@ export default function GameDetailsScreen(
               awayCode={awayCode}
               homeLogo={homeLogo}
               awayLogo={awayLogo}
-              homeGames={homeLastGames}
-              awayGames={awayLastGames}
-              league={LEAGUE}
+              league={league}
+              sport={"hockey"}
               state={state}
               isDark={isDark}
             />
@@ -568,10 +563,12 @@ export default function GameDetailsScreen(
               awayLogo={awayLogo}
               isDark={isDark}
               state={state}
-              league={LEAGUE}
+              league={league}
             />
 
             <HeadCoaches
+              homeId={homeId}
+              awayId={awayId}
               homeCode={homeCode}
               awayCode={awayCode}
               homeCoach={homeCoach}
@@ -602,7 +599,7 @@ export default function GameDetailsScreen(
         <GameLiveChatOverlay
           context={{
             sport: "hockey",
-            league: LEAGUE,
+            league: league,
             date: gameDateObj.toJSON() ?? undefined,
           }}
           gameId={String(gameId)}

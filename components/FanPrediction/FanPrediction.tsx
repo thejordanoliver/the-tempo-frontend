@@ -11,10 +11,10 @@ import { FanPredictionStyles } from "@/styles/FanPredictionStyles/FanPredictionS
 import { useMemo, type ReactNode } from "react";
 import { Text, View, type ImageProps } from "react-native";
 import { formatPercentage, isSameTeamId } from "utils/games/fanPredictionVotes";
+import { canShowFanPrediction } from "utils/games/predictionAvailability";
 import FanPredictionFooter from "./FanPredictionFooter";
 import FanPredictionHeader from "./FanPredictionHeader";
 import FanPredictionSection from "./FanPredictionSection";
-import FanRankingsLink from "./FanRankingsLink";
 import PredictionCard from "./PredictionCard";
 
 type Props = FanPredictionInput & {
@@ -27,6 +27,7 @@ type Props = FanPredictionInput & {
 };
 
 export default function FanPrediction(props: Props) {
+  if (!canShowFanPrediction(props)) return null;
   return <FanPredictionContent {...props} />;
 }
 
@@ -74,11 +75,7 @@ function FanPredictionContent(props: Props) {
       : canVote && !hasPick
         ? "Pick a team to reveal fan votes"
         : subtitle || "Predictions are locked";
-  const voteDisabled =
-    (canVote && !scoring) ||
-    !canVote ||
-    userVote != null ||
-    submittingTeamId != null;
+  const voteDisabled = !canVote || hasPick || submittingTeamId != null;
 
   if (phase === "loading") {
     return (
@@ -95,18 +92,6 @@ function FanPredictionContent(props: Props) {
       >
         {children}
       </FanPredictionSkeleton>
-    );
-  }
-
-  if (phase === "error") {
-    return (
-      <FanPredictionSection showHeader={showHeader}>
-        {children}
-        <Text style={global.errorText}>
-          {errorMessage ?? "We couldn't load this poll."}
-        </Text>
-        <FanRankingsLink />
-      </FanPredictionSection>
     );
   }
 

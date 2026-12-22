@@ -62,45 +62,27 @@ type ProfileRequest = {
   controller: AbortController;
 };
 
-type PreparedProfile = {
-  version: number;
-  profile: ProfileSnapshot;
-};
-
-// This hands the loaded data to the next Profile screen without another fetch.
-let preparedProfile: PreparedProfile | null = null;
-
-function currentPreparation(preparation: PreparedProfile | null) {
-  return preparation && isAuthSessionCurrent(preparation.version)
-    ? preparation
-    : null;
-}
-
-export function useProfile({ prepareForNavigation = false } = {}) {
-  const [initialPreparation] = useState(() =>
-    prepareForNavigation ? null : currentPreparation(preparedProfile),
-  );
-  const [isLoading, setIsLoading] = useState(!initialPreparation);
-  const [profile, setProfile] = useState(
-    initialPreparation?.profile ?? emptyProfile,
-  );
+export function useProfile() {
+  const [isLoading, setIsLoading] = useState(true);
+  const [profile, setProfile] = useState(emptyProfile);
+  const [profileSessionVersion, setProfileSessionVersion] = useState<
+    number | null
+  >(null);
   const requestRef = useRef<ProfileRequest | null>(null);
-  const appliedPreparation = useRef(initialPreparation);
   const mounted = useRef(true);
 
   const resetProfile = useCallback(() => {
     requestRef.current?.controller.abort();
     requestRef.current = null;
-    appliedPreparation.current = null;
     setIsLoading(false);
     setProfile(emptyProfile);
+    setProfileSessionVersion(null);
   }, []);
 
   useEffect(() => {
     mounted.current = true;
     const unsubscribe = subscribeAuthSession(({ accessToken }) => {
       if (!accessToken) {
-        preparedProfile = null;
         resetProfile();
       }
     });
@@ -113,25 +95,8 @@ export function useProfile({ prepareForNavigation = false } = {}) {
   }, [resetProfile]);
 
   const loadProfile = useCallback(
-    async ({ refresh = false } = {}) => {
+    async ({ requireFresh = false } = {}) => {
       requestRef.current?.controller.abort();
-      requestRef.current = null;
-
-      if (!prepareForNavigation) {
-        const preparation =
-          currentPreparation(preparedProfile) ??
-          (refresh ? null : currentPreparation(appliedPreparation.current));
-        if (preparation) {
-          if (preparedProfile === preparation) preparedProfile = null;
-          appliedPreparation.current = preparation;
-          setProfile(preparation.profile);
-          setIsLoading(false);
-          return preparation.profile.currentUserId;
-        }
-      }
-
-      preparedProfile = null;
-      appliedPreparation.current = null;
       const request: ProfileRequest = {
         version: getAuthSessionVersion(),
         controller: new AbortController(),
@@ -153,6 +118,8 @@ export function useProfile({ prepareForNavigation = false } = {}) {
           "instagramHandle",
           "profileImage",
           "bannerImage",
+          "followersCount",
+          "followingCount",
         ]);
         if (!isCurrent()) return null;
         const cached = Object.fromEntries(values);
@@ -162,17 +129,21 @@ export function useProfile({ prepareForNavigation = false } = {}) {
           return null;
         }
 
-        if (!prepareForNavigation) {
-          setProfile((previous) => ({
-            ...previous,
+        const cachedUsername = parseString(cached.username);
+        if (!requireFresh && cachedUsername) {
+          setProfile({
             currentUserId: userId,
-            username: parseString(cached.username),
+            username: cachedUsername,
             fullName: parseString(cached.fullName),
             bio: parseString(cached.bio),
             instagramHandle: parseString(cached.instagramHandle),
             profileImage: parseImageUrl(cached.profileImage),
             bannerImage: parseImageUrl(cached.bannerImage),
-          }));
+            followersCount: Number(cached.followersCount) || 0,
+            followingCount: Number(cached.followingCount) || 0,
+          });
+          setProfileSessionVersion(request.version);
+          setIsLoading(false);
         }
 
         const { data } = await apiClient.get<ProfileResponse>(
@@ -194,7 +165,7 @@ export function useProfile({ prepareForNavigation = false } = {}) {
           followersCount: data.followersCount ?? 0,
           followingCount: data.followingCount ?? 0,
         };
-        if (prepareForNavigation && !nextProfile.username) {
+        if (requireFresh && !nextProfile.username) {
           throw new Error("Profile is missing a username");
         }
 
@@ -209,6 +180,8 @@ export function useProfile({ prepareForNavigation = false } = {}) {
               ["instagramHandle", nextProfile.instagramHandle ?? ""],
               ["profileImage", nextProfile.profileImage ?? ""],
               ["bannerImage", nextProfile.bannerImage ?? ""],
+              ["followersCount", String(nextProfile.followersCount)],
+              ["followingCount", String(nextProfile.followingCount)],
               [
                 "authUser",
                 JSON.stringify({
@@ -225,21 +198,25 @@ export function useProfile({ prepareForNavigation = false } = {}) {
         });
         if (!isCurrent()) return null;
 
-        if (prepareForNavigation) {
-          preparedProfile = { version: request.version, profile: nextProfile };
-        }
         setProfile(nextProfile);
+        setProfileSessionVersion(request.version);
         return userId;
       } catch (error) {
         if (!isCurrent()) return null;
         console.warn("[useProfile] Load failed:", error);
-        return prepareForNavigation ? null : userId;
+        return requireFresh ? null : userId;
       } finally {
         if (isCurrent()) setIsLoading(false);
       }
     },
-    [prepareForNavigation, resetProfile],
+    [resetProfile],
   );
 
-  return { isLoading, ...profile, loadProfile, resetProfile };
+  return {
+    isLoading,
+    ...profile,
+    profileSessionVersion,
+    loadProfile,
+    resetProfile,
+  };
 }

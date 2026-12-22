@@ -112,3 +112,74 @@ test("loads NFL and CFB matchup history and ignores the previous league's respon
     h.stop();
   }
 });
+
+test("falls back to CFB team codes in the series header and game rows", () => {
+  const h = sportsHookHarness();
+  const jsx = (type, props) => ({ type, props });
+  const westernMichigan = {
+    id: 2711,
+    name: "Western Michigan",
+    fullName: "Western Michigan Broncos",
+    code: null,
+  };
+  const texasState = {
+    id: 326,
+    name: "Texas State",
+    fullName: "Texas State Bobcats",
+    code: " ",
+  };
+
+  Object.assign(h.modules, {
+    "react/jsx-runtime": { jsx, jsxs: jsx },
+    "react-native": { FlatList: "FlatList", View: "View" },
+    "components/Headings/HeadingTwo": "HeadingTwo",
+    "components/ListStatus": "ListStatus",
+    "components/Skeletons/primitives/SkeletonBlock": "SkeletonBlock",
+    "styles/GameDetailStyles/MatchupHistoryStyles": {
+      MatchupHistoryStyles: {},
+    },
+    "hooks/FootballHooks/useFootballMatchupHistory": {
+      useFootballMatchupHistory: () => ({
+        games: [],
+        teamInfo: westernMichigan,
+        opponentInfo: texasState,
+        seriesRecord: {
+          team_wins: 0,
+          opponent_wins: 0,
+          ties: 0,
+          total_games: 0,
+        },
+      }),
+    },
+    "./MatchupHistoryGame": "MatchupHistoryGame",
+    "./MatchupHistorySeriesRecord": "MatchupHistorySeriesRecord",
+  });
+
+  const { default: MatchupHistory } = h.load(
+    "components/Sports/Football/GameDetails/MatchupHistory/index.tsx",
+  );
+  const section = MatchupHistory({
+    teamId: 2711,
+    opponentId: 326,
+    league: "cfb",
+    isDark: false,
+  });
+  const list = section.props.children[1];
+  const header = list.props.ListHeaderComponent;
+  assert.equal(header.props.homeTeam.code, "WMU");
+  assert.equal(header.props.awayTeam.code, "TXST");
+
+  const row = list.props.renderItem({
+    item: { game_id: "1", home: westernMichigan, away: texasState },
+  });
+  assert.equal(row.props.game.home.code, "WMU");
+  assert.equal(row.props.game.away.code, "TXST");
+  const apiCode = list.props.renderItem({
+    item: {
+      game_id: "2",
+      home: westernMichigan,
+      away: { ...texasState, code: " TS " },
+    },
+  });
+  assert.equal(apiCode.props.game.away.code, "TS");
+});

@@ -1,6 +1,6 @@
 import { Colors, Fonts, gameDetailTeamLogo } from "constants/styles";
 import { StyleSheet } from "react-native";
-export const lastFiveGameStyles = (isDark: boolean) => {
+export const LastFiveGameStyles = (isDark: boolean) => {
   const baseTextColor = isDark ? Colors.white : Colors.black;
 
   return {

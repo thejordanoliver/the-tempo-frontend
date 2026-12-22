@@ -96,18 +96,15 @@ export const OddsStyles = (isDark: boolean) => {
       ...shared.textMedium,
       fontFamily: Fonts.SEMIBOLD,
       fontSize: 15,
-      textAlign: "center",
       fontVariant: ["tabular-nums"],
     },
     price: {
       ...shared.text,
       fontSize: 13,
-      textAlign: "center",
     },
     opening: {
       ...shared.caption,
       fontSize: 11,
-      textAlign: "center",
     },
     unavailable: { color: theme.secondaryText },
     footer: {

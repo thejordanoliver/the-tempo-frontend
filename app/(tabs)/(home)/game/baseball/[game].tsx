@@ -38,7 +38,6 @@ import {
   type BaseballPlay,
   useBaseballGameDetails,
 } from "hooks/BaseballHooks/useBaseballGameDetails";
-import { useLastFiveGames } from "hooks/useLastFiveGames";
 import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
 import { useScrollFade } from "hooks/useScrollFade";
 import { useWeather } from "hooks/useWeather";
@@ -85,18 +84,18 @@ export default function GameDetailsScreen(
 
   const routeLeague =
     getFirstParam(params.league) ?? getFirstParam(params.leagueId);
-  const LEAGUE =
+  const league =
     routeGame?.league?.code ??
     (routeLeague && ["mlb", "cb", "sb"].includes(routeLeague)
       ? routeLeague
       : "mlb");
-  const isCB = LEAGUE === "cb";
-  const isSB = LEAGUE === "sb";
+  const isCB = league === "cb";
+  const isSB = league === "sb";
   const parsedGameId = Number(routeGame?.id ?? getFirstParam(params.game));
   const gameId =
     Number.isFinite(parsedGameId) && parsedGameId > 0 ? parsedGameId : 0;
 
-  const { details, score } = useBaseballGameDetails(LEAGUE, gameId);
+  const { details, score } = useBaseballGameDetails(league, gameId);
 
   // Home Screen widgets open with an id and league, without a serialized card.
   const game = useMemo(() => {
@@ -105,7 +104,7 @@ export default function GameDetailsScreen(
     return {
       id: Number(score.gameId),
       odds: score.odds,
-      league: { code: LEAGUE },
+      league: { code: league },
       date: score.date,
       headline: details?.headline,
       attendance: details?.attendance,
@@ -122,7 +121,7 @@ export default function GameDetailsScreen(
         secondaryColor: undefined,
       },
     };
-  }, [LEAGUE, details?.attendance, details?.headline, routeGame, score]);
+  }, [league, details?.attendance, details?.headline, routeGame, score]);
 
   const chatDate = score?.date || game?.date;
   const gameDateObj = chatDate ? new Date(chatDate) : null;
@@ -208,10 +207,8 @@ export default function GameDetailsScreen(
     home?.secondaryColor ??
     Colors.midTone;
 
-  const { teamDetails: homeTeamDetails } = useTeams(LEAGUE, homeId);
-  const { teamDetails: awayTeamDetails } = useTeams(LEAGUE, awayId);
-  const homeLastGames = useLastFiveGames(homeId, "baseball", LEAGUE).games;
-  const awayLastGames = useLastFiveGames(awayId, "baseball", LEAGUE).games;
+  const { teamDetails: homeTeamDetails } = useTeams(league, homeId);
+  const { teamDetails: awayTeamDetails } = useTeams(league, awayId);
 
   const homeCoach = homeTeamDetails?.coach;
   const awayCoach = awayTeamDetails?.coach;
@@ -222,7 +219,7 @@ export default function GameDetailsScreen(
   const isFinal = isGameFinalStatus(score?.status);
   const gameNotificationsEnabled = isGameNotified(
     "baseball",
-    LEAGUE,
+    league,
     gameId,
     homeId,
     awayId,
@@ -243,7 +240,7 @@ export default function GameDetailsScreen(
   const isForfeited = gameStatusDescription === "Forfeit";
   const dontShowDetails =
     isCanceled || isPostponed || isSuspended || isForfeited;
-    
+
   const {
     votes: liveVotes,
     castVote: castLiveVote,
@@ -257,7 +254,7 @@ export default function GameDetailsScreen(
     gameId,
     {
       sport: "baseball",
-      league: LEAGUE,
+      league: league,
       state: score?.status?.state ?? undefined,
       date: game?.date ?? undefined,
     },
@@ -359,7 +356,7 @@ export default function GameDetailsScreen(
           homeColor={homeColor}
           awayColor={awayColor}
           isNeutralSite={neutralSite}
-          league={LEAGUE}
+          league={league}
           isNotified={gameNotificationsEnabled}
           onToggleNotifications={
             isFinal
@@ -367,7 +364,7 @@ export default function GameDetailsScreen(
               : () =>
                   openGameNotificationSettings(
                     "baseball",
-                    LEAGUE,
+                    league,
                     gameId,
                     homeId,
                     awayId,
@@ -377,7 +374,7 @@ export default function GameDetailsScreen(
       ),
     });
   }, [
-    LEAGUE,
+    league,
     awayCode,
     awayId,
     game,
@@ -420,7 +417,7 @@ export default function GameDetailsScreen(
           isAwayActive={isAwayActive}
           // Game details
           headline={headline}
-          league={LEAGUE}
+          league={league}
           state={state}
           date={formattedDate}
           time={formattedTime}
@@ -482,7 +479,7 @@ export default function GameDetailsScreen(
               homeErrors={homeErrors}
               isDark={isDark}
               state={state}
-              league={LEAGUE}
+              league={league}
             />
 
             <FanPrediction
@@ -548,7 +545,7 @@ export default function GameDetailsScreen(
               homeName={homeCode}
               homeLogo={homeLogo}
               homeColor={homeColor}
-              league={LEAGUE}
+              league={league}
               state={state}
               isDark={isDark}
             />
@@ -584,9 +581,8 @@ export default function GameDetailsScreen(
               awayCode={awayCode}
               homeLogo={homeLogo}
               awayLogo={awayLogo}
-              homeGames={homeLastGames}
-              awayGames={awayLastGames}
-              league={LEAGUE}
+              league={league}
+              sport={"baseball"}
               state={state}
               isDark={isDark}
             />
@@ -601,10 +597,12 @@ export default function GameDetailsScreen(
               awayLogo={awayLogo}
               isDark={isDark}
               state={state}
-              league={LEAGUE}
+              league={league}
             />
 
             <HeadCoaches
+              homeId={homeId}
+              awayId={awayId}
               homeCode={homeCode}
               awayCode={awayName}
               homeCoach={homeCoach}
@@ -635,7 +633,7 @@ export default function GameDetailsScreen(
         <GameLiveChatOverlay
           context={{
             sport: "baseball",
-            league: LEAGUE,
+            league: league,
             date: gameDateObj.toJSON() ?? undefined,
           }}
           gameId={String(gameId)}

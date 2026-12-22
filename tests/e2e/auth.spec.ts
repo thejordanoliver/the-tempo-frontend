@@ -127,6 +127,50 @@ test("fast sign-in shows the profile loader for about a second", async ({
   expect(timeShown).toBeGreaterThanOrEqual(900);
 });
 
+test("a restored session loads the profile before the tab is opened", async ({
+  page,
+}) => {
+  const responses: Record<string, ProfileFixture | Promise<ProfileFixture>> = {
+    [profilePath]: { json: { ...loginUser, followersCount: 12 } },
+  };
+  await prepareProfileLogin(page, responses);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+
+  const refresh = Promise.withResolvers<ProfileFixture>();
+  responses[profilePath] = refresh.promise;
+  const profileRequest = page.waitForRequest(
+    (request) => new URL(request.url()).pathname === profilePath,
+  );
+  try {
+    await page.goto("/");
+    await profileRequest;
+    await page.getByRole("tab", { name: "Go to Profile tab" }).click();
+
+    await expect(page.getByTestId("skeleton-profile-screen")).toHaveCount(0);
+    await expect(
+      page.getByText(loginUser.fullName, { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "12 Followers" }),
+    ).toBeVisible();
+  } finally {
+    refresh.resolve({
+      json: {
+        ...loginUser,
+        fullName: "Refreshed Tempo Fan",
+        followersCount: 13,
+      },
+    });
+  }
+  await expect(
+    page.getByText("Refreshed Tempo Fan", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "13 Followers" }),
+  ).toBeVisible();
+});
+
 test("a failed profile request can be retried without signing in again", async ({
   page,
 }) => {

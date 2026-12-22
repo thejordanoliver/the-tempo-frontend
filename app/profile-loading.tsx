@@ -1,10 +1,10 @@
 import CustomActivityIndicator from "components/CustomActivityIndicator";
 import { AuthLink, AuthSubmitButton } from "components/Forms/AuthFormControls";
 import AuthFormLayout from "components/Forms/AuthFormLayout";
+import { useCurrentProfile } from "contexts/CurrentProfileContext";
 import { usePreferences } from "contexts/PreferencesContext";
 import { useScopedRouter } from "hooks/useScopedRouter";
 import { useAuth } from "hooks/UserHooks/useAuth";
-import { useProfile } from "hooks/UserHooks/useProfile";
 import { useProfileFavorites } from "hooks/UserHooks/useProfileFavorites";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
@@ -25,18 +25,28 @@ export default function ProfileLoadingScreen() {
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [elapsedAttempt, setElapsedAttempt] = useState(-1);
-  const { currentUserId, isLoading, loadProfile } = useProfile({
-    prepareForNavigation: true,
-  });
+  const [result, setResult] = useState<{
+    attempt: number;
+    userId: number | null;
+  } | null>(null);
+  const { loadProfile } = useCurrentProfile();
+  const finished = result?.attempt === attempt;
+  const currentUserId = finished ? result.userId : null;
   const { waitingForFavorites } = useProfileFavorites(currentUserId);
 
   useEffect(() => {
+    let active = true;
     const timer = setTimeout(
       () => setElapsedAttempt(attempt),
       MINIMUM_LOADING_MS,
     );
-    void loadProfile();
-    return () => clearTimeout(timer);
+    void loadProfile({ requireFresh: true }).then((userId) => {
+      if (active) setResult({ attempt, userId });
+    });
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [attempt, loadProfile]);
 
   const hasShownLongEnough = elapsedAttempt === attempt;
@@ -44,7 +54,6 @@ export default function ProfileLoadingScreen() {
   useEffect(() => {
     if (
       hasShownLongEnough &&
-      !isLoading &&
       !waitingForFavorites &&
       currentUserId !== null &&
       isAuthSessionCurrent(sessionVersion)
@@ -54,13 +63,12 @@ export default function ProfileLoadingScreen() {
   }, [
     currentUserId,
     hasShownLongEnough,
-    isLoading,
     router,
     sessionVersion,
     waitingForFavorites,
   ]);
 
-  const failed = hasShownLongEnough && !isLoading && currentUserId === null;
+  const failed = hasShownLongEnough && finished && currentUserId === null;
 
   return (
     <AuthFormLayout includeTopInset contentContainerStyle={styles.content}>

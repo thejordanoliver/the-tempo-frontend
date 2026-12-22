@@ -4,11 +4,9 @@ import { RecruitingTeamCardStyles } from "@/styles/PlayerStyles/RecruitStyles";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors } from "constants/styles";
 import { getCFBTeamLogo } from "constants/teamsCFB";
-import { LinearGradient } from "expo-linear-gradient";
 import { memo } from "react";
-import { Image, Text, View } from "react-native";
-import { getSportsCardGradient } from "styles/SportsCardBackgroundStyles";
-import RecruitingCardLogo from "./RecruitingCardLogo";
+import { Text, View } from "react-native";
+import RecruitingCardBackground from "./RecruitingCardBackground";
 
 export type RecruitingTeamCardData = Pick<
   RecruitTeamRanking,
@@ -67,19 +65,10 @@ const RecruitingTeamCard = memo(function RecruitingTeamCard({
 
   return (
     <View style={styles.cardWrapper}>
-      {logo && (
-        <RecruitingCardLogo animationIndex={animationIndex}>
-          <Image
-            source={logo}
-            style={styles.backgroundLogo}
-            resizeMode="contain"
-          />
-        </RecruitingCardLogo>
-      )}
-
-      <LinearGradient
-        {...getSportsCardGradient(isDark)}
-        style={styles.cardGradient}
+      <RecruitingCardBackground
+        logo={logo}
+        isDark={isDark}
+        animationIndex={animationIndex}
       />
 
       <View style={styles.cardContent}>

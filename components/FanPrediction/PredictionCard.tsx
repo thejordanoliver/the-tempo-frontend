@@ -158,13 +158,6 @@ function PredictionCard({
                 </Text>
               </View>
             )}
-            {!showPercent && disabled && (
-              <View style={styles.matchupAction}>
-                <Text numberOfLines={1} style={styles.matchupActionText}>
-                  Picks unavailable
-                </Text>
-              </View>
-            )}
           </>
         ) : (
           <>

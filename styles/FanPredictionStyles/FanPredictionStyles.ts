@@ -164,17 +164,6 @@ export const FanPredictionStyles = (isDark: boolean) =>
       lineHeight: 24,
       color: isDark ? Colors.dark.text : Colors.light.text,
     },
-    matchupAction: {
-      flexDirection: "row",
-      alignItems: "center",
-      minHeight: 36,
-    },
-    matchupActionText: {
-      flexShrink: 1,
-      fontFamily: Fonts.BOLD,
-      fontSize: 20,
-      color: isDark ? Colors.dark.text : Colors.light.text,
-    },
     selectionRing: {
       width: 14,
       height: 14,

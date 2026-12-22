@@ -1,6 +1,24 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useState, type ReactNode } from "react";
-import { Animated, Easing, View } from "react-native";
-import { SportsCardBackgroundStyles } from "styles/SportsCardBackgroundStyles";
+import {
+  Animated,
+  Easing,
+  Image,
+  StyleSheet,
+  View,
+  type ImageSourcePropType,
+} from "react-native";
+import {
+  getSportsCardGradient,
+  SportsCardBackgroundStyles,
+} from "styles/SportsCardBackgroundStyles";
+
+const styles = StyleSheet.create({
+  logo: {
+    ...SportsCardBackgroundStyles.backgroundLogo,
+    height: 240,
+  },
+});
 
 function AnimatedLogo({
   index,
@@ -47,18 +65,31 @@ function AnimatedLogo({
   );
 }
 
-export default function RecruitingCardLogo({
+export default function RecruitingCardBackground({
+  logo,
+  isDark,
   animationIndex,
-  children,
 }: {
+  logo: ImageSourcePropType | null;
+  isDark: boolean;
   animationIndex?: number;
-  children: ReactNode;
 }) {
-  if (animationIndex === undefined) {
-    return (
-      <View style={SportsCardBackgroundStyles.logoContainer}>{children}</View>
-    );
-  }
+  const image = logo ? (
+    <Image source={logo} style={styles.logo} resizeMode="contain" />
+  ) : null;
 
-  return <AnimatedLogo index={animationIndex}>{children}</AnimatedLogo>;
+  return (
+    <>
+      {image &&
+        (animationIndex === undefined ? (
+          <View style={SportsCardBackgroundStyles.logoContainer}>{image}</View>
+        ) : (
+          <AnimatedLogo index={animationIndex}>{image}</AnimatedLogo>
+        ))}
+      <LinearGradient
+        {...getSportsCardGradient(isDark)}
+        style={SportsCardBackgroundStyles.cardGradient}
+      />
+    </>
+  );
 }

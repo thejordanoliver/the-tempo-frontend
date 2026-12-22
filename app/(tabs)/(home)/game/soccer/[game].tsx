@@ -16,7 +16,6 @@ import SoccerPlayByPlay from "@/components/Sports/Soccer/GameDetails/SoccerPlayB
 import { getSOCCTeam, getSOCCTeamLogo } from "@/constants/teamsSOCC";
 import { useLiveVotes } from "@/hooks/FanPredictionHooks/useLiveVotes";
 import { useSoccerGameDetails } from "@/hooks/SoccerHooks/useSoccerGameDetails";
-import { useLastFiveGames } from "@/hooks/useLastFiveGames";
 import { SoccerGameCardProps } from "@/types/soccer/soccer";
 import {
   formatDate,
@@ -43,7 +42,11 @@ import {
   formatVenueAddress,
   getBroadcastDisplay,
 } from "utils/games/games";
-import { parseGameParam } from "utils/navigation/gameRouteParams";
+import {
+  getRouteGameId,
+  getRouteLeague,
+  parseGameParam,
+} from "utils/navigation/gameRouteParams";
 
 type RouteParams = {
   game?: string | string[];
@@ -73,10 +76,14 @@ export default function GameDetailsScreen(
     );
   }, [params.data, params.game, props.game]);
 
-  const LEAGUE = game?.league?.code ?? "soccer";
-  const gameId = game?.id ?? 0;
+  const league =
+    game?.league?.code ?? getRouteLeague(params.league) ?? "soccer";
+  const routeGameId = Number(getRouteGameId(params.game));
+  const gameId =
+    game?.id ??
+    (Number.isSafeInteger(routeGameId) && routeGameId > 0 ? routeGameId : 0);
 
-  const { details, score } = useSoccerGameDetails(LEAGUE, gameId);
+  const { details, score } = useSoccerGameDetails(league, gameId);
   const chatDate = score?.date || game?.date;
   const gameDateObj = chatDate ? new Date(chatDate) : null;
   const gameDate = safeDate(score?.date);
@@ -84,8 +91,8 @@ export default function GameDetailsScreen(
   const formattedTime = formatTime(gameDate);
   const holidayLabel = getHolidayLabel(gameDate);
 
-  const home = game?.home;
-  const away = game?.away;
+  const home = game?.home ?? score?.home;
+  const away = game?.away ?? score?.away;
 
   const homeId = Number(home?.id ?? 0);
   const awayId = Number(away?.id ?? 0);
@@ -98,14 +105,14 @@ export default function GameDetailsScreen(
 
   const awayColor =
     awayTeam?.primaryColor ??
-    away?.primaryColor ??
-    away?.secondaryColor ??
+    game?.away?.primaryColor ??
+    game?.away?.secondaryColor ??
     Colors.midTone;
 
   const homeColor =
     homeTeam?.primaryColor ??
-    home?.primaryColor ??
-    home?.secondaryColor ??
+    game?.home?.primaryColor ??
+    game?.home?.secondaryColor ??
     Colors.midTone;
 
   const isHomeNational = homeTeam.isNational;
@@ -131,9 +138,6 @@ export default function GameDetailsScreen(
     awayTeam.id === emptyAwayTeam.id
       ? emptyAwayTeam.logo
       : getSOCCTeamLogo(awayId, true);
-
-  const homeLastGames = useLastFiveGames(homeId, "soccer", LEAGUE).games;
-  const awayLastGames = useLastFiveGames(awayId, "soccer", LEAGUE).games;
 
   const headline = details?.headline ?? holidayLabel;
   const broadcasts = getBroadcastDisplay(details?.broadcasts);
@@ -166,14 +170,13 @@ export default function GameDetailsScreen(
     gameId,
     {
       sport: "soccer",
-      league: LEAGUE,
+      league: league,
       state: score?.status?.state ?? undefined,
-      date: game?.date ?? undefined,
+      date: game?.date || score?.date,
     },
     !dontShowDetails,
   );
-  const isLoading =
-    !score || !details || !game || !home || !away || predictionLoading;
+  const isLoading = !score || !details || !home || !away || predictionLoading;
   const teamStats = score?.teamStats;
   const lineScore = score?.periodScores?.length
     ? {
@@ -241,7 +244,7 @@ export default function GameDetailsScreen(
       ),
     });
   }, [
-    LEAGUE,
+    league,
     details,
     score,
     away,
@@ -283,7 +286,7 @@ export default function GameDetailsScreen(
           isAwayActive={awayTeam.isActive}
           // Game details
           headline={headline}
-          league={LEAGUE}
+          league={league}
           state={state}
           date={formattedDate}
           time={formattedTime}
@@ -339,7 +342,7 @@ export default function GameDetailsScreen(
               awayCode={awayCode}
               isDark={isDark}
               state={state}
-              league={LEAGUE}
+              league={league}
             />
 
             <FanPrediction
@@ -421,7 +424,7 @@ export default function GameDetailsScreen(
               homeColor={homeColor}
               isDark={isDark}
               state={state}
-              league={LEAGUE}
+              league={league}
             />
 
             <SoccerKeyEvents
@@ -447,9 +450,8 @@ export default function GameDetailsScreen(
               awayCode={awayCode}
               homeLogo={homeLogo}
               awayLogo={awayLogo}
-              homeGames={homeLastGames}
-              awayGames={awayLastGames}
-              league={"soccer"}
+              league={league}
+              sport={"basketball"}
               state={state}
               isDark={isDark}
             />
@@ -472,7 +474,7 @@ export default function GameDetailsScreen(
         <GameLiveChatOverlay
           context={{
             sport: "soccer",
-            league: LEAGUE,
+            league: league,
             date: gameDateObj.toJSON() ?? undefined,
           }}
           gameId={String(gameId)}

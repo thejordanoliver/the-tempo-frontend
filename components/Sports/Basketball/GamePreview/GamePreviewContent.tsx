@@ -1,8 +1,7 @@
 import {
-  BoxScore,
   BasketballPlayByPlay,
+  BoxScore,
   GameLeaders,
-  Venue,
   GameTeamStats,
   HeadCoaches,
   Highlights,
@@ -10,16 +9,17 @@ import {
   LineScore,
   MatchupPredictor,
   Officials,
+  Venue,
 } from "@/components/Sports/Basketball/GameDetails";
 import { Official } from "@/hooks/FootballHooks/useFootballGameDetails";
+import { GamePreviewModalStyles } from "@/styles/ModalsStyles/GamePreviewModalStyles";
 import type { Coach } from "@/types/team";
+import { Highlight } from "@/types/types";
+import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import type {
   GameStatus,
   Play,
 } from "hooks/BasketballHooks/useBasketballGameDetails";
-import { GamePreviewModalStyles } from "@/styles/ModalsStyles/GamePreviewModalStyles";
-import { Highlight } from "@/types/types";
-import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import React from "react";
 import { View } from "react-native";
 import { LastFiveGame } from "../GameDetails/LastFiveGames";
@@ -201,15 +201,17 @@ export default function GamePreviewContent({
           awayCode={awayCode}
           homeLogo={homeLogo}
           awayLogo={awayLogo}
-          homeGames={homeLastGames}
-          awayGames={awayLastGames}
           league={league}
+          sport={"basketball"}
           state={state}
           isDark={isDark}
         />
+
         <Highlights highlights={highlights} isDark={isDark} />
 
         <HeadCoaches
+          homeId={homeId}
+          awayId={awayId}
           homeCode={homeCode}
           awayCode={awayCode}
           homeCoach={homeCoach}

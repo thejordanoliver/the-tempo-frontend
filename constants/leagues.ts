@@ -160,6 +160,7 @@ export const LEAGUE_CONFIG = {
     logoLight: MCVBLogo,
     route: "/league/volleyball",
   },
+
   wcvb: {
     id: "wcvb",
     shortName: "W. College Volleyball",
@@ -171,6 +172,7 @@ export const LEAGUE_CONFIG = {
     logoLight: WCVBLogo,
     route: "/league/volleyball",
   },
+  
   mcbb: {
     id: "mcbb",
     shortName: "M. College Basketball",

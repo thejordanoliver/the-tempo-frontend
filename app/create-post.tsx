@@ -32,7 +32,6 @@ import PollEditorModal from "../components/Forum/PollEditorModal";
 import PostDestinationModal from "../components/Forum/PostDestinationModal";
 import VideoEditorModal from "../components/Forum/VideoEditorModal";
 import { GiphySearchModal } from "../components/Messages/GiphySearchModal";
-import { LEAGUE_CONFIG } from "../constants/leagues";
 import { useFavoriteTeamsContext } from "../contexts/FavoriteTeamsContext";
 import { usePreferences } from "../contexts/PreferencesContext";
 import { useCreatePost } from "../hooks/ForumHooks/useCreatePost";
@@ -44,22 +43,9 @@ import type {
   ForumPostDestination,
 } from "../types/forum";
 import {
-  normalizeForumPostLeague,
+  getForumPostDestinationLabel,
   parseForumPostDestinationParams,
 } from "../utils/forums/forumPostDestination";
-
-const SOCCER_FORUM_LEAGUES = new Set([
-  "bundesliga",
-  "champions",
-  "epl",
-  "europa",
-  "fifa",
-  "fifaw",
-  "leaguescup",
-  "mls",
-  "msoc",
-  "wsoc",
-]);
 
 // ═══════════════════════════════════════════════════════════════════════════
 // COMPONENT
@@ -153,25 +139,10 @@ export default function CreatePostScreen() {
   const charCount = newPostText.length;
   const charLimit = 5000;
   const charsRemaining = charLimit - charCount;
-  const destinationLabel = useMemo(() => {
-    if (!destination) return "Choose destination";
-
-    const leagueLabel = LEAGUE_CONFIG[destination.league].shortName;
-    if (destination.kind === "league") return leagueLabel;
-
-    const team = allTeams.find((candidate) => {
-      if (String(candidate.id) !== destination.teamId) return false;
-
-      const candidateLeague = normalizeForumPostLeague(candidate.league);
-      return (
-        candidateLeague === destination.league ||
-        (candidate.league.toLowerCase() === "socc" &&
-          SOCCER_FORUM_LEAGUES.has(destination.league))
-      );
-    });
-
-    return team?.fullName ?? team?.name ?? `${leagueLabel} team`;
-  }, [allTeams, destination]);
+  const destinationLabel = useMemo(
+    () => getForumPostDestinationLabel(destination, allTeams),
+    [allTeams, destination],
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
   // LAYOUT EFFECT

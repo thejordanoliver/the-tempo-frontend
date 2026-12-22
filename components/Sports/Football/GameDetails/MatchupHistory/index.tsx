@@ -1,8 +1,8 @@
 import HeadingTwo from "components/Headings/HeadingTwo";
 import ListStatus from "components/ListStatus";
 import SkeletonBlock from "components/Skeletons/primitives/SkeletonBlock";
-import { getCFBTeamLogo } from "constants/teamsCFB";
-import { getNFLTeamLogo } from "constants/teamsNFL";
+import { getCFBTeam, getCFBTeamLogo } from "constants/teamsCFB";
+import { getNFLTeam, getNFLTeamLogo } from "constants/teamsNFL";
 import {
   type FootballMatchupGameType,
   useFootballMatchupHistory,
@@ -55,7 +55,12 @@ export default function MatchupHistory({
 
   if (!historyLeague) return null;
 
+  const getTeam = historyLeague === "cfb" ? getCFBTeam : getNFLTeam;
   const getTeamLogo = historyLeague === "cfb" ? getCFBTeamLogo : getNFLTeamLogo;
+  const getTeamCode = (
+    id: string | number | null,
+    code: string | null | undefined,
+  ) => code?.trim() || (id === null ? null : (getTeam(id)?.code ?? null));
 
   const emptyState =
     loading || refreshing ? (
@@ -87,7 +92,17 @@ export default function MatchupHistory({
         keyExtractor={(game) => game.game_id}
         renderItem={({ item }) => (
           <MatchupHistoryGame
-            game={item}
+            game={{
+              ...item,
+              away: {
+                ...item.away,
+                code: getTeamCode(item.away.id, item.away.code),
+              },
+              home: {
+                ...item.home,
+                code: getTeamCode(item.home.id, item.home.code),
+              },
+            }}
             awayLogo={getTeamLogo(item.away.id ?? undefined, isDark)}
             homeLogo={getTeamLogo(item.home.id ?? undefined, isDark)}
             isDark={isDark}
@@ -103,7 +118,7 @@ export default function MatchupHistory({
                 logo: getTeamLogo(teamInfo?.id ?? teamId, isDark),
                 name:
                   teamInfo?.fullName || teamInfo?.name || teamName || "Team",
-                code: teamInfo?.code,
+                code: getTeamCode(teamInfo?.id ?? teamId, teamInfo?.code),
               }}
               awayTeam={{
                 logo: getTeamLogo(opponentInfo?.id ?? opponentId, isDark),
@@ -112,7 +127,10 @@ export default function MatchupHistory({
                   opponentInfo?.name ||
                   opponentName ||
                   "Opponent",
-                code: opponentInfo?.code,
+                code: getTeamCode(
+                  opponentInfo?.id ?? opponentId,
+                  opponentInfo?.code,
+                ),
               }}
               isDark={isDark}
             />

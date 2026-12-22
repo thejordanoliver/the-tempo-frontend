@@ -29,7 +29,6 @@ import { getWNBATeam, getWNBATeamLogo } from "@/constants/teamsWNBA";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { useBasketballGameDetails } from "@/hooks/BasketballHooks/useBasketballGameDetails";
 import { useLiveVotes } from "@/hooks/FanPredictionHooks/useLiveVotes";
-import { useLastFiveGames } from "@/hooks/useLastFiveGames";
 import useTeams from "@/hooks/useTeams";
 import { useWeather } from "@/hooks/useWeather";
 import type { BasketballGameCardProps } from "@/types/basketball/basketball";
@@ -92,33 +91,34 @@ export default function GameDetailsScreen(
     );
   }, [params.data, params.game, props.game]);
 
-  const LEAGUE = (
+  const league = (
     game?.league?.code ??
     getRouteLeague(params.league) ??
     "nba"
   ).toLowerCase();
 
-  const isWNBA = LEAGUE === "wnba";
-  const isWCBB = LEAGUE === "wcbb";
-  const isMCBB = LEAGUE === "mcbb";
-  const isGLEAGUE = LEAGUE === "gleague";
+  const isWNBA = league === "wnba";
+  const isWCBB = league === "wcbb";
+  const isMCBB = league === "mcbb";
+  const isGLEAGUE = league === "gleague";
 
   const rawGameId = game?.id ?? getRouteGameId(params.game);
   const parsedGameId = Number(rawGameId);
   const gameId = Number.isFinite(parsedGameId) ? parsedGameId : 0;
-  const { details, score } = useBasketballGameDetails(LEAGUE, gameId);
+  const { details, score } = useBasketballGameDetails(league, gameId);
 
   const chatDate = score?.date || game?.date;
   const gameDateObj = chatDate ? new Date(chatDate) : null;
-  const gameDate = safeDate(game?.date);
+  const startDate = game?.date || score?.date;
+  const gameDate = safeDate(startDate);
   const formattedDate = formatDate(gameDate);
   const formattedTime = formatTime(gameDate);
   const holidayLabel = getHolidayLabel(gameDate);
 
-  const home = game?.home;
-  const away = game?.away;
-  const homeId = home?.id ?? 0;
-  const awayId = away?.id ?? 0;
+  const home = game?.home ?? score?.home;
+  const away = game?.away ?? score?.away;
+  const homeId = Number(home?.id ?? 0);
+  const awayId = Number(away?.id ?? 0);
 
   const homeTeam =
     (isWNBA
@@ -152,14 +152,14 @@ export default function GameDetailsScreen(
 
   const awayColor =
     awayTeam?.primaryColor ??
-    away?.primaryColor ??
-    away?.secondaryColor ??
+    game?.away?.primaryColor ??
+    game?.away?.secondaryColor ??
     Colors.midTone;
 
   const homeColor =
     homeTeam?.primaryColor ??
-    home?.primaryColor ??
-    home?.secondaryColor ??
+    game?.home?.primaryColor ??
+    game?.home?.secondaryColor ??
     Colors.midTone;
 
   const homeLogo =
@@ -214,14 +214,12 @@ export default function GameDetailsScreen(
               ? getGLeagueTeamLogo(awayId, true)
               : getNBATeamLogo(awayId, true);
 
-  const { teamDetails: homeTeamDetails } = useTeams(LEAGUE, homeId);
-  const { teamDetails: awayTeamDetails } = useTeams(LEAGUE, awayId);
+  const { teamDetails: homeTeamDetails } = useTeams(league, homeId);
+  const { teamDetails: awayTeamDetails } = useTeams(league, awayId);
 
   const homeCoach = homeTeamDetails?.coach;
   const awayCoach = awayTeamDetails?.coach;
 
-  const homeLastGames = useLastFiveGames(homeId, "basketball", LEAGUE).games;
-  const awayLastGames = useLastFiveGames(awayId, "basketball", LEAGUE).games;
   const homeScore = score?.home.score ?? 0;
   const awayScore = score?.away.score ?? 0;
   const homeWins = score?.home.winner ?? false;
@@ -235,7 +233,7 @@ export default function GameDetailsScreen(
   const isFinal = isGameFinalStatus(score?.status);
   const gameNotificationsEnabled = isGameNotified(
     "basketball",
-    LEAGUE,
+    league,
     gameId,
     homeId,
     awayId,
@@ -273,18 +271,17 @@ export default function GameDetailsScreen(
     gameId,
     {
       sport: "basketball",
-      league: LEAGUE,
+      league: league,
       state: score?.status?.state ?? undefined,
-      date: game?.date ?? undefined,
+      date: startDate,
     },
     !dontShowDetails,
   );
-  const isLoading =
-    !score || !details || !game || !home || !away || predictionLoading;
+  const isLoading = !score || !details || !home || !away || predictionLoading;
   const homeRank = home?.rank ?? null;
   const awayRank = away?.rank ?? null;
   const plays = score?.plays ?? [];
-  const summaryModel = useBasketballSummary(plays, LEAGUE);
+  const summaryModel = useBasketballSummary(plays, league);
   const highlights = details?.highlights ?? [];
   const injuries = details?.injuries ?? [];
   const officials = details?.officials ?? [];
@@ -352,7 +349,7 @@ export default function GameDetailsScreen(
           homeColor={homeColor}
           awayColor={awayColor}
           isNeutralSite={!!neutralSite}
-          league={LEAGUE}
+          league={league}
           isNotified={gameNotificationsEnabled}
           onToggleNotifications={
             isFinal
@@ -360,7 +357,7 @@ export default function GameDetailsScreen(
               : () =>
                   openGameNotificationSettings(
                     "basketball",
-                    LEAGUE,
+                    league,
                     gameId,
                     homeId,
                     awayId,
@@ -370,7 +367,7 @@ export default function GameDetailsScreen(
       ),
     });
   }, [
-    LEAGUE,
+    league,
     awayCode,
     awayColor,
     awayHeaderLogo,
@@ -414,7 +411,7 @@ export default function GameDetailsScreen(
         <GameHeader
           // Game details
           headline={headline}
-          league={LEAGUE}
+          league={league}
           date={formattedDate}
           time={formattedTime}
           broadcast={broadcast}
@@ -464,7 +461,7 @@ export default function GameDetailsScreen(
                 awayColor={awayColor}
                 state={state}
                 isDark={isDark}
-                league={LEAGUE}
+                league={league}
                 neutralSite={neutralSite}
               />
 
@@ -472,7 +469,7 @@ export default function GameDetailsScreen(
                 linescore={lineScore}
                 awayCode={awayCode}
                 homeCode={homeCode}
-                league={LEAGUE}
+                league={league}
                 isDark={isDark}
                 state={state}
               />
@@ -544,7 +541,7 @@ export default function GameDetailsScreen(
                 awayCode={awayCode}
                 homeLogo={homeLogo}
                 awayLogo={awayLogo}
-                league={LEAGUE}
+                league={league}
                 isDark={isDark}
                 state={state}
               />
@@ -557,7 +554,7 @@ export default function GameDetailsScreen(
                 awayId={awayId}
                 awayCode={awayCode}
                 awayLogo={awayLogo}
-                league={LEAGUE}
+                league={league}
                 isDark={isDark}
                 state={state}
               />
@@ -571,7 +568,7 @@ export default function GameDetailsScreen(
                 awayName={awayName}
                 awayLogo={awayLogo}
                 isDark={isDark}
-                league={LEAGUE}
+                league={league}
                 state={state}
               />
 
@@ -583,7 +580,7 @@ export default function GameDetailsScreen(
                 awayColor={awayColor}
                 homeLogo={homeLogo}
                 awayLogo={awayLogo}
-                league={LEAGUE}
+                league={league}
                 state={state}
               />
 
@@ -595,14 +592,14 @@ export default function GameDetailsScreen(
                 homeName={homeCode}
                 homeLogo={homeLogo}
                 homeColor={homeColor}
-                league={LEAGUE}
+                league={league}
                 state={state}
                 isDark={isDark}
               />
 
               <GameSummary
                 model={summaryModel}
-                scope={`basketball:${LEAGUE}:${gameId}`}
+                scope={`basketball:${league}:${gameId}`}
                 isDark={isDark}
                 homeId={homeId}
                 awayId={awayId}
@@ -618,9 +615,8 @@ export default function GameDetailsScreen(
                 awayCode={awayCode}
                 homeLogo={homeLogo}
                 awayLogo={awayLogo}
-                homeGames={homeLastGames}
-                awayGames={awayLastGames}
-                league={LEAGUE}
+                league={league}
+                sport={"basketball"}
                 state={state}
                 isDark={isDark}
               />
@@ -634,13 +630,15 @@ export default function GameDetailsScreen(
                 homeLogo={homeLogo}
                 awayLogo={awayLogo}
                 isDark={isDark}
-                league={LEAGUE}
+                league={league}
                 state={state}
               />
 
               <Highlights highlights={highlights} isDark={isDark} />
 
               <HeadCoaches
+                homeId={homeId}
+                awayId={awayId}
                 homeCode={homeCode}
                 awayCode={awayCode}
                 homeCoach={homeCoach}
@@ -672,7 +670,7 @@ export default function GameDetailsScreen(
         <GameLiveChatOverlay
           context={{
             sport: "basketball",
-            league: LEAGUE,
+            league: league,
             date: gameDateObj.toJSON() ?? undefined,
           }}
           gameId={String(gameId)}

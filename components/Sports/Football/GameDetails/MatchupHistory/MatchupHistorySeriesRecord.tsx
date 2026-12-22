@@ -42,7 +42,7 @@ function SeriesTeam({
           isHome ? styles.seriesHomeTeamLabel : styles.seriesTeamLabel,
         ]}
       >
-        {team.code || team.name}
+        {team.code}
       </Text>
     </View>
   );
