@@ -20,6 +20,7 @@ export const Colors = {
     text: "#1d1d1d",
     secondaryText: "#555555",
     actionBackground: "#0062cc",
+    linkText: "#0062cc",
     transparentText: "#1d1d1d50",
 
     gray: "#aaaaaa",
@@ -72,6 +73,7 @@ export const Colors = {
   dark: {
     text: "#ffffff",
     secondaryText: "#bbbbbb",
+    linkText: "#66aeff",
     transparentText: "#ffffff50",
 
     gray: "#555555",

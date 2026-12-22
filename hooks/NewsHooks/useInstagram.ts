@@ -99,6 +99,7 @@ export default function useInstagram(
         account: normalizedUsername,
         data: {
           username: data.username,
+          profilePictureUrl: data.profilePictureUrl,
           posts: sortedPosts,
         },
         loading: false,
@@ -147,6 +148,7 @@ export default function useInstagram(
 
   return {
     username: data?.username ?? null,
+    profilePictureUrl: data?.profilePictureUrl ?? null,
     posts,
     count: posts.length,
     loading: canFetch && (!isCurrentAccount || state.loading),

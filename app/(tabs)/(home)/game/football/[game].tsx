@@ -40,10 +40,12 @@ import { isGameFinalStatus } from "@/utils/games/gameStatus";
 import CustomActivityIndicator from "components/CustomActivityIndicator";
 import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceholder";
 import GameHeader from "components/Sports/Football/GameDetails/GameHeader";
+import GameInstagramSection from "components/Sports/Football/GameDetails/GameInstagramSection";
 import GameSummary from "components/Sports/Football/GameDetails/GameSummary";
 import { getNFLTeam, getNFLTeamLogo } from "constants/teamsNFL";
 import { usePreferences } from "contexts/PreferencesContext";
 import { useLocalSearchParams, useNavigation } from "expo-router";
+import { useGameInstagramPosts } from "hooks/NewsHooks/useGameInstagramPosts";
 import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
 import { useScrollFade } from "hooks/useScrollFade";
 import { useWeather } from "hooks/useWeather";
@@ -310,6 +312,16 @@ export default function GameDetailsScreen(
       }
     : undefined;
 
+  const instagramPosts = useGameInstagramPosts({
+    league,
+    gameId,
+    startDate: score?.date ?? startDate,
+    home: homeTeam,
+    away: awayTeam,
+    enabled: !dontShowDetails,
+    isLive: true,
+  });
+
   const homeRank = score?.home?.rank;
   const awayRank = score?.away?.rank;
   const officials = details?.officials ?? [];
@@ -495,6 +507,12 @@ export default function GameDetailsScreen(
               isDark={isDark}
               state={state}
               league={league}
+            />
+
+            <GameInstagramSection
+              key={gameId}
+              posts={instagramPosts}
+              isDark={isDark}
             />
 
             <FanPrediction

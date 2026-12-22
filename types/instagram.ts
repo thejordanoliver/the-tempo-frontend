@@ -16,11 +16,13 @@ export interface InstagramPost extends InstagramMedia {
 
 export interface InstagramResponse {
   username: string;
+  profilePictureUrl?: string | null;
   posts: InstagramPost[];
 }
 
 export interface UseInstagramResult {
   username: string | null;
+  profilePictureUrl: string | null;
   posts: InstagramPost[];
   count: number;
   loading: boolean;
