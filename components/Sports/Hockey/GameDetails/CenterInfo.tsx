@@ -1,6 +1,7 @@
 import { Text, View } from "react-native";
 import { gameInfoStyles } from "styles/GameDetailStyles/GameInfoStyles";
 import { formatPeriod } from "utils/games/games";
+
 type CenterInfoProps = {
   date: string;
   time?: string;
@@ -71,11 +72,9 @@ export function CenterInfo({
           </Text>
         </View>
       )}
-      {isHalftime && (
-        <View style={styles.infoWrapper}>
-          <Text style={styles.finalText}>Halftime</Text>
-        </View>
-      )}
+
+      {isHalftime && <Text style={styles.clock}>Halftime</Text>}
+
       {isCanceled && (
         <View style={styles.infoWrapper}>
           <Text style={styles.finalText}>Canceled</Text>

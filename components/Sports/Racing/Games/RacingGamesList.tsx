@@ -1,19 +1,15 @@
 import { RacingEvent } from "@/types/racing/racing";
+import {
+  GameListEmpty,
+  GameListError,
+} from "components/League/Games/GameListStatus";
 import GameCardSkeleton from "components/Skeletons/GameCards/GameCardSkeleton";
 import SquareGameCardSkeleton from "components/Skeletons/GameCards/SquareGameCardSkeleton";
 import StackedGameCardSkeleton from "components/Skeletons/GameCards/StackedGameCardSkeleton";
-import { Colors, globalStyles } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
-import React, { useMemo } from "react";
-import {
-  FlatList,
-  RefreshControl,
-  ScrollView,
-  Text,
-  View,
-  ViewStyle,
-} from "react-native";
+import React from "react";
+import { FlatList, View, ViewStyle } from "react-native";
 import { gameListStyles } from "styles/GamecardStyles/GameListStyles";
 import RacingGameCard from "./RacingGameCard";
 import RacingSquareGameCard from "./RacingSquareGameCard";
@@ -54,7 +50,6 @@ export default function GamesList({
   refreshing,
   onRefresh,
   expectedCount,
-  day,
   scrollEnabled = true,
 }: GamesListProps) {
   const { viewMode, resolvedColorScheme } = usePreferences();
@@ -62,7 +57,6 @@ export default function GamesList({
   const isDark = resolvedColorScheme === "dark";
   const navigationContentStyle = useNavigationBarContentStyle();
   const styles = gameListStyles;
-  const global = useMemo(() => globalStyles(isDark), [isDark]);
 
   /*
    * The hook or API can temporarily return null even though the prop is
@@ -184,20 +178,12 @@ export default function GamesList({
 
   if (error && safeGames.length === 0) {
     return (
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={navigationContentStyle(global.emptyContainer)}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={isDark ? Colors.white : Colors.black}
-          />
-        }
-      >
-        <Text style={global.errorText}>Couldn’t load racing events</Text>
-      </ScrollView>
+      <GameListError
+        isDark={isDark}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        items="racing events"
+      />
     );
   }
 
@@ -234,9 +220,11 @@ export default function GamesList({
         showsVerticalScrollIndicator={false}
         scrollEnabled={scrollEnabled}
         ListEmptyComponent={
-          <View style={global.emptyContainer}>
-            <Text style={global.emptyTitle}>No races scheduled</Text>
-          </View>
+          <GameListEmpty
+            isDark={isDark}
+            refreshing={refreshing}
+            items="racing events"
+          />
         }
       />
     );
@@ -254,9 +242,11 @@ export default function GamesList({
       showsVerticalScrollIndicator={false}
       scrollEnabled={scrollEnabled}
       ListEmptyComponent={
-        <View style={global.emptyContainer}>
-          <Text style={global.emptyTitle}>No races scheduled</Text>
-        </View>
+        <GameListEmpty
+          isDark={isDark}
+          refreshing={refreshing}
+          items="racing events"
+        />
       }
     />
   );

@@ -105,7 +105,9 @@ function setup(initialFavorites = {}, deviceSupported = false) {
       },
     },
     "hooks/useDeviceGameWidgets": { useDeviceGameWidgets() {} },
-    "services/deviceGameWidgets": { deviceGameWidgetsSupported: deviceSupported },
+    "services/deviceGameWidgets": {
+      deviceGameWidgetsSupported: deviceSupported,
+    },
     "utils/widgets/exploreFavoriteGames": {
       prepareExploreFavoriteGames: (games) => games,
     },

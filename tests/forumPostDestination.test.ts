@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   getForumPostCreateEndpoint,
+  getForumPostDestinationLabel,
   normalizeForumPostLeague,
   parseForumPostDestinationParams,
 } from "../utils/forums/forumPostDestination";
@@ -49,4 +50,33 @@ test("builds the correct endpoint for each destination kind", () => {
     }),
     "/api/forum/team/22",
   );
+});
+
+test("soccer team destinations use shared club names across supported leagues", () => {
+  const teams = [
+    { id: 204, name: "Club", fullName: "Club FC", league: "socc" },
+  ];
+  for (const league of [
+    "champions",
+    "ligue1",
+    "ligue2",
+    "europa",
+    "leaguescup",
+    "laliga",
+  ]) {
+    const destination = parseForumPostDestinationParams({
+      league,
+      teamId: "204",
+    });
+    assert.equal(
+      getForumPostDestinationLabel(destination, teams),
+      "Club FC",
+      league,
+    );
+  }
+  const basketball = parseForumPostDestinationParams({
+    league: "nba",
+    teamId: "204",
+  });
+  assert.equal(getForumPostDestinationLabel(basketball, teams), "NBA team");
 });

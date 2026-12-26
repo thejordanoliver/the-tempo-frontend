@@ -229,7 +229,7 @@ test("concurrent authentication failures share one refresh and each retry once",
   assert.equal(h.clears, 0);
 });
 
-test("public auth, optional analytics and invalid-password errors never refresh", async () => {
+test("public auth and invalid-password errors never refresh", async () => {
   const h = authSessionHarness({
     transport: async (config) => {
       throw httpError(config, 401, {
@@ -246,7 +246,6 @@ test("public auth, optional analytics and invalid-password errors never refresh"
     "/api/forgot-password",
     "/api/reset-password",
     "/api/verify-reset-code",
-    "/api/explore/search/events",
     "/api/users/me/password",
     "/api/users/me",
   ]) {

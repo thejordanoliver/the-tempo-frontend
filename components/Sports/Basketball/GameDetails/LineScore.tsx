@@ -9,7 +9,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { lineScoreStyles } from "styles/GameDetailStyles/LineScoreStyles";
+import { LineScoreStyles } from "styles/GameDetailStyles/LineScoreStyles";
 import LineScoreSkeleton from "../../../Skeletons/GameDetails/LineScoreSkeleton";
 
 type ScoreValue = string | number | null | undefined;
@@ -54,7 +54,6 @@ export default function LineScore({
   loading,
   league = "nba",
   state,
-
   homeRuns,
   awayRuns,
   homeHits,
@@ -64,7 +63,7 @@ export default function LineScore({
   homeSets,
   awaySets,
 }: Props) {
-  const styles = lineScoreStyles(isDark);
+  const styles = LineScoreStyles(isDark);
   const [baseballTableWidth, setBaseballTableWidth] = useState(0);
 
   const textColor = isDark ? Colors.white : Colors.black;
@@ -409,9 +408,7 @@ export default function LineScore({
 
   return (
     <View style={styles.container}>
-      <HeadingTwo isDark={isDark}>
-        {isVolleyball ? "Set Scores" : "Line Score"}
-      </HeadingTwo>
+      <HeadingTwo isDark={isDark}>Line Score</HeadingTwo>
 
       <View style={styles.wrapper}>
         <View style={styles.headerRow}>

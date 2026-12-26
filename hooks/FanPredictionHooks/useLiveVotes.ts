@@ -6,7 +6,11 @@ import { io, Socket } from "socket.io-client";
 import type { RankedPredictionContext } from "types/fanPredictions";
 import { apiClient, getAccessToken } from "utils/apiClient";
 import { getSocketNamespaceUrl } from "utils/apiConfig";
-import { fetchVoteResults, PollResult } from "./useGameVotes";
+import {
+  fetchVoteResults,
+  useGameVoteResults,
+  type PollResult,
+} from "./useGameVotes";
 
 const SOCKET_NAMESPACE = "/votes";
 const SOCKET_URL = getSocketNamespaceUrl(SOCKET_NAMESPACE);
@@ -70,15 +74,18 @@ function getVoteErrorMessage(error: unknown): string {
 export function useLiveVotes(
   gameId: number,
   predictionContext?: RankedPredictionContext,
+  enabled = true,
 ) {
   const { active, activeRef } = useScreenActivity();
   const gameRef = useRef(gameId);
   useEffect(() => {
     gameRef.current = gameId;
   }, [gameId]);
-  const { scoring, scoringError, retryScoring } = usePredictionScoring(
+  const { scoring, scoringError, scoringLoading, retryScoring } =
+    usePredictionScoring(gameId, enabled ? predictionContext : undefined);
+  const { initialState, loadError, votesLoading } = useGameVoteResults(
     gameId,
-    predictionContext,
+    enabled,
   );
   const [voteState, setVoteState] = useState<{
     gameId: number;
@@ -92,7 +99,8 @@ export function useLiveVotes(
   > | null>(null);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || !enabled || !Number.isSafeInteger(gameId) || gameId <= 0)
+      return;
     let socket: Socket<
       VoteServerToClientEvents,
       VoteClientToServerEvents
@@ -178,7 +186,7 @@ export function useLiveVotes(
       socketRef.current = null;
       setIsConnected(false);
     };
-  }, [gameId, active, activeRef]);
+  }, [gameId, active, activeRef, enabled]);
 
   const castVoteOverHttp = useCallback(
     async (teamId: string | number): Promise<CastVoteAck> => {
@@ -263,5 +271,15 @@ export function useLiveVotes(
     [castVoteOverHttp, gameId, sport, league, date, state, scoring, activeRef],
   );
 
-  return { votes, castVote, isConnected, scoring, scoringError, retryScoring };
+  return {
+    votes,
+    castVote,
+    isConnected,
+    initialState,
+    loadError,
+    scoring,
+    scoringError,
+    retryScoring,
+    predictionLoading: votesLoading || scoringLoading,
+  };
 }

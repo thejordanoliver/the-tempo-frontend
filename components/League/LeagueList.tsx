@@ -73,7 +73,10 @@ export default function LeagueList({
               <View style={styles.buttonWrapper}>
                 <Image
                   source={isDark ? config.logoLight : config.logo}
-                  style={styles.logo}
+                  style={[
+                    styles.logo,
+                    league === "eybl" && !isDark && { tintColor: Colors.black },
+                  ]}
                   resizeMode="contain"
                 />
                 <Text style={styles.buttonText}>{config.shortName}</Text>

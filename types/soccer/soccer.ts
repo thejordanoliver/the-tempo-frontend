@@ -1,4 +1,25 @@
+import type { ScoreboardOdds } from "types/odds";
+
+type Team = {
+  id: number;
+  uid: string;
+  name: string;
+  shortName: string;
+  fullName: string;
+  code: string;
+  location: string;
+  logo: string;
+  logoDark: string;
+  primaryColor: string | null;
+  secondaryColor: string | null;
+  record: string;
+  rank: number;
+  score: number;
+  winner: boolean;
+};
+
 export type SoccerGame = {
+  odds?: ScoreboardOdds | null;
   league: {
     id: number;
     uid: string;
@@ -46,34 +67,8 @@ export type SoccerGame = {
       region: string;
     },
   ];
-  home: {
-    id: number;
-    uid: string;
-    name: string;
-    shortName?: string | null;
-    code: string;
-    location: string;
-    logo: string;
-    primaryColor: string;
-    secondaryColor: string;
-    record: string;
-    score: number;
-    winner: boolean;
-  };
-  away: {
-    id: number;
-    uid: string;
-    name: string;
-    shortName?: string | null;
-    code: string;
-    location: string;
-    logo: string;
-    primaryColor: string;
-    secondaryColor: string;
-    record: string;
-    score: number;
-    winner: boolean;
-  };
+  home: Team;
+  away: Team;
   isConferenceGame: boolean;
   isNeutralSite: boolean;
   attendance: number;
@@ -88,7 +83,6 @@ export type SoccerGame = {
 
 export type SoccerGameCardProps = {
   game: SoccerGame;
-  isEPL?: boolean;
 };
 
 export type SoccerTeam = {

@@ -1,17 +1,21 @@
-import { useReducedMotion } from "hooks/useReducedMotion";
 import { Colors, Fonts, MIN_TOUCH_TARGET } from "constants/styles";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "hooks/useReducedMotion";
+import React, { useLayoutEffect, useState } from "react";
 import {
   Animated,
-  LayoutChangeEvent,
   Pressable,
   StyleProp,
   StyleSheet,
   Text,
-  TextStyle,
   View,
   ViewStyle,
 } from "react-native";
+import Reanimated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 
 export interface TabBarProps<T extends string> {
   tabs: readonly T[];
@@ -23,12 +27,44 @@ export interface TabBarProps<T extends string> {
   scrollProgress?: Animated.Value;
 }
 
-const UNDERLINE_SPRING_CONFIG = {
-  stiffness: 220,
-  damping: 24,
-  mass: 0.6,
-  useNativeDriver: false,
-};
+type UnderlineMetrics = { x: number; width: number };
+type TabLayout = { tabX?: number; label?: UnderlineMetrics };
+
+function SelectionUnderline({
+  x,
+  width,
+  color,
+  reduceMotion,
+}: UnderlineMetrics & { color: string; reduceMotion: boolean }) {
+  const styles = TabBarStyles;
+  const metrics = useSharedValue({ x, width });
+
+  useLayoutEffect(() => {
+    metrics.set(
+      reduceMotion
+        ? { x, width }
+        : withTiming(
+            { x, width },
+            { duration: 200, easing: Easing.out(Easing.cubic) },
+          ),
+    );
+  }, [metrics, reduceMotion, width, x]);
+
+  const animatedStyle = useAnimatedStyle(() => {
+    const current = metrics.get();
+    return {
+      width: current.width,
+      transform: [{ translateX: current.x }],
+    };
+  });
+
+  return (
+    <Reanimated.View
+      pointerEvents="none"
+      style={[styles.underline, { backgroundColor: color }, animatedStyle]}
+    />
+  );
+}
 
 export default function TabBar<T extends string>({
   tabs,
@@ -37,184 +73,95 @@ export default function TabBar<T extends string>({
   renderLabel,
   style,
   isDark,
-  scrollProgress: suppliedScrollProgress,
+  scrollProgress,
 }: TabBarProps<T>) {
+  const styles = TabBarStyles;
   const reduceMotion = useReducedMotion();
-  const scrollProgress = reduceMotion ? undefined : suppliedScrollProgress;
-  // Animated values
-  const [underlineX] = useState(() => new Animated.Value(0));
-  const [underlineWidth] = useState(() => new Animated.Value(0));
+  const [layouts, setLayouts] = useState<Partial<Record<T, TabLayout>>>({});
+  const colors = isDark ? Colors.dark : Colors.light;
 
-  // Measurements
-  const textMeasurements = useRef<{ width: number }[]>([]);
-  const pressableMeasurements = useRef<{ x: number; width: number }[]>([]);
-  const initialized = useRef(false);
-  const [isInitialized, setIsInitialized] = useState(false);
-
-  const getUnderlineMetrics = useCallback((index: number) => {
-    const textWidth = textMeasurements.current[index]?.width;
-    const pressable = pressableMeasurements.current[index];
-
-    if (!textWidth || !pressable) {
-      return null;
-    }
-
-    return {
-      x: pressable.x + (pressable.width - textWidth) / 2,
-      width: textWidth,
-    };
-  }, []);
-
-  const setUnderlineProgress = useCallback(
-    (progress: number) => {
-      const maxIndex = tabs.length - 1;
-      const clampedProgress = Math.min(maxIndex, Math.max(0, progress));
-      const startIndex = Math.floor(clampedProgress);
-      const endIndex = Math.min(maxIndex, startIndex + 1);
-      const amount = clampedProgress - startIndex;
-
-      const start = getUnderlineMetrics(startIndex);
-      const end = getUnderlineMetrics(endIndex);
-
-      if (!start || !end) {
-        return;
-      }
-
-      underlineX.setValue(start.x + (end.x - start.x) * amount);
-      underlineWidth.setValue(start.width + (end.width - start.width) * amount);
-    },
-    [getUnderlineMetrics, tabs.length, underlineWidth, underlineX],
-  );
-
-  // Smooth spring animation preset
-  const animateUnderline = useCallback(
-    (index: number) => {
-      const metrics = getUnderlineMetrics(index);
-
-      if (!metrics) return;
-
-      if (reduceMotion) {
-        underlineX.setValue(metrics.x);
-        underlineWidth.setValue(metrics.width);
-        return;
-      }
-
-      Animated.parallel([
-        Animated.spring(underlineX, {
-          ...UNDERLINE_SPRING_CONFIG,
-          toValue: metrics.x,
-        }),
-        Animated.spring(underlineWidth, {
-          ...UNDERLINE_SPRING_CONFIG,
-          toValue: metrics.width,
-        }),
-      ]).start();
-    },
-    [getUnderlineMetrics, underlineWidth, underlineX, reduceMotion],
-  );
-
-  const onTextLayout = (index: number) => (event: LayoutChangeEvent) => {
-    textMeasurements.current[index] = {
-      width: event.nativeEvent.layout.width,
-    };
-    if (initialized.current) {
-      setUnderlineProgress(tabs.indexOf(selected));
-    } else {
-      checkInitialization();
-    }
+  const updateLayout = (tab: T, update: TabLayout) => {
+    setLayouts((current) => ({
+      ...current,
+      [tab]: { ...current[tab], ...update },
+    }));
   };
 
-  const onPressableLayout = (index: number) => (event: LayoutChangeEvent) => {
-    pressableMeasurements.current[index] = {
-      x: event.nativeEvent.layout.x,
-      width: event.nativeEvent.layout.width,
-    };
-    if (initialized.current) {
-      setUnderlineProgress(tabs.indexOf(selected));
-    } else {
-      checkInitialization();
-    }
-  };
+  const metrics = tabs.map((tab) => {
+    const layout = layouts[tab];
+    if (layout?.tabX === undefined || !layout.label) return null;
+    return { x: layout.tabX + layout.label.x, width: layout.label.width };
+  });
+  const selectedMetrics = metrics[tabs.indexOf(selected)];
+  const pagerMetrics = metrics.filter((metric) => metric !== null);
+  const followsPager = scrollProgress && !reduceMotion && tabs.length > 1;
 
-  const checkInitialization = () => {
-    if (initialized.current) return;
-
-    if (
-      textMeasurements.current.length === tabs.length &&
-      pressableMeasurements.current.length === tabs.length &&
-      textMeasurements.current.every(Boolean) &&
-      pressableMeasurements.current.every(Boolean)
-    ) {
-      initialized.current = true;
-
-      if (scrollProgress) {
-        // The header can be remounted while PagerView is still settling. In
-        // that case `selected` already points at the destination page, while
-        // the pager's visual position is still between pages. Starting from
-        // `selected` makes the underline jump to the destination and then
-        // briefly backtrack when the next scroll event arrives.
-        scrollProgress.stopAnimation((currentProgress) => {
-          setUnderlineProgress(currentProgress);
-          setIsInitialized(true);
-        });
-        return;
-      }
-
-      setUnderlineProgress(tabs.indexOf(selected));
-      setIsInitialized(true);
-    }
-  };
-
-  // Re-run animation on selected tab change
-  useEffect(() => {
-    if (!isInitialized || scrollProgress) return;
-    const index = tabs.indexOf(selected);
-    animateUnderline(index);
-  }, [animateUnderline, isInitialized, scrollProgress, selected, tabs]);
-
-  useEffect(() => {
-    if (!isInitialized || !scrollProgress) return;
-
-    const listenerId = scrollProgress.addListener(({ value }) => {
-      setUnderlineProgress(value);
+  let underline: React.ReactNode;
+  if (followsPager && pagerMetrics.length === tabs.length) {
+    const inputRange = pagerMetrics.map((_, index) => index);
+    const width = scrollProgress.interpolate({
+      inputRange,
+      outputRange: pagerMetrics.map((metric) => metric.width),
+      extrapolate: "clamp",
+    });
+    const translateX = scrollProgress.interpolate({
+      inputRange,
+      outputRange: pagerMetrics.map((metric) => metric.x),
+      extrapolate: "clamp",
     });
 
-    return () => {
-      scrollProgress.removeListener(listenerId);
-    };
-  }, [isInitialized, scrollProgress, setUnderlineProgress]);
-
-  const defaultLabelStyle = (tab: T, isSelected: boolean): TextStyle => ({
-    fontSize: tab.toLowerCase() === "home" ? 20 : 18,
-    color: isSelected
-      ? isDark
-        ? Colors.white
-        : Colors.black
-      : isDark
-        ? Colors.dark.secondaryText
-        : Colors.light.secondaryText,
-    fontFamily: Fonts.REGULAR,
-  });
+    underline = (
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.underline,
+          { backgroundColor: colors.text, width, transform: [{ translateX }] },
+        ]}
+      />
+    );
+  } else if (!followsPager && selectedMetrics) {
+    underline = (
+      <SelectionUnderline
+        {...selectedMetrics}
+        color={colors.text}
+        reduceMotion={reduceMotion}
+      />
+    );
+  }
 
   return (
     <View accessibilityRole="tablist" style={[styles.tabs, style]}>
-      {tabs.map((tab, index) => {
+      {tabs.map((tab) => {
         const isSelected = selected === tab;
         return (
           <Pressable
             key={tab}
             onPress={() => onTabPress(tab)}
-            onLayout={onPressableLayout(index)}
-            style={styles.tabPressable}
+            onLayout={({ nativeEvent: { layout } }) =>
+              updateLayout(tab, { tabX: layout.x })
+            }
+            style={styles.tab}
             accessibilityRole="tab"
             accessibilityState={{ selected: isSelected }}
             accessibilityLabel={`Switch to ${tab} tab`}
           >
-            <View onLayout={onTextLayout(index)}>
+            <View
+              onLayout={({
+                nativeEvent: {
+                  layout: { x, width },
+                },
+              }) => updateLayout(tab, { label: { x, width } })}
+            >
               {renderLabel ? (
                 renderLabel(tab, isSelected)
               ) : (
-                <Text style={defaultLabelStyle(tab, isSelected)}>
+                <Text
+                  style={[
+                    styles.label,
+                    tab.toLowerCase() === "home" && styles.homeLabel,
+                    { color: isSelected ? colors.text : colors.secondaryText },
+                  ]}
+                >
                   {tab.toUpperCase()}
                 </Text>
               )}
@@ -223,29 +170,18 @@ export default function TabBar<T extends string>({
         );
       })}
 
-      {/* Underline */}
-      <Animated.View
-        style={[
-          styles.underline,
-          {
-            transform: [{ translateX: underlineX }],
-            width: underlineWidth,
-            backgroundColor: isDark ? Colors.white : Colors.black,
-          },
-        ]}
-      />
+      {underline}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const TabBarStyles = StyleSheet.create({
   tabs: {
-    position: "relative",
     flexDirection: "row",
     justifyContent: "center",
     marginBottom: 10,
   },
-  tabPressable: {
+  tab: {
     flexShrink: 1,
     minHeight: MIN_TOUCH_TARGET,
     justifyContent: "center",
@@ -253,6 +189,13 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 4,
     paddingHorizontal: 16,
+  },
+  label: {
+    fontFamily: Fonts.REGULAR,
+    fontSize: 18,
+  },
+  homeLabel: {
+    fontSize: 20,
   },
   underline: {
     position: "absolute",

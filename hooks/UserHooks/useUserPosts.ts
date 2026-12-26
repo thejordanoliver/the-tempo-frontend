@@ -1,11 +1,6 @@
-import { loadPostPolls } from "services/forumApi";
 import { isAxiosError } from "axios";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type {
-  ForumPost,
-  ForumPostUpdateResponse,
-  ForumPostsResponse,
-} from "types/forum";
+import type { ForumPost, ForumPostsResponse } from "types/forum";
 import { apiClient } from "utils/apiClient";
 
 type UseUserPostsOptions = {
@@ -75,7 +70,7 @@ export function useUserPosts({
           },
         );
 
-        const nextPosts = await loadPostPolls(response.data.posts ?? []);
+        const nextPosts = response.data.posts ?? [];
         const nextTotalPages = response.data.pagination?.totalPages ?? 1;
 
         setPosts((current) => {
@@ -196,26 +191,6 @@ export function useUserPosts({
     [removePost],
   );
 
-  const editPost = useCallback(
-    async (postId: string | number, newText: string) => {
-      try {
-        const response = await apiClient.patch<ForumPostUpdateResponse>(
-          `/api/forum/post/${postId}`,
-          {
-            text: newText,
-          },
-        );
-
-        if (response.data.post) {
-          updatePost(response.data.post);
-        }
-      } catch (err: unknown) {
-        setError(getErrorMessage(err, "Failed to edit post"));
-      }
-    },
-    [updatePost],
-  );
-
   return {
     posts,
     loading,
@@ -230,6 +205,5 @@ export function useUserPosts({
     updatePost,
     removePost,
     deletePost,
-    editPost,
   };
 }

@@ -1,21 +1,14 @@
-import { getGLeagueTeam, getGLeagueTeamLogo } from "@/constants/teamsGLeague";
-import {
-  getMCBBRivalry,
-  getMCBBTeam,
-  getMCBBTeamLogo,
-} from "@/constants/teamsMCBB";
-import { getWNBATeam, getWNBATeamLogo } from "@/constants/teamsWNBA";
+import { getMCBBRivalry, getMCBBTeamLogo } from "@/constants/teamsMCBB";
+import { getWNBATeamLogo } from "@/constants/teamsWNBA";
 import { BasketballGameCardProps } from "@/types/basketball/basketball";
 import { activeOpacity } from "constants/styles";
-import { getNBATeam, getNBATeamLogo, getTeamBySummerId } from "constants/teams";
-import {
-  getWCBBRivalry,
-  getWCBBTeam,
-  getWCBBTeamLogo,
-} from "constants/teamsWCBB";
+import { getNBATeamLogo } from "constants/teams";
+import { getWCBBRivalry, getWCBBTeamLogo } from "constants/teamsWCBB";
 import { usePreferences } from "contexts/PreferencesContext";
 import { getGameAccessibilityLabel } from "utils/games/gameAccessibility";
+import { getEyblTeamLogo } from "utils/games/eybl";
 
+import { getGLeagueTeamLogo } from "@/constants/teamsGLeague";
 import { LinearGradient } from "expo-linear-gradient";
 import { useScopedRouter } from "hooks/useScopedRouter";
 import { Image, Text, TouchableOpacity, View } from "react-native";
@@ -35,7 +28,7 @@ import {
 
 export default function BasketballGameCard({
   game,
-  isSL,
+  onPress,
   isMCBB,
   isWCBB,
   isWNBA,
@@ -61,43 +54,21 @@ export default function BasketballGameCard({
   const holidayLabel = getHolidayLabel(gameDate);
 
   const league = game?.league?.id;
+  const isEybl = game.league?.slug === "eybl";
 
   const home = game?.home;
   const away = game?.away;
   const homeId = home?.id;
   const awayId = away?.id;
 
-  const homeTeam =
-    (isMCBB
-      ? getMCBBTeam(homeId)
-      : isWCBB
-        ? getWCBBTeam(homeId)
-        : isWNBA
-          ? getWNBATeam(homeId)
-          : isSL
-            ? getTeamBySummerId(homeId)
-            : isGLEAGUE
-              ? getGLeagueTeam(homeId)
-              : getNBATeam(homeId)) ?? emptyHomeTeam;
+  const homeName =
+    home?.shortName ?? home?.name ?? (isEybl ? "TBD" : undefined);
+  const awayName =
+    away?.shortName ?? away?.name ?? (isEybl ? "TBD" : undefined);
 
-  const awayTeam =
-    (isMCBB
-      ? getMCBBTeam(awayId)
-      : isWCBB
-        ? getWCBBTeam(awayId)
-        : isWNBA
-          ? getWNBATeam(awayId)
-          : isSL
-            ? getTeamBySummerId(awayId)
-            : isGLEAGUE
-              ? getGLeagueTeam(awayId)
-              : getNBATeam(awayId)) ?? emptyAwayTeam;
-
-  const homeName = game.home?.shortName ?? game.home?.name;
-  const awayName = game.away?.shortName ?? game.away?.name;
-
-  const homeLogo =
-    homeTeam.id === emptyHomeTeam.id
+  const homeLogo = isEybl
+    ? getEyblTeamLogo(home, isDark)
+    : homeId === emptyHomeTeam.id
       ? emptyHomeTeam.logo
       : isMCBB
         ? getMCBBTeamLogo(homeId, isDark)
@@ -105,14 +76,13 @@ export default function BasketballGameCard({
           ? getWCBBTeamLogo(homeId, isDark)
           : isWNBA
             ? getWNBATeamLogo(homeId, isDark)
-            : isWNBA
-              ? getWNBATeamLogo(homeId, isDark)
-              : isGLEAGUE
-                ? getGLeagueTeamLogo(homeId, isDark)
-                : getNBATeamLogo(homeId, isDark, isSL);
+            : isGLEAGUE
+              ? getGLeagueTeamLogo(homeId, isDark)
+              : getNBATeamLogo(homeId, isDark);
 
-  const awayLogo =
-    awayTeam.id === emptyAwayTeam.id
+  const awayLogo = isEybl
+    ? getEyblTeamLogo(away, isDark)
+    : awayId === emptyAwayTeam.id
       ? emptyAwayTeam.logo
       : isMCBB
         ? getMCBBTeamLogo(awayId, isDark)
@@ -122,7 +92,7 @@ export default function BasketballGameCard({
             ? getWNBATeamLogo(awayId, isDark)
             : isGLEAGUE
               ? getGLeagueTeamLogo(awayId, isDark)
-              : getNBATeamLogo(awayId, isDark, isSL);
+              : getNBATeamLogo(awayId, isDark);
 
   const rivalry = isMCBB
     ? getMCBBRivalry(homeId, awayId)?.name
@@ -167,8 +137,8 @@ export default function BasketballGameCard({
   const endOfPeriod = gameStatusDescription === "End of Period";
   const homeRank = home?.rank;
   const awayRank = away?.rank;
-  const homeRecord = game.home.record ?? "0-0";
-  const awayRecord = game.away.record ?? "0-0";
+  const homeRecord = isEybl ? "" : (game.home.record ?? "0-0");
+  const awayRecord = isEybl ? "" : (game.away.record ?? "0-0");
   const broadcast = getBroadcastDisplay(game?.broadcasts);
 
   // -----------------------------------------------------
@@ -181,7 +151,7 @@ export default function BasketballGameCard({
   const ScoreText = ({
     score,
     record,
-    isWinner,
+    isWinner = false,
   }: {
     score: number | undefined;
     record: string | undefined;
@@ -307,7 +277,7 @@ export default function BasketballGameCard({
   return (
     <TouchableOpacity
       activeOpacity={activeOpacity}
-      onPress={handlePress}
+      onPress={onPress ?? handlePress}
       accessibilityRole="button"
       accessibilityLabel={getGameAccessibilityLabel(game, {
         homeName,
@@ -315,7 +285,7 @@ export default function BasketballGameCard({
         date: formattedDate,
         time: formattedTime,
       })}
-      accessibilityHint="Opens game details"
+      accessibilityHint={onPress ? "Opens game summary" : "Opens game details"}
     >
       {isChampionship ? (
         <LinearGradient

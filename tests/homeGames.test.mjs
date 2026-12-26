@@ -190,3 +190,29 @@ test("live updates reselect top games as games start and finish", () => {
   games[0].status.state = "post";
   assert.deepEqual(selected(), ["top"]);
 });
+
+test("general home samples ten unique events and keeps the sample through score updates", () => {
+  const games = Array.from({ length: 20 }, (_, index) =>
+    game(String(index), "pre"),
+  );
+  const sampleKeys = (generalSampleSeed) =>
+    sections([...games, games[0]], {
+      favoriteSports: [],
+      generalSampleSeed,
+    })
+      .flatMap(({ data }) => data.map(({ key }) => key))
+      .sort();
+
+  const firstSample = sampleKeys(1);
+  assert.equal(firstSample.length, 10);
+  assert.equal(new Set(firstSample).size, 10);
+  assert.notDeepEqual(sampleKeys(2), firstSample);
+
+  games[0].status.state = "in";
+  games.reverse();
+  assert.deepEqual(sampleKeys(1), firstSample);
+  assert.equal(
+    sections(games.slice(0, 3), { favoriteSports: [] })[0].data.length,
+    3,
+  );
+});

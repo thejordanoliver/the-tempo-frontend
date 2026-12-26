@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiClient } from "utils/apiClient";
 
 export type RecruitTeamRankingType =
@@ -66,7 +66,7 @@ function toError(error: unknown): Error {
     return new Error((error as any).message);
   }
 
-  return new Error("Failed to load CFB team recruiting rankings");
+  return new Error("Failed to load team recruiting rankings");
 }
 
 function normalizeTeamName(value: string | null | undefined) {
@@ -82,11 +82,13 @@ export function useTeamRecruitingRankings(
   year: number | string | null | undefined,
   league: "mcbb" | "cfb",
 ): UseCFBTeamRecruitingRankingsResult {
+  const activeRequest = useRef<AbortController | null>(null);
   const [rankings, setRankings] = useState<RecruitTeamRanking[]>([]);
   const [loading, setLoading] = useState(Boolean(year));
   const [error, setError] = useState<Error | null>(null);
 
   const fetchRankings = useCallback(async () => {
+    activeRequest.current?.abort();
     if (!year) {
       setRankings([]);
       setLoading(false);
@@ -94,25 +96,40 @@ export function useTeamRecruitingRankings(
       return;
     }
 
+    const controller = new AbortController();
+    activeRequest.current = controller;
+
     try {
       setLoading(true);
       setError(null);
 
       const { data } = await apiClient.get<RecruitTeamRanking[]>(
         `api/recruits/${league}/team/${year}`,
+        { signal: controller.signal },
       );
 
-      setRankings(Array.isArray(data) ? data : []);
+      if (!controller.signal.aborted) {
+        setRankings(Array.isArray(data) ? data : []);
+      }
     } catch (err) {
+      if (controller.signal.aborted) return;
       setRankings([]);
       setError(toError(err));
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   }, [year, league]);
 
   useEffect(() => {
-    void Promise.resolve().then(() => fetchRankings());
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) return fetchRankings();
+    });
+
+    return () => {
+      active = false;
+      activeRequest.current?.abort();
+    };
   }, [fetchRankings]);
 
   const rankingsByTeamId = useMemo(() => {

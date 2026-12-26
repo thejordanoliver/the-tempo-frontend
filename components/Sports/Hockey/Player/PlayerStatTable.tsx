@@ -8,7 +8,7 @@ import { usePreferences } from "contexts/PreferencesContext";
 import { Season, StatValue } from "hooks/HockeyHooks/usePlayerSeasons";
 import { useMemo, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
-import { statsTableStyles } from "styles/PlayerStyles/StatsTableStyles";
+import { StatsTableStyles } from "styles/PlayerStyles/StatsTableStyles";
 
 interface Props {
   seasons: Season[];
@@ -993,7 +993,7 @@ const getCareerStatCells = (
 export default function PlayerStatTable({ seasons, loading, error }: Props) {
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
-  const styles = statsTableStyles(isDark);
+  const styles = StatsTableStyles(isDark);
   const global = useMemo(() => globalStyles(isDark), [isDark]);
   const [statView, setStatView] = useState<StatView>("totals");
 
@@ -1060,6 +1060,7 @@ export default function PlayerStatTable({ seasons, loading, error }: Props) {
         <HeadingTwo isDark={isDark}>Career Stats</HeadingTwo>
 
         <Dropdown
+          overlay
           isDark={isDark}
           options={STAT_OPTIONS}
           selectedValue={statView}

@@ -2,8 +2,9 @@ import FanPredictionHistoryRow from "components/FanPrediction/FanPredictionHisto
 import Button from "components/Buttons/Button";
 import { SkeletonBlock } from "components/Skeletons/primitives";
 import { Colors, globalStyles } from "constants/styles";
+import { useReducedMotion } from "hooks/useReducedMotion";
 import { useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { LayoutAnimation, StyleSheet, Text, View } from "react-native";
 import type {
   FanPredictionPick,
   FanPredictionRanking,
@@ -42,8 +43,21 @@ export default function ProfilePredictions({
 
   const global = useMemo(() => globalStyles(isDark), [isDark]);
   const styles = ProfilePredictionsStyles(isDark, itemWidth);
-  const [isCollapsed, setIsCollapsed] = useState(false);
-  const [recentCollapsed, setRecentCollapsed] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const [collapsedSections, setCollapsedSections] = useState({
+    stats: false,
+    recent: false,
+  });
+
+  const toggleSection = (section: keyof typeof collapsedSections) => {
+    if (!reduceMotion) {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    }
+    setCollapsedSections((current) => ({
+      ...current,
+      [section]: !current[section],
+    }));
+  };
 
   if (error)
     return (
@@ -92,13 +106,13 @@ export default function ProfilePredictions({
     <View>
       <Subheading
         collapsible
-        collapsed={isCollapsed}
-        onToggle={() => setIsCollapsed((collapsed) => !collapsed)}
+        collapsed={collapsedSections.stats}
+        onToggle={() => toggleSection("stats")}
       >
         Stats
       </Subheading>
 
-      {!isCollapsed && (
+      {!collapsedSections.stats && (
         <View style={styles.grid}>
           {[
             {
@@ -129,13 +143,13 @@ export default function ProfilePredictions({
       )}
       <Subheading
         collapsible
-        collapsed={recentCollapsed}
-        onToggle={() => setRecentCollapsed((collapsed) => !collapsed)}
+        collapsed={collapsedSections.recent}
+        onToggle={() => toggleSection("recent")}
       >
         Recent Predictions
       </Subheading>
 
-      {!recentCollapsed && (
+      {!collapsedSections.recent && (
         <View style={styles.recentPredictions}>
           {picks.slice(0, 6).map((pick) => (
             <FanPredictionHistoryRow

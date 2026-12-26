@@ -1,18 +1,18 @@
+import {
+  GameListEmpty,
+  GameListError,
+} from "components/League/Games/GameListStatus";
 import GameCardSkeleton from "components/Skeletons/GameCards/GameCardSkeleton";
 import SquareGameCardSkeleton from "components/Skeletons/GameCards/SquareGameCardSkeleton";
 import StackedGameCardSkeleton from "components/Skeletons/GameCards/StackedGameCardSkeleton";
-import { Colors, globalStyles } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import * as Haptics from "expo-haptics";
 import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
 import React, { useMemo, useState } from "react";
 import {
   FlatList,
-  RefreshControl,
-  ScrollView,
   SectionList,
   SectionListData,
-  Text,
   View,
   ViewStyle,
 } from "react-native";
@@ -48,7 +48,6 @@ export default function GamesList({
   onRefresh,
   error,
   expectedCount,
-  day,
   showHeaders,
   scrollEnabled = true,
 }: Props) {
@@ -57,7 +56,6 @@ export default function GamesList({
   const { viewMode, viewModeReady } = usePreferences();
   const navigationContentStyle = useNavigationBarContentStyle();
   const styles = gameListStyles;
-  const global = useMemo(() => globalStyles(isDark), [isDark]);
 
   const [previewGame, setPreviewGame] = useState<any | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
@@ -65,6 +63,7 @@ export default function GamesList({
   /* ----------------------------- Sections ----------------------------- */
 
   const sections: GameSection[] = useMemo(() => {
+    if (games.length === 0) return [];
     if (!showHeaders) return [{ title: "All", data: games }];
     return [{ title: "Regular Season", data: games }];
   }, [games, showHeaders]);
@@ -186,20 +185,12 @@ export default function GamesList({
 
   if (error) {
     return (
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={navigationContentStyle(global.emptyContainer)}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={isDark ? Colors.white : Colors.black}
-          />
-        }
-      >
-        <Text style={global.errorText}>Couldn’t load matches</Text>
-      </ScrollView>
+      <GameListError
+        isDark={isDark}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        items="matches"
+      />
     );
   }
 
@@ -229,9 +220,11 @@ export default function GamesList({
             styles.gridListContainer,
           )}
           ListEmptyComponent={
-            <View style={global.emptyContainer}>
-              <Text style={global.emptyTitle}>No matches scheduled</Text>
-            </View>
+            <GameListEmpty
+              isDark={isDark}
+              refreshing={refreshing}
+              items="matches"
+            />
           }
         />
       ) : (
@@ -250,9 +243,11 @@ export default function GamesList({
           )}
           scrollEnabled={scrollEnabled}
           ListEmptyComponent={
-            <View style={global.emptyContainer}>
-              <Text style={global.emptyTitle}>No matches scheduled</Text>
-            </View>
+            <GameListEmpty
+              isDark={isDark}
+              refreshing={refreshing}
+              items="matches"
+            />
           }
         />
       )}

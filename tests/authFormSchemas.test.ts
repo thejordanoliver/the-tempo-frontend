@@ -12,11 +12,7 @@ const validSignup = {
   username: "tempo.fan",
   email: "fan@example.com",
   password: "TempoFan123!",
-  confirmPassword: "TempoFan123!",
-  favoriteTeams: ["nba:1"],
-  favoriteSports: ["nba"],
-  profileImage: null,
-  bannerImage: null,
+  acceptedTerms: true,
 };
 
 test("signup schema normalizes submitted identity fields", () => {
@@ -45,12 +41,21 @@ test("signup schema requires a nonblank display name", () => {
   );
 });
 
-test("signup schema enforces backend limits and matching passwords", () => {
+test("signup schema requires explicit agreement to the terms and privacy policy", () => {
+  for (const acceptedTerms of [false, undefined, "true"]) {
+    const result = signupSchema.safeParse({ ...validSignup, acceptedTerms });
+    assert.equal(result.success, false);
+    assert.ok(
+      result.error.issues.some((issue) => issue.path[0] === "acceptedTerms"),
+    );
+  }
+});
+
+test("signup schema enforces backend username and password limits", () => {
   const result = signupSchema.safeParse({
     ...validSignup,
     username: "no spaces allowed",
     password: "short",
-    confirmPassword: "different",
   });
 
   assert.equal(result.success, false);
@@ -60,7 +65,6 @@ test("signup schema enforces backend limits and matching passwords", () => {
 
     assert.ok(paths.includes("username"));
     assert.ok(paths.includes("password"));
-    assert.ok(paths.includes("confirmPassword"));
   }
 });
 
@@ -68,22 +72,18 @@ test("signup schema requires a strong password for new accounts", () => {
   const missingUppercase = signupSchema.safeParse({
     ...validSignup,
     password: "tempofan123!",
-    confirmPassword: "tempofan123!",
   });
   const missingLowercase = signupSchema.safeParse({
     ...validSignup,
     password: "TEMPOFAN123!",
-    confirmPassword: "TEMPOFAN123!",
   });
   const missingNumber = signupSchema.safeParse({
     ...validSignup,
     password: "TempoFanPass!",
-    confirmPassword: "TempoFanPass!",
   });
   const missingSymbol = signupSchema.safeParse({
     ...validSignup,
     password: "TempoFan1234",
-    confirmPassword: "TempoFan1234",
   });
 
   assert.equal(missingUppercase.success, false);
@@ -214,7 +214,6 @@ test("visible signup requirements agree with schema validation", () => {
       signupSchema.safeParse({
         ...validSignup,
         password,
-        confirmPassword: password,
       }).success,
       meetsRules,
     );

@@ -1,7 +1,7 @@
 import { getSOCCTeam, getSOCCTeamLogo } from "@/constants/teamsSOCC";
 import { usePreferences } from "@/contexts/PreferencesContext";
 import { useSoccerGameDetails } from "@/hooks/SoccerHooks/useSoccerGameDetails";
-import { useLastFiveGames } from "@/hooks/useLastFiveGames";
+import { useMatchupLastFiveGames } from "@/hooks/useLastFiveGames";
 import { useWeather } from "@/hooks/useWeather";
 import { GamePreviewModalStyles } from "@/styles/ModalsStyles/GamePreviewModalStyles";
 import { SoccerGame } from "@/types/soccer/soccer";
@@ -59,9 +59,10 @@ export default function SoccerGamePreviewModal({
   const holidayLabel = getHolidayLabel(gameDate);
 
   const gameId = game.id;
-  const LEAGUE = game?.league?.code ?? "epl";
+  const league = game?.league?.code ?? "epl";
+  const sport = "soccer";
 
-  const { details, score } = useSoccerGameDetails(LEAGUE, gameId);
+  const { details, score } = useSoccerGameDetails(league, gameId);
   const home = score?.home;
   const away = score?.away;
 
@@ -143,8 +144,13 @@ export default function SoccerGamePreviewModal({
       }
     : undefined;
 
-  const homeLastGames = useLastFiveGames(homeId, "soccer", LEAGUE).games;
-  const awayLastGames = useLastFiveGames(awayId, "soccer", LEAGUE).games;
+  const { homeGames, awayGames } = useMatchupLastFiveGames(
+    homeId,
+    awayId,
+    sport,
+    league,
+    score?.status ?? game?.status,
+  );
 
   const venue = details?.venueInfo;
   const { weather } = useWeather({
@@ -210,7 +216,7 @@ export default function SoccerGamePreviewModal({
               <View style={styles.gameHeaderContainer}>
                 <TeamRow
                   id={awayId}
-                  isActive={awayTeam.isActive}
+                  isActive={false}
                   logo={awayLogo}
                   name={awayCode}
                   rank={null}
@@ -220,7 +226,7 @@ export default function SoccerGamePreviewModal({
                   record={awayRecord}
                   isDark={isDark}
                   isHome={false}
-                  league={LEAGUE}
+                  league={league}
                   state={state}
                   gameStatusDescription={gameStatusDescription}
                   isNational={isAwayNational}
@@ -240,7 +246,7 @@ export default function SoccerGamePreviewModal({
 
                 <TeamRow
                   id={homeId}
-                  isActive={homeTeam.isActive}
+                  isActive={false}
                   logo={homeLogo}
                   name={homeCode}
                   rank={null}
@@ -250,7 +256,7 @@ export default function SoccerGamePreviewModal({
                   record={homeRecord}
                   isHome={true}
                   isDark={isDark}
-                  league={LEAGUE}
+                  league={league}
                   state={state}
                   gameStatusDescription={gameStatusDescription}
                   isNational={isHomeNational}
@@ -274,8 +280,8 @@ export default function SoccerGamePreviewModal({
                   homeCode={homeCode}
                   lineScore={lineScore}
                   teamStats={teamStats}
-                  homeLastGames={homeLastGames}
-                  awayLastGames={awayLastGames}
+                  homeGames={homeGames}
+                  awayGames={awayGames}
                   officials={officials}
                   venueImage={venueImage}
                   venueLocation={venueLocation}
@@ -285,7 +291,7 @@ export default function SoccerGamePreviewModal({
                   venueAttendance={venueAttendance}
                   state={state}
                   weather={weather}
-                  league={LEAGUE}
+                  league={league}
                   isDark={isDark}
                 />
               )}

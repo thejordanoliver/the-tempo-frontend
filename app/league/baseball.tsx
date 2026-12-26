@@ -1,22 +1,26 @@
-import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceholder";
-import { LeagueLoadingScreen } from "components/League/LeagueLoadingScreen";
-import { useLeagueEntryLoading } from "hooks/LeagueHooks/useLeagueEntryLoading";
+import LeagueTicketsPage from "components/League/Tickets/LeagueTicketsPage";
+import { ConferenceStandings } from "@/components/League/Standings/ConferenceStandings";
 import { useBaseballGames } from "@/hooks/BaseballHooks/useBaseballGames";
-import { useMLBPlayoffBracket } from "@/hooks/BaseballHooks/useMLBPlayoffBracket";
 import { useLeagueFavoriteHeader } from "@/hooks/UserHooks/useLeagueFavoriteHeader";
 import {
   isLeague,
   League,
   normalizeLeagueParam,
 } from "@/utils/navigation/tabs";
+import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceholder";
+import ConferenceListModal from "components/League/ConferenceListModal";
+import { LeagueLoadingScreen } from "components/League/LeagueLoadingScreen";
+import LeaguePlayoffs from "components/League/Playoffs/LeaguePlayoffs";
+import PagerView from "components/PagerView";
 import dayjs from "dayjs";
 import timezone from "dayjs/plugin/timezone";
 import utc from "dayjs/plugin/utc";
 import { useLocalSearchParams, useNavigation } from "expo-router";
+import { useCollegeConferenceSelector } from "hooks/LeagueHooks/useCollegeConferenceSelector";
+import { useLeagueEntryLoading } from "hooks/LeagueHooks/useLeagueEntryLoading";
 import { useScoreboardCalendar } from "hooks/LeagueHooks/useScoreboardCalendar";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import PagerView from "components/PagerView";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Shared                                   */
@@ -28,13 +32,11 @@ import DateNavigator from "../../components/DateNavigator";
 import ForumFeed from "../../components/Forum/ForumFeed";
 import NewsList from "../../components/News/NewsList";
 import GamesList from "../../components/Sports/Baseball/Games/GamesList";
-import { MLBPlayoffBracket } from "../../components/Sports/Baseball/Playoffs/MLBPlayoffBracket";
 import MainScrollTabBar from "../../components/TabBars/MainTabScrollBar";
 
 import AwardSeasons from "@/components/League/Awards/AwardSeasons";
 import { StandingsList } from "@/components/League/Standings/StandingsList";
 import TransactionList from "@/components/League/Transactions/TransactionList";
-import { CBStandingsList } from "@/components/Sports/Baseball/Standings/CBStandingsList";
 import { usePagerTabScrollProgress } from "@/hooks/usePagerTabScrollProgress";
 import { getMLBSeason, getMLBStandingsSeason } from "@/utils/common/dateUtils";
 import SeasonLeadersList from "../../components/League/SeasonLeaders/SeasonLeaderList";
@@ -196,15 +198,6 @@ function MLBLeagueScreen() {
     error: newsError,
     refresh: refreshNews,
   } = useLeaguesNews(league, 10, { enabled: hasVisitedTab("news") });
-  const {
-    data: playoffBracket,
-    loading: playoffLoading,
-    refreshing: playoffRefreshing,
-    error: playoffError,
-    refresh: refreshPlayoffBracket,
-  } = useMLBPlayoffBracket(currentSeason, {
-    enabled: hasVisitedTab("playoffs"),
-  });
 
   const entryLoading = useLeagueEntryLoading(loadingGames, league);
 
@@ -301,16 +294,9 @@ function MLBLeagueScreen() {
   );
 
   const playoffsPage = (
-    <View key="playoffs" style={styles.contentArea}>
+    <View key="playoffs" style={styles.contentArea} collapsable={false}>
       {hasVisitedTab("playoffs") ? (
-        <MLBPlayoffBracket
-          bracket={playoffBracket}
-          loading={playoffLoading}
-          refreshing={playoffRefreshing}
-          error={playoffError}
-          isDark={isDark}
-          onRefresh={refreshPlayoffBracket}
-        />
+        <LeaguePlayoffs league="mlb" active={selectedTab === "playoffs"} />
       ) : null}
     </View>
   );
@@ -381,6 +367,7 @@ function MLBLeagueScreen() {
 
       <View style={styles.container}>
         <PagerView
+          scrollEnabled={selectedTab !== "playoffs"}
           key={league}
           ref={pagerRef}
           style={styles.container}
@@ -391,6 +378,16 @@ function MLBLeagueScreen() {
           }
         >
           {pagerPages}
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
+          </View>
         </PagerView>
       </View>
 
@@ -435,6 +432,8 @@ function CBLeagueScreen() {
   );
   const { tabs, selectedTab, setSelectedTab, hasVisitedTab } =
     useLeagueTabs(league);
+  const { conferenceGroupId, conferenceHeaderProps, conferenceModalProps } =
+    useCollegeConferenceSelector(league, selectedTab === "standings");
   const [selectedDate, setSelectedDate] = useState<Date>(
     dayjs().startOf("day").toDate(),
   );
@@ -518,11 +517,18 @@ function CBLeagueScreen() {
           tabName="College Baseball"
           league={league}
           onBack={navigation.goBack}
+          {...conferenceHeaderProps}
           {...favoriteHeaderProps}
         />
       ),
     });
-  }, [entryLoading, favoriteHeaderProps, navigation, league]);
+  }, [
+    conferenceHeaderProps,
+    entryLoading,
+    favoriteHeaderProps,
+    navigation,
+    league,
+  ]);
 
   /* ------------------------------------------------------------------------ */
   /*                                 Handlers                                 */
@@ -588,8 +594,10 @@ function CBLeagueScreen() {
   );
 
   const standingsPage = (
-    <View key="standings">
-      {hasVisitedTab("standings") ? <CBStandingsList league={league} /> : null}
+    <View key="standings" style={styles.contentArea}>
+      {hasVisitedTab("standings") ? (
+        <ConferenceStandings league={league} groupId={conferenceGroupId} />
+      ) : null}
     </View>
   );
 
@@ -629,8 +637,20 @@ function CBLeagueScreen() {
           }
         >
           {pagerPages}
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
+          </View>
         </PagerView>
       </View>
+
+      <ConferenceListModal {...conferenceModalProps} />
 
       <CalendarModal
         visible={showCalendarModal}
@@ -675,6 +695,8 @@ function SBLeagueScreen() {
   );
   const { tabs, selectedTab, setSelectedTab, hasVisitedTab } =
     useLeagueTabs(league);
+  const { conferenceGroupId, conferenceHeaderProps, conferenceModalProps } =
+    useCollegeConferenceSelector(league, selectedTab === "standings");
   const [selectedDate, setSelectedDate] = useState<Date>(
     dayjs().startOf("day").toDate(),
   );
@@ -758,11 +780,18 @@ function SBLeagueScreen() {
           tabName="College Softball"
           league={league}
           onBack={navigation.goBack}
+          {...conferenceHeaderProps}
           {...favoriteHeaderProps}
         />
       ),
     });
-  }, [entryLoading, favoriteHeaderProps, navigation, league]);
+  }, [
+    conferenceHeaderProps,
+    entryLoading,
+    favoriteHeaderProps,
+    navigation,
+    league,
+  ]);
 
   /* ------------------------------------------------------------------------ */
   /*                                 Handlers                                 */
@@ -827,8 +856,10 @@ function SBLeagueScreen() {
   );
 
   const standingsPage = (
-    <View key="standings">
-      {hasVisitedTab("standings") ? <CBStandingsList league={league} /> : null}
+    <View key="standings" style={styles.contentArea}>
+      {hasVisitedTab("standings") ? (
+        <ConferenceStandings league={league} groupId={conferenceGroupId} />
+      ) : null}
     </View>
   );
 
@@ -868,8 +899,20 @@ function SBLeagueScreen() {
           }
         >
           {pagerPages}
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
+          </View>
         </PagerView>
       </View>
+
+      <ConferenceListModal {...conferenceModalProps} />
 
       <CalendarModal
         visible={showCalendarModal}

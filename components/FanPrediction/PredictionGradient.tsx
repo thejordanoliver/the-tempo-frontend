@@ -58,7 +58,7 @@ function PredictionGradient({
         colors={gradientColors}
         locations={[0, 0.5, 1]}
         start={{ x: 0.5, y: 0 }}
-        end={{ x: 0.5, y: 0.8 }}
+        end={{ x: 0.5, y: 1 }}
         style={[styles.teamGradient, isSelected && styles.teamGradientSelected]}
       />
 

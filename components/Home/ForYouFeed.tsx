@@ -131,6 +131,7 @@ export default function ForYouFeed({
               key={`prediction-${item.prediction.sport}-${item.prediction.league}-${item.prediction.gameId}`}
               game={item.prediction}
               isDark={isDark}
+              showHeader={false}
             />
           );
         }
@@ -165,7 +166,6 @@ export default function ForYouFeed({
               isDark={isDark}
               currentUserId={currentUserId}
               deletePost={ignorePostMutation}
-              editPost={ignorePostMutation}
             />
           </View>
         );

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { CanceledError, isCancel } from "axios";
 import dayjs from "dayjs";
 import {
   sportsHookHarness,
@@ -7,8 +8,8 @@ import {
   flush,
 } from "./helpers/sportsHookHarness.mjs";
 
-function harness() {
-  const h = sportsHookHarness();
+function harness(options) {
+  const h = sportsHookHarness(options);
   h.modules["hooks/useScreenActivity"] = {
     useScreenActivity: () => ({ active: true, activeRef: { current: true } }),
   };
@@ -26,7 +27,7 @@ function homeHarness(tab = "scores") {
   h.modules["contexts/FavoriteTeamsContext"] = {
     useFavoriteTeamsContext: () => ({
       favorites: [],
-      favoriteSports: [],
+      favoriteSports: h.modules["constants/leagues"].BROWSEABLE_LEAGUES,
       favoriteSportsReady: true,
       favoriteSportsError: null,
       ready: true,
@@ -40,6 +41,9 @@ function homeHarness(tab = "scores") {
   };
   h.modules["./useForYouFeed"] = {
     useForYouFeed: () => ({ loading: false, refresh: () => request("feed") }),
+  };
+  h.modules["./useGeneralHomeScores"] = {
+    useGeneralHomeScores: () => ({ sections: [], loading: false }),
   };
   h.modules["constants/leagues"] = h.load("constants/leagues.ts");
   h.modules["@/utils/common/dateUtils"] = { filterByDate: (games) => games };
@@ -84,6 +88,9 @@ function homeHarness(tab = "scores") {
   h.modules["./MMAHooks/useMMAEvents"] = {
     useMMAEvents: ({ date, league }) => gameHook(date, league),
   };
+  h.modules["./RacingHooks/useRacingEvents"] = {
+    useRacingEvents: ({ date, league }) => gameHook(date, league),
+  };
   h.modules["./TennisHooks/useTennisMatches"] = { useTennisMatches: gameHook };
   h.modules["./VolleyballHooks/useVolleyball"] = {
     useVolleyballGames: gameHook,
@@ -92,15 +99,15 @@ function homeHarness(tab = "scores") {
   return Object.assign(h, { requests });
 }
 
-test("home sources retain volleyball games using the canonical league IDs", () => {
+test("home sources retain games for every browseable league using canonical IDs", () => {
   const h = homeHarness();
   try {
-    for (const [key, config] of Object.entries(
-      h.modules["constants/leagues"].LEAGUE_CONFIG,
-    )) {
+    const { BROWSEABLE_LEAGUES, LEAGUE_CONFIG } =
+      h.modules["constants/leagues"];
+    for (const [key, config] of Object.entries(LEAGUE_CONFIG)) {
       assert.equal(config.id, key);
     }
-    for (const league of ["mcvb", "wcvb"]) {
+    for (const league of BROWSEABLE_LEAGUES) {
       const section = h.state.homeGameSections.find(({ id }) => id === league);
       assert.ok(section, `${league} must be included in home sources`);
       assert.equal(section.data.length, 1);
@@ -116,17 +123,22 @@ test("home sources retain volleyball games using the canonical league IDs", () =
 
 test("Scores refresh starts favorites and all leagues together, keeps content, and waits for the last request", async () => {
   const h = homeHarness();
+  const requestCount =
+    h.modules["constants/leagues"].BROWSEABLE_LEAGUES.length + 2;
   try {
     const sections = h.state.homeGameSections;
     const pending = h.state.handleRefresh();
     await flush();
-    assert.equal(h.requests.length, 30);
-    assert.equal(new Set(h.requests.map(({ kind }) => kind)).size, 30);
+    assert.equal(h.requests.length, requestCount);
+    assert.equal(
+      new Set(h.requests.map(({ kind }) => kind)).size,
+      requestCount,
+    );
     assert.equal(h.state.refreshing, true);
     assert.equal(h.state.loading, false);
     assert.equal(h.state.homeGameSections, sections);
     await h.state.handleRefresh();
-    assert.equal(h.requests.length, 30);
+    assert.equal(h.requests.length, requestCount);
     h.requests.slice(1).forEach((r) => r.resolve());
     await flush();
     assert.equal(h.state.refreshing, true, "favorite teams are still pending");
@@ -142,6 +154,7 @@ test("Scores refresh starts favorites and all leagues together, keeps content, a
 
 test("a date reset uses automatic date requests and waits for all of them", async () => {
   const h = homeHarness();
+  const leagueCount = h.modules["constants/leagues"].BROWSEABLE_LEAGUES.length;
   try {
     h.state.setSelectedDate(dayjs().subtract(1, "day").startOf("day").toDate());
     await flush();
@@ -151,10 +164,10 @@ test("a date reset uses automatic date requests and waits for all of them", asyn
     const sections = h.state.homeGameSections;
     const pending = h.state.handleRefresh();
     await flush();
-    assert.equal(h.requests.length, 30);
+    assert.equal(h.requests.length, leagueCount + 2);
     assert.equal(
       h.requests.filter(({ kind }) => kind.startsWith("date:")).length,
-      28,
+      leagueCount,
     );
     assert.equal(h.state.homeGameSections, sections);
     assert.equal(h.state.loading, false);
@@ -189,10 +202,17 @@ test("For You refresh remains scoped to its feed", async () => {
 });
 
 function favoritesHarness() {
-  const h = harness(),
+  const warnings = [];
+  const h = harness({
+      globals: {
+        console: { error() {}, warn: (...args) => warnings.push(args) },
+      },
+    }),
     requests = [],
     reads = [],
     writes = [];
+  const directoryRequests = [];
+  const activeTeam = { isActive: true, isNational: false, isAllStar: false };
   const request = (kind) => {
     const pending = deferred();
     requests.push({ kind, ...pending });
@@ -202,6 +222,7 @@ function favoritesHarness() {
     getFavoriteTeams: () => request("teams"),
     getFavoriteSports: () => request("sports"),
   };
+  h.modules.axios = { isCancel };
   h.modules["@react-native-async-storage/async-storage"] = {
     getItem: async (key) => {
       reads.push(key);
@@ -214,7 +235,40 @@ function favoritesHarness() {
   };
   h.modules["hooks/useScopedRouter"] = { useScopedRouter: () => ({}) };
   h.modules["contexts/NotificationContext"] = { useNotifications: () => ({}) };
-  h.modules["utils/apiClient"] = { subscribeAuthSession: () => () => {} };
+  h.modules["utils/apiClient"] = {
+    subscribeAuthSession: () => () => {},
+    apiClient: {
+      get: async (path, { params }) => {
+        directoryRequests.push([path, params.page]);
+        if (path === "/api/teams/nhl" && params.page === 2) {
+          return {
+            data: {
+              teams: [{ ...activeTeam, id: 3, name: "Another hockey team" }],
+              pagination: { totalPages: 2 },
+            },
+          };
+        }
+        return {
+          data: {
+            pagination:
+              path === "/api/teams/nhl" ? { totalPages: 2 } : undefined,
+            teams:
+              path === "/api/teams/nhl"
+                ? [
+                    { ...activeTeam, id: 1, name: "Active hockey team" },
+                    {
+                      ...activeTeam,
+                      id: 2,
+                      name: "Inactive hockey team",
+                      isActive: false,
+                    },
+                  ]
+                : [],
+          },
+        };
+      },
+    },
+  };
   h.modules["utils/profile/userProfileCache"] = {};
   h.modules["hooks/VolleyballHooks/useVolleyball"] = {
     useVolleyballDirectory: () => ({
@@ -224,15 +278,14 @@ function favoritesHarness() {
       refresh: async () => {},
     }),
   };
-  h.modules["utils/favorites/favoriteTeamEligibility"] = {
-    isEligibleFavoriteTeam: () => true,
-  };
+  h.modules["utils/favorites/favoriteTeamEligibility"] = h.load(
+    "utils/favorites/favoriteTeamEligibility.ts",
+  );
   h.modules["utils/favorites/favoriteSports"] = {};
   h.modules["types/favorites"] = { normalizeFavoriteTeamKeys: (keys) => keys };
   h.modules["react-native"] = { Animated: { Value: class {} } };
   h.modules["expo-haptics"] = {};
   for (const [path, name] of [
-    ["constants/teams", "teams"],
     ["constants/teamsCB", "cbTeams"],
     ["constants/teamsMCBB", "mcbbTeams"],
     ["@/constants/teamsWCBB", "wcbbTeams"],
@@ -245,12 +298,111 @@ function favoritesHarness() {
     ["constants/teamsWNBA", "wnbaTeams"],
   ])
     h.modules[path] = { [name]: [] };
+  h.modules["constants/teams"] = {
+    teams: [
+      { ...activeTeam, id: 1, league: "nba" },
+      { ...activeTeam, id: 2, league: "nba", isActive: false },
+    ],
+  };
   h.modules["./useFavoriteSports"] = h.load(
     "hooks/UserHooks/useFavoriteSports.ts",
   );
   h.start(h.load("hooks/UserHooks/useFavoriteTeams.ts").useFavoriteTeams);
-  return Object.assign(h, { requests, reads, writes });
+  return Object.assign(h, {
+    requests,
+    reads,
+    writes,
+    warnings,
+    directoryRequests,
+  });
 }
+
+test("favorite teams uses directory and bundled eligibility without a separate status request", async () => {
+  const h = favoritesHarness();
+  try {
+    await flush();
+    assert.equal(h.state.directoryLoading, false);
+    assert.equal(h.state.directoryError, null);
+    assert.deepEqual(h.directoryRequests, [
+      ["/api/teams/nhl", 1],
+      ["/api/teams/mch", 1],
+      ["/api/teams/wch", 1],
+      ["/api/teams/nhl", 2],
+    ]);
+    assert.deepEqual(
+      Array.from(h.state.filteredTeams, ({ league, id }) => `${league}:${id}`),
+      ["nba:1", "nhl:1", "nhl:3"],
+    );
+    assert.equal(h.state.allTeams.length, 5);
+  } finally {
+    h.stop();
+  }
+});
+
+test("league info reads the team total from the pagination metadata", async () => {
+  const h = harness();
+  try {
+    h.modules["utils/apiClient"] = {
+      apiClient: {
+        get: async (path, options) => {
+          assert.equal(path, "/api/teams/cfb");
+          assert.equal(options.params.limit, 1);
+          return {
+            data: {
+              teams: [{ id: 1 }],
+              count: 1,
+              league: "CFB",
+              pagination: { total: 134 },
+            },
+          };
+        },
+      },
+    };
+    h.start(h.load("hooks/useTeams.ts").default, ["cfb"]);
+    await flush();
+    assert.equal(h.state.teamCount, 134);
+    assert.equal(h.state.leagueName, "CFB");
+    assert.equal(h.state.error, null);
+  } finally {
+    h.stop();
+  }
+});
+
+test("favorite teams treats session cancellations as expected and reports real refresh failures", async () => {
+  const h = favoritesHarness();
+  try {
+    await flush();
+    const canceled = new CanceledError("Authentication session changed");
+    h.requests.find(({ kind }) => kind === "teams").reject(canceled);
+    h.requests.find(({ kind }) => kind === "sports").resolve(["nba"]);
+    await flush();
+    assert.deepEqual(Array.from(h.state.favorites), ["nba:cached"]);
+    assert.equal(h.state.teamFavoritesLoading, false);
+    assert.equal(h.state.teamFavoritesError, false);
+    assert.equal(h.state.ready, true);
+    assert.equal(h.warnings.length, 0);
+
+    const canceledRefresh = h.state.refreshFavorites();
+    h.requests.at(-1).reject(canceled);
+    await canceledRefresh;
+    assert.equal(h.state.teamFavoritesError, false);
+    assert.equal(h.warnings.length, 0);
+
+    const failedRefresh = h.state.refreshFavorites();
+    const failure = new Error("offline");
+    h.requests.at(-1).reject(failure);
+    await failedRefresh;
+    await flush();
+    assert.equal(h.state.teamFavoritesError, true);
+    assert.deepEqual(h.warnings, [
+      ["Failed to refresh favorite teams:", failure],
+    ]);
+    assert.deepEqual(Array.from(h.state.favorites), ["nba:cached"]);
+    assert.equal(h.writes.length, 0);
+  } finally {
+    h.stop();
+  }
+});
 
 test("favorites refresh bypasses same-user hydration and cache without hiding or clearing existing favorites", async () => {
   const h = favoritesHarness();
@@ -290,6 +442,7 @@ test("favorites refresh bypasses same-user hydration and cache without hiding or
     h.requests.at(-1).resolve(["mlb:new"]);
     await next;
     await flush();
+    assert.equal(h.state.teamFavoritesError, false);
     assert.deepEqual(h.state.favorites, ["mlb:new"]);
     assert.equal(h.writes.at(-1).value, JSON.stringify(["mlb:new"]));
   } finally {
@@ -360,6 +513,12 @@ for (const [sport, hookName, args, response] of [
     { events: [{ id: "game" }] },
   ],
   [
+    "Racing",
+    "useRacingEvents",
+    [{ date: new Date(), league: "f1" }],
+    { events: [{ id: "game" }] },
+  ],
+  [
     "Tennis",
     "useTennisMatches",
     [new Date(), "atp"],
@@ -405,7 +564,8 @@ for (const [sport, hookName, args, response] of [
       apiClient: { get: () => pending.promise },
     };
     const field = sport === "Tennis" ? "matches" : "games";
-    const responseField = sport === "MMA" ? "events" : field;
+    const responseField =
+      sport === "MMA" || sport === "Racing" ? "events" : field;
     const game = (state) => ({ id: "game", status: { state } });
     try {
       h.start(h.load(`hooks/${sport}Hooks/${hookName}.ts`)[hookName], args);

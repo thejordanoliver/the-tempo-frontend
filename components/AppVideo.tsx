@@ -1,7 +1,12 @@
 // components/Video/AppVideo.tsx
 
 import { useEvent, useEventListener } from "expo";
-import { VideoView, useVideoPlayer, type VideoContentFit } from "expo-video";
+import {
+  VideoView,
+  useVideoPlayer,
+  type VideoContentFit,
+  type VideoViewProps,
+} from "expo-video";
 import { useEffect, useRef } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
 
@@ -11,8 +16,11 @@ type Props = {
   contentFit?: VideoContentFit;
   autoPlay?: boolean;
   nativeControls?: boolean;
+  playsInline?: boolean;
   fullscreen?: boolean;
+  surfaceType?: VideoViewProps["surfaceType"];
   onEnd?: () => void;
+  onError?: () => void;
   onPlayingChange?: (isPlaying: boolean) => void;
 };
 
@@ -26,8 +34,11 @@ export default function AppVideo({
   contentFit = "contain",
   autoPlay = false,
   nativeControls = true,
+  playsInline,
   fullscreen = true,
+  surfaceType,
   onEnd,
+  onError,
   onPlayingChange,
 }: Props) {
   const player = useVideoPlayer(uri, (player) => {
@@ -66,12 +77,18 @@ export default function AppVideo({
     onEnd?.();
   });
 
+  useEventListener(player, "statusChange", ({ status }) => {
+    if (status === "error") onError?.();
+  });
+
   return (
     <VideoView
       player={player}
       style={style}
       contentFit={contentFit}
       nativeControls={nativeControls}
+      playsInline={playsInline}
+      surfaceType={surfaceType}
       fullscreenOptions={{ enable: fullscreen }}
     />
   );

@@ -7,7 +7,7 @@ import {
 import { getWNBATeam, getWNBATeamLogo } from "@/constants/teamsWNBA";
 import { usePreferences } from "@/contexts/PreferencesContext";
 import { useBasketballGameDetails } from "@/hooks/BasketballHooks/useBasketballGameDetails";
-import { useLastFiveGames } from "@/hooks/useLastFiveGames";
+import { useMatchupLastFiveGames } from "@/hooks/useLastFiveGames";
 import useTeams from "@/hooks/useTeams";
 import { useWeather } from "@/hooks/useWeather";
 import { GamePreviewModalStyles } from "@/styles/ModalsStyles/GamePreviewModalStyles";
@@ -80,9 +80,10 @@ export default function GamePreviewModal({
   const formattedTime = formatTime(gameDate);
 
   const gameId = game.id;
-  const LEAGUE = game?.league?.code ?? "mcbb";
+  const league = game?.league?.code ?? "mcbb";
+  const sport = "basketball";
 
-  const { details, score } = useBasketballGameDetails(LEAGUE, gameId);
+  const { details, score } = useBasketballGameDetails(league, gameId);
 
   const home = game?.home;
   const away = game?.away;
@@ -119,9 +120,6 @@ export default function GamePreviewModal({
   const homeCode = homeTeam.code ?? "TBD";
   const awayName = awayTeam.name ?? "TBD";
   const homeName = homeTeam.name ?? "TBD";
-
-  const isHomeActive = homeTeam.isActive;
-  const isAwayActive = awayTeam.isActive;
 
   const homeColor = homeTeam.primaryColor ?? Colors.midTone;
   const awayColor = awayTeam.primaryColor ?? Colors.midTone;
@@ -202,11 +200,15 @@ export default function GamePreviewModal({
     period: game.status.period,
     isMCBB: isMCBB,
   });
-  const clock = score?.status?.displayClock ?? "0:00";
-  const gameStatusDescription = score?.status.gameStatusDescription ?? "";
-  const state = score?.status.state ?? null;
-  const gameStatusDetail =
-    score?.status.gameStatusDetail ?? game.status.shortDetail ?? "";
+
+  const plays = score?.plays;
+  const lastPlay = score?.lastPlay;
+  const neutralSite = details?.neutralSite;
+  const status = score?.status;
+  const clock = status?.displayClock ?? "0:00";
+  const gameStatusDescription = status?.gameStatusDescription ?? "";
+  const state = status?.state ?? null;
+  const gameStatusDetail = score?.status.gameStatusDetail ?? "";
   const tbd = gameStatusDetail.includes("TBD") ? "TBD" : null;
   const isCanceled = gameStatusDescription === "Canceled";
   const isDelayed = gameStatusDescription === "Delayed";
@@ -218,7 +220,6 @@ export default function GamePreviewModal({
   const homeChance = Number(details?.predictor?.homeTeam?.gameProjection) ?? 0;
   const awayChance = Number(details?.predictor?.awayTeam?.gameProjection) ?? 0;
   const teamStats = score?.teamStats ?? [];
-  const playerStats = score?.playerStats ?? [];
   const leaders = score?.leaders ?? [];
   const officials = details?.officials ?? [];
   const highlights = details?.highlights ?? [];
@@ -245,11 +246,15 @@ export default function GamePreviewModal({
       }
     : undefined;
 
-  const homeLastGames = useLastFiveGames(homeId, "basketball", LEAGUE).games;
-  const awayLastGames = useLastFiveGames(awayId, "basketball", LEAGUE).games;
-
-  const { teamDetails: homeTeamDetails } = useTeams(LEAGUE, homeId);
-  const { teamDetails: awayTeamDetails } = useTeams(LEAGUE, awayId);
+  const { homeGames, awayGames } = useMatchupLastFiveGames(
+    homeId,
+    awayId,
+    sport,
+    league,
+    score?.status ?? game?.status,
+  );
+  const { teamDetails: homeTeamDetails } = useTeams(league, homeId);
+  const { teamDetails: awayTeamDetails } = useTeams(league, awayId);
 
   const homeCoach = homeTeamDetails?.coach;
   const awayCoach = awayTeamDetails?.coach;
@@ -330,8 +335,8 @@ export default function GamePreviewModal({
                   state={state}
                   gameStatusDescription={gameStatusDescription}
                   isHome={false}
-                  league={LEAGUE}
-                  isActive={isAwayActive}
+                  league={league}
+                  isActive={false}
                   isDark={isDark}
                 />
 
@@ -362,8 +367,8 @@ export default function GamePreviewModal({
                   state={state}
                   gameStatusDescription={gameStatusDescription}
                   isHome={true}
-                  league={LEAGUE}
-                  isActive={isHomeActive}
+                  league={league}
+                  isActive={false}
                   isDark={isDark}
                 />
               </View>
@@ -371,10 +376,12 @@ export default function GamePreviewModal({
               {/* --- Scrollable Content --- */}
               {!dontShowDetails && (
                 <GamePreviewContent
-                  plays={score?.plays}
-                  lastPlay={score?.lastPlay}
-                  gameStatus={score?.status}
-                  neutralSite={details?.neutralSite ?? false}
+                  homeGames={homeGames}
+                  awayGames={awayGames}
+                  plays={plays}
+                  lastPlay={lastPlay}
+                  gameStatus={status}
+                  neutralSite={neutralSite}
                   state={state}
                   homeId={homeId}
                   awayId={awayId}
@@ -394,9 +401,6 @@ export default function GamePreviewModal({
                   awayCoach={awayCoach}
                   lineScore={lineScore}
                   teamStats={teamStats}
-                  playerStats={playerStats}
-                  homeLastGames={homeLastGames}
-                  awayLastGames={awayLastGames}
                   officials={officials}
                   highlights={highlights}
                   venueImage={venueImage}
@@ -407,7 +411,7 @@ export default function GamePreviewModal({
                   venueAttendance={venueAttendance}
                   leaders={leaders}
                   weather={weather}
-                  league={LEAGUE}
+                  league={league}
                   isDark={isDark}
                 />
               )}

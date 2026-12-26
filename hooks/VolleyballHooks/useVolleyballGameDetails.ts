@@ -3,7 +3,7 @@ import type { VolleyballGameDetailsResponse } from "types/volleyball/volleyball"
 import { getVolleyballLeagueKey } from "utils/navigation/volleyballGame";
 import { useVolleyballResource } from "./useVolleyball";
 
-/** The details endpoint and live updates share the same normalized backend snapshot. */
+/** The details endpoint and live updates share the normalized match snapshot. */
 export function useVolleyballGameDetails(
   league: string | null,
   gameId?: string | number | null,

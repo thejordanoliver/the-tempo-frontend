@@ -45,14 +45,6 @@ export default function HomeScreen() {
     pagerRef.current?.setPage(tab === "scores" ? 0 : 1);
   }, []);
 
-  const handleFavoritesInteractionStart = useCallback(() => {
-    setFavoritesInteracting(true);
-  }, []);
-
-  const handleFavoritesInteractionEnd = useCallback(() => {
-    setFavoritesInteracting(false);
-  }, []);
-
   const {
     refreshing,
     handleRefresh,
@@ -62,6 +54,9 @@ export default function HomeScreen() {
     forYouPredictions,
     favoriteLeagues,
     currentUserId,
+    scoresError,
+    retryScores,
+    refreshingScores,
     forYouError,
     forYouLoading,
     loading: gamesLoading,
@@ -124,14 +119,16 @@ export default function HomeScreen() {
               refreshControl={refreshControl()}
             >
               <FavoritesScroll
-                onInteractionStart={handleFavoritesInteractionStart}
-                onInteractionEnd={handleFavoritesInteractionEnd}
                 isDark={isDark}
+                onInteractionChange={setFavoritesInteracting}
               />
 
               <LeagueGamesList
                 sections={homeGameSections}
                 loading={gamesLoading}
+                hasError={scoresError}
+                refreshing={refreshingScores}
+                onRetry={() => void retryScores()}
                 isDark={isDark}
                 viewMode={viewMode}
               />

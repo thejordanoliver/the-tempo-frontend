@@ -2,6 +2,7 @@ import { Text, View } from "react-native";
 import { gameHeaderStyles } from "styles/GameDetailStyles/GameHeaderStyles";
 import { CenterInfo } from "./CenterInfo";
 import { TeamRow } from "./TeamRow";
+import { BlurView } from "expo-blur";
 
 type Props = {
   homeId: number | null;
@@ -67,7 +68,7 @@ export default function GameHeader({
   const styles = gameHeaderStyles(isDark);
 
   return (
-    <View style={styles.container}>
+    <BlurView intensity={100} style={styles.container}>
       {headline && (
         <View style={styles.headlineContainer}>
           <Text style={styles.headlineText} numberOfLines={2}>
@@ -122,6 +123,6 @@ export default function GameHeader({
           league={league}
         />
       </View>
-    </View>
+    </BlurView>
   );
 }

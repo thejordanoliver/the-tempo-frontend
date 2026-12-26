@@ -35,14 +35,18 @@ type PendingLoad = {
   promise: Promise<boolean>;
 };
 
-export function useFavoriteSports(userId: number | null) {
+export function useFavoriteSports(
+  userId: number | null,
+  sessionVersion?: number,
+) {
   const [favoriteSports, setFavoriteSports] = useState<FavoriteSportId[]>([]);
   const [favoriteSportsLoading, setFavoriteSportsLoading] = useState(false);
   const [favoriteSportsSaving, setFavoriteSportsSaving] = useState(false);
   const [favoriteSportsReady, setFavoriteSportsReady] = useState(false);
-  const [favoriteSportsError, setFavoriteSportsError] = useState<string | null>(
-    null,
-  );
+  const [favoriteSportsIssue, setFavoriteSportsIssue] = useState<{
+    message: string;
+    operation: "load" | "save";
+  } | null>(null);
   const currentUserIdRef = useRef<number | null>(userId);
   const loadedUserIdRef = useRef<number | null>(null);
   const requestIdRef = useRef(0);
@@ -64,7 +68,7 @@ export function useFavoriteSports(userId: number | null) {
     setFavoriteSportsLoading(false);
     setFavoriteSportsSaving(false);
     setFavoriteSportsReady(false);
-    setFavoriteSportsError(null);
+    setFavoriteSportsIssue(null);
   }, []);
 
   const loadFavoriteSports = useCallback(
@@ -83,7 +87,9 @@ export function useFavoriteSports(userId: number | null) {
 
       const requestId = ++requestIdRef.current;
       setFavoriteSportsLoading(true);
-      setFavoriteSportsError(null);
+      setFavoriteSportsIssue((issue) =>
+        issue?.operation === "load" ? issue : null,
+      );
 
       const promise = getFavoriteSports()
         .then((favorites) => {
@@ -97,6 +103,9 @@ export function useFavoriteSports(userId: number | null) {
           favoriteSportsRef.current = favorites;
           setFavoriteSports(favorites);
           setFavoriteSportsReady(true);
+          setFavoriteSportsIssue((issue) =>
+            issue?.operation === "load" ? null : issue,
+          );
           loadedUserIdRef.current = userId;
 
           return true;
@@ -109,7 +118,10 @@ export function useFavoriteSports(userId: number | null) {
             return false;
           }
 
-          setFavoriteSportsError(getFavoriteSportsErrorMessage(error));
+          setFavoriteSportsIssue({
+            message: getFavoriteSportsErrorMessage(error),
+            operation: "load",
+          });
 
           if (loadedUserIdRef.current !== userId) {
             setFavoriteSportsReady(false);
@@ -131,6 +143,7 @@ export function useFavoriteSports(userId: number | null) {
     [userId],
   );
 
+  // A new session can be batched into the same userId on repeat sign-in.
   useEffect(() => {
     let cancelled = false;
 
@@ -147,7 +160,7 @@ export function useFavoriteSports(userId: number | null) {
     return () => {
       cancelled = true;
     };
-  }, [clearFavoriteSports, loadFavoriteSports, userId]);
+  }, [clearFavoriteSports, loadFavoriteSports, sessionVersion, userId]);
 
   const updateFavoriteSports = useCallback(
     async (nextFavorites: FavoriteSportId[]): Promise<boolean> => {
@@ -157,7 +170,7 @@ export function useFavoriteSports(userId: number | null) {
 
       savingRef.current = true;
       setFavoriteSportsSaving(true);
-      setFavoriteSportsError(null);
+      setFavoriteSportsIssue(null);
 
       try {
         const favorites = await updateFavoriteSportsRequest(nextFavorites);
@@ -174,7 +187,10 @@ export function useFavoriteSports(userId: number | null) {
         return true;
       } catch (error: unknown) {
         if (currentUserIdRef.current === userId) {
-          setFavoriteSportsError(getFavoriteSportsErrorMessage(error));
+          setFavoriteSportsIssue({
+            message: getFavoriteSportsErrorMessage(error),
+            operation: "save",
+          });
         }
 
         return false;
@@ -201,7 +217,7 @@ export function useFavoriteSports(userId: number | null) {
       }
 
       setFavoriteSportsSaving(true);
-      setFavoriteSportsError(null);
+      setFavoriteSportsIssue(null);
 
       const requestUserId = userId;
 
@@ -237,7 +253,10 @@ export function useFavoriteSports(userId: number | null) {
 
           favoriteSportsRef.current = rolledBackFavorites;
           setFavoriteSports(rolledBackFavorites);
-          setFavoriteSportsError(getFavoriteSportsErrorMessage(error));
+          setFavoriteSportsIssue({
+            message: getFavoriteSportsErrorMessage(error),
+            operation: "save",
+          });
         },
       }).finally(() => {
         if (currentUserIdRef.current === requestUserId) {
@@ -253,7 +272,11 @@ export function useFavoriteSports(userId: number | null) {
     favoriteSportsLoading,
     favoriteSportsSaving,
     favoriteSportsReady,
-    favoriteSportsError,
+    favoriteSportsError: favoriteSportsIssue?.message ?? null,
+    favoriteSportsLoadError:
+      favoriteSportsIssue?.operation === "load"
+        ? favoriteSportsIssue.message
+        : null,
     loadFavoriteSports,
     updateFavoriteSports,
     clearFavoriteSports,

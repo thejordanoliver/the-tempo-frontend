@@ -15,19 +15,25 @@ import { SafeAreaView } from "react-native-safe-area-context";
 type AuthFormLayoutProps = PropsWithChildren<{
   contentContainerStyle?: StyleProp<ViewStyle>;
   keyboardAware?: boolean;
+  includeTopInset?: boolean;
 }>;
 
 export default function AuthFormLayout({
   children,
   contentContainerStyle,
   keyboardAware = false,
+  includeTopInset = false,
 }: AuthFormLayoutProps) {
   const headerHeight = useHeaderHeight();
   const { resolvedColorScheme } = usePreferences();
 
   return (
     <SafeAreaView
-      edges={["left", "right", "bottom"]}
+      edges={
+        includeTopInset
+          ? ["top", "left", "right", "bottom"]
+          : ["left", "right", "bottom"]
+      }
       style={{
         flex: 1,
         backgroundColor:
@@ -51,7 +57,7 @@ export default function AuthFormLayout({
       ) : (
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : undefined}
-          keyboardVerticalOffset={headerHeight}
+          keyboardVerticalOffset={includeTopInset ? 0 : headerHeight}
           style={{ flex: 1 }}
         >
           <ScrollView

@@ -1,17 +1,17 @@
 import {
-  Venue,
   GameTeamStats,
   LastFiveGames,
   LineScore,
   Officials,
+  Venue,
 } from "@/components/Sports/Basketball/GameDetails";
+import type { LastFiveGameResult } from "@/hooks/useLastFiveGames";
 import { GamePreviewModalStyles } from "@/styles/ModalsStyles/GamePreviewModalStyles";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import React from "react";
 import { View } from "react-native";
-import { LastFiveGame } from "../../Basketball/GameDetails/LastFiveGames";
-import SoccerPlayByPlay from "../GameDetails/SoccerPlayByPlay";
 import type { SoccerPlayByPlayEvent } from "types/soccer/playByPlay";
+import SoccerPlayByPlay from "../GameDetails/SoccerPlayByPlay";
 
 type GamePreviewContentProps = {
   homeId: any;
@@ -28,8 +28,8 @@ type GamePreviewContentProps = {
     home: string[];
     away: string[];
   };
-  homeLastGames: LastFiveGame[];
-  awayLastGames: LastFiveGame[];
+  homeGames: LastFiveGameResult[];
+  awayGames: LastFiveGameResult[];
   teamStats: any[];
   playByPlay?: SoccerPlayByPlayEvent[];
   officials: any[];
@@ -55,8 +55,8 @@ export default function GamePreviewContent({
   homeColor,
   awayColor,
   lineScore,
-  homeLastGames,
-  awayLastGames,
+  homeGames,
+  awayGames,
   teamStats,
   playByPlay,
   officials,
@@ -113,12 +113,14 @@ export default function GamePreviewContent({
         />
 
         <LastFiveGames
+          homeGames={homeGames}
+          awayGames={awayGames}
           homeId={homeId}
           awayId={awayId}
           homeCode={homeCode}
           awayCode={awayCode}
-          homeGames={homeLastGames}
-          awayGames={awayLastGames}
+          homeLogo={homeLogo}
+          awayLogo={awayLogo}
           league={"soccer"}
           state={state}
           isDark={isDark}

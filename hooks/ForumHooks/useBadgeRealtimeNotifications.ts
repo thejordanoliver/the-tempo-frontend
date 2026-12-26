@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { isCancel } from "axios";
 import { notifyPredictionPicksChanged } from "services/predictionUpdates";
 import { AppState, type AppStateStatus } from "react-native";
 import { usePathname } from "expo-router";
@@ -148,11 +149,18 @@ export function useBadgeRealtimeNotifications({ token, userId }: Options = {}) {
     }
 
     let active = true;
-    let appState: AppStateStatus = AppState.currentState === "active" ? "active" : "inactive";
+    let appState: AppStateStatus =
+      AppState.currentState === "active" ? "active" : "inactive";
     let socket: NotificationSocket | null = null;
     let socketToken: string | null = null;
     let initialHydration: Promise<boolean> | null = null;
     let hasConnected = false;
+
+    const handleSyncError = (error: unknown) => {
+      if (__DEV__ && active && !isCancel(error)) {
+        console.warn("[Notifications] Realtime synchronization failed", error);
+      }
+    };
 
     const recoverBadges = async () => {
       const store = useBadgeNotificationStore.getState();
@@ -236,14 +244,7 @@ export function useBadgeRealtimeNotifications({ token, userId }: Options = {}) {
             isReconnect ? recoverBadges() : Promise.resolve(),
           ]);
         })
-        .catch((error) => {
-          if (__DEV__) {
-            console.warn(
-              "[Notifications] Realtime synchronization failed",
-              error,
-            );
-          }
-        });
+        .catch(handleSyncError);
     };
 
     const connect = async () => {
@@ -275,8 +276,8 @@ export function useBadgeRealtimeNotifications({ token, userId }: Options = {}) {
         nextState === "active";
       appState = nextState;
       if (!returning) return;
-      void Promise.allSettled([refreshNotifications(), recoverBadges()]).then(
-        async () => {
+      void Promise.allSettled([refreshNotifications(), recoverBadges()])
+        .then(async () => {
           const latestToken = await getAccessToken();
           if (
             active &&
@@ -286,15 +287,15 @@ export function useBadgeRealtimeNotifications({ token, userId }: Options = {}) {
           ) {
             socket.connect();
           }
-        },
-      );
+        })
+        .catch(handleSyncError);
     };
 
     const appStateSubscription = AppState.addEventListener(
       "change",
       handleAppState,
     );
-    void connect();
+    void connect().catch(handleSyncError);
 
     return () => {
       active = false;

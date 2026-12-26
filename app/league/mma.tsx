@@ -1,3 +1,4 @@
+import LeagueTicketsPage from "components/League/Tickets/LeagueTicketsPage";
 import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceholder";
 import { LeagueLoadingScreen } from "components/League/LeagueLoadingScreen";
 import { useLeagueEntryLoading } from "hooks/LeagueHooks/useLeagueEntryLoading";
@@ -177,15 +178,15 @@ function UFCLeagueScreen() {
               selectedEventIndex={safeSelectedEventIndex}
               onSelectEvent={setSelectedEventIndex}
               isDark={isDark}
-            />
-
-            <GamesList
-              games={mmaGames}
-              loading={loading}
-              error={error}
-              refreshing={refreshingGames}
-              onRefresh={refreshGames}
-            />
+            >
+              <GamesList
+                games={mmaGames}
+                loading={loading}
+                error={error}
+                refreshing={refreshingGames}
+                onRefresh={refreshGames}
+              />
+            </EventSelector>
           </View>
 
           <View key="news" style={styles.contentArea}>
@@ -208,6 +209,16 @@ function UFCLeagueScreen() {
 
           <View key="forum" style={styles.contentArea}>
             {hasVisitedTab("forum") ? <ForumFeed league={league} /> : null}
+          </View>
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
           </View>
         </PagerView>
       </View>

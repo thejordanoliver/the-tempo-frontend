@@ -140,6 +140,41 @@ test("the central navigation mapper covers all notification types", () => {
   }
 });
 
+test("recruiting alerts link to the correct recruit or fall back to the team", () => {
+  for (const [league, sport] of [
+    ["cfb", "football"],
+    ["mcbb", "basketball"],
+  ]) {
+    assert.equal(
+      getNotificationCenterHref(
+        notification("recruit_commitment", {
+          entityType: "recruit",
+          entityId: "1000000001",
+          data: { league, recruitId: "1000000001" },
+        }),
+      ),
+      `/recruit/1000000001?league=${league}`,
+    );
+    assert.equal(
+      getNotificationCenterHref(
+        notification("recruit_commitment", {
+          entityType: "recruit",
+          data: { league, teamId: "9" },
+        }),
+      ),
+      `/team/${sport}/9?league=${league}`,
+    );
+  }
+  assert.equal(
+    getNotificationCenterHref(
+      notification("recruit_commitment", {
+        data: { league: "nfl", recruitId: "100" },
+      }),
+    ),
+    null,
+  );
+});
+
 test("game notifications preserve supported league labels in their routes", () => {
   for (const [sport, league] of [
     ["football", "cfb"],
@@ -295,4 +330,25 @@ test("follower notification profile links carry available actor preview data", (
     "https://images.example.com/actor.jpg",
   );
   assert.equal(url.searchParams.get("isFollowing"), "false");
+});
+
+test("league preferences merge with team preferences for inherited game alerts", () => {
+  const league = {
+    gameStartEnabled: true,
+    touchdownEnabled: false,
+    quarterEndEnabled: false,
+    halftimeEnabled: false,
+    closeGameEnabled: false,
+    finalScoreEnabled: true,
+  };
+  const team = { ...league, gameStartEnabled: false, touchdownEnabled: true };
+  assert.deepEqual(mergeNotificationSettings([league]), league);
+  assert.deepEqual(mergeNotificationSettings([team, league]), {
+    ...league,
+    touchdownEnabled: true,
+  });
+  assert.equal(
+    hasEnabledNotificationSetting(mergeNotificationSettings([league])),
+    true,
+  );
 });

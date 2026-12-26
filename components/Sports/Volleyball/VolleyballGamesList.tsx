@@ -1,27 +1,26 @@
-import CountdownClock from "@/components/CountdownClock";
-import { VolleyballGame } from "@/types/volleyball/volleyball";
+import CountdownClock from "components/CountdownClock";
 import HeadingTwo from "components/Headings/HeadingTwo";
+import {
+  GameListEmpty,
+  GameListError,
+} from "components/League/Games/GameListStatus";
 import GameCardSkeleton from "components/Skeletons/GameCards/GameCardSkeleton";
 import SquareGameCardSkeleton from "components/Skeletons/GameCards/SquareGameCardSkeleton";
 import StackedGameCardSkeleton from "components/Skeletons/GameCards/StackedGameCardSkeleton";
 import HeaderSkeleton from "components/Skeletons/HeaderSkeleton";
-import { Colors, globalStyles } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import * as Haptics from "expo-haptics";
 import { useNavigationBarContentStyle } from "hooks/useNavigationBarContentStyle";
-import React, { useCallback, useMemo, useState } from "react";
-import {
-  RefreshControl,
-  ScrollView,
-  SectionList,
-  SectionListData,
-  Text,
-  View,
-} from "react-native";
+import { useMemo, useState } from "react";
+import { SectionList, View, type ImageSourcePropType } from "react-native";
 import { LongPressGestureHandler, State } from "react-native-gesture-handler";
-import { gameListStyles } from "styles/GamecardStyles/GameListStyles";
+import { gameListStyles as styles } from "styles/GamecardStyles/GameListStyles";
+import type { VolleyballGame } from "types/volleyball/volleyball";
 import { chunkIntoGridRows } from "utils/games/gameGrid";
+import VolleyballGamePreviewModal from "./GamePreview/VolleyballGamePreviewModal";
 import VolleyballGameCard from "./VolleyballGameCard";
+import VolleyballSquareGameCard from "./VolleyballSquareGameCard";
+import VolleyballStackedGameCard from "./VolleyballStackedGameCard";
 
 type Props = {
   games: VolleyballGame[];
@@ -30,36 +29,88 @@ type Props = {
   onRefresh: () => void;
   error: Error | null;
   expectedCount?: number;
-  day?: "todayTomorrow";
   showHeaders?: boolean;
   scrollEnabled?: boolean;
-  isMCVB?: boolean;
-  isWCVB?: boolean;
   showCountdown?: boolean;
   countdownGame?: VolleyballGame | null;
-  teamLogo?: any;
+  teamLogo?: ImageSourcePropType;
   teamName?: string;
   teamColor?: string;
   teamSecondaryColor?: string;
 };
 
-type VolleyballGameSection = {
-  title: string;
-  data: VolleyballGame[];
-};
+type GameRow = (VolleyballGame | null)[];
+type ViewMode = ReturnType<typeof usePreferences>["viewMode"];
 
-export default function GamesList({
+const seasonSections = [
+  { slug: "pre-season", title: "Pre Season" },
+  { slug: "regular-season", title: "Regular Season" },
+  { slug: "post-season", title: "Postseason" },
+  { slug: null, title: "Other Matches" },
+];
+
+function groupBySeason(games: VolleyballGame[]) {
+  const bySeason = new Map<string | null, VolleyballGame[]>();
+  for (const game of games) {
+    const slug =
+      seasonSections.find((season) => season.slug === game.season.slug)?.slug ??
+      null;
+    const group = bySeason.get(slug);
+    if (group) group.push(game);
+    else bySeason.set(slug, [game]);
+  }
+
+  return seasonSections.flatMap(({ slug, title }) => {
+    const data = bySeason.get(slug);
+    return data ? [{ title, data }] : [];
+  });
+}
+
+function GameListSkeleton({
+  count,
+  viewMode,
+}: {
+  count: number;
+  viewMode: ViewMode;
+}) {
+  const slots = Array.from({ length: count }, (_, index) => index);
+  if (viewMode === "grid") {
+    return (
+      <View style={styles.skeletonGridWrapper}>
+        {chunkIntoGridRows(slots).map(([first, second]) => (
+          <View key={first} style={styles.gridRow}>
+            <SquareGameCardSkeleton style={styles.gridItem} />
+            {second == null ? (
+              <View style={styles.gridItem} />
+            ) : (
+              <SquareGameCardSkeleton style={styles.gridItem} />
+            )}
+          </View>
+        ))}
+      </View>
+    );
+  }
+
+  const Skeleton =
+    viewMode === "list" ? GameCardSkeleton : StackedGameCardSkeleton;
+  return (
+    <View style={styles.skeletonWrapper}>
+      {slots.map((slot) => (
+        <Skeleton key={slot} />
+      ))}
+    </View>
+  );
+}
+
+export default function VolleyballGamesList({
   games,
   loading,
   refreshing,
   onRefresh,
   error,
-  expectedCount,
-  day,
-  showHeaders,
-  scrollEnabled,
-  isMCVB = false,
-  isWCVB = false,
+  expectedCount = 4,
+  showHeaders = false,
+  scrollEnabled = true,
   showCountdown = false,
   countdownGame = null,
   teamLogo,
@@ -67,353 +118,144 @@ export default function GamesList({
   teamColor,
   teamSecondaryColor,
 }: Props) {
-  const { resolvedColorScheme } = usePreferences();
+  const { resolvedColorScheme, viewMode, viewModeReady } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
+  const isGrid = viewMode === "grid";
   const navigationContentStyle = useNavigationBarContentStyle();
-  const styles = gameListStyles;
-  const global = useMemo(() => globalStyles(isDark), [isDark]);
-  const { viewMode, viewModeReady } = usePreferences();
-  const PAGE_SIZE = 20;
-  const [page, setPage] = useState(1);
+  const [previewGame, setPreviewGame] = useState<VolleyballGame | null>(null);
 
-  const paginatedGames = useMemo(() => {
-    return games.slice(0, page * PAGE_SIZE);
-  }, [games, page]);
-
-  // Build sections AFTER pagination
-  const sections: VolleyballGameSection[] = useMemo(() => {
-    if (!showHeaders) {
-      return [{ title: "All", data: paginatedGames }];
-    }
-
-    const preseasonGames = paginatedGames.filter(
-      (game) => game?.season.slug === "pre-season",
-    );
-    const postseasonGames = paginatedGames.filter(
-      (game) => game?.season.slug === "post-season",
-    );
-
-    const regularSeasonGames = paginatedGames.filter(
-      (game) => game?.season.slug === "regular-season",
-    );
-
-    const builtSections: VolleyballGameSection[] = [];
-
-    if (preseasonGames.length > 0) {
-      builtSections.push({
-        title: "Pre Season",
-        data: preseasonGames,
-      });
-    }
-
-    if (regularSeasonGames.length > 0) {
-      builtSections.push({
-        title: "Regular Season",
-        data: regularSeasonGames,
-      });
-    }
-
-    if (postseasonGames.length > 0) {
-      builtSections.push({
-        title: "Postseason",
-        data: postseasonGames,
-      });
-    }
-
-    return builtSections;
-  }, [paginatedGames, showHeaders]);
-
-  const gridSections = useMemo(() => {
-    return sections.map((section) => ({
-      title: section.title,
-      data: chunkIntoGridRows(section.data),
-    }));
-  }, [sections]);
-
-  const renderGridRow = ({ item }: { item: (VolleyballGame | null)[] }) => {
-    return (
-      <View style={styles.gridRow}>
-        {item.map((game, index) => {
-          if (!game) {
-            return <View key={`empty-${index}`} style={styles.gridItem} />;
-          }
-
-          return (
-            <LongPressGestureHandler
-              key={game.id}
-              minDurationMs={300}
-              onHandlerStateChange={({ nativeEvent }) => {
-                if (nativeEvent.state === State.ACTIVE) handleLongPress();
-              }}
-            >
-              <View style={styles.gridItem}>
-                <VolleyballGameCard
-                  game={game}
-                  isMCVB={isMCVB}
-                  isWCVB={isWCVB}
-                />
-              </View>
-            </LongPressGestureHandler>
-          );
-        })}
-      </View>
-    );
-  };
-
-  const loadMore = () => {
-    if (paginatedGames.length >= games.length) return;
-    setPage((prev) => prev + 1);
-  };
-
-  const handleLongPress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  };
-
-  const renderGameCard = (game: VolleyballGame, index?: number) => {
-    const wrapper = (child: React.ReactNode) => {
-      return (
-        <LongPressGestureHandler
-          key={game?.id ?? index}
-          minDurationMs={300}
-          onHandlerStateChange={({ nativeEvent }) => {
-            if (nativeEvent.state === State.ACTIVE) handleLongPress();
-          }}
-        >
-          <View>{child}</View>
-        </LongPressGestureHandler>
-      );
-    };
-
-    if (viewMode === "list")
-      return wrapper(
-        <View>
-          <VolleyballGameCard game={game} isMCVB={isMCVB} isWCVB={isWCVB} />
-        </View>,
-      );
-    return wrapper(
-      <View>
-        <VolleyballGameCard game={game} isMCVB={isMCVB} isWCVB={isWCVB} />
-      </View>,
-    );
-  };
-
-  const renderSkeletons = useCallback(
-    (count: number) => {
-      if (viewMode === "list") {
-        return (
-          <View style={styles.skeletonWrapper}>
-            {Array.from({ length: count }).map((_, i) => (
-              <GameCardSkeleton key={`list-skel-${i}`} />
-            ))}
-          </View>
-        );
-      }
-
-      if (viewMode === "grid") {
-        const pairs: number[][] = [];
-        for (let i = 0; i < count; i += 2) {
-          pairs.push(i + 1 < count ? [i, i + 1] : [i]);
-        }
-
-        return (
-          <View style={styles.skeletonGridWrapper}>
-            {pairs.map((pair, rowIndex) => (
-              <View key={`skel-row-${rowIndex}`} style={styles.gridRow}>
-                <SquareGameCardSkeleton style={{ flex: 1 }} />
-                {pair.length === 2 ? (
-                  <SquareGameCardSkeleton style={{ flex: 1 }} />
-                ) : (
-                  <View style={{ flex: 1 }} />
-                )}
-              </View>
-            ))}
-          </View>
-        );
-      }
-
-      return (
-        <View style={styles.skeletonWrapper}>
-          {Array.from({ length: count }).map((_, i) => (
-            <StackedGameCardSkeleton key={`stack-skel-${i}`} />
-          ))}
-        </View>
-      );
-    },
-    [viewMode, styles],
+  const gameSections = useMemo(
+    () =>
+      games.length === 0
+        ? []
+        : showHeaders
+          ? groupBySeason(games)
+          : [{ title: "All", data: games }],
+    [games, showHeaders],
   );
+  const rowSections = useMemo(
+    () =>
+      gameSections.map(({ title, data }) => ({
+        title,
+        data: isGrid ? chunkIntoGridRows(data) : data.map((game) => [game]),
+      })),
+    [gameSections, isGrid],
+  );
+  const countdown =
+    showHeaders && showCountdown && countdownGame ? (
+      <CountdownClock
+        game={countdownGame}
+        loading={loading}
+        teamLogo={teamLogo}
+        teamName={teamName}
+        teamColor={teamColor}
+        teamSecondaryColor={teamSecondaryColor}
+      />
+    ) : undefined;
 
-  // Wait for the saved layout before mounting cards in the wrong layout.
   if (!viewModeReady) return null;
 
   if (loading && !(refreshing && games.length > 0)) {
-    const totalSkeletonCount = expectedCount ?? 4;
-
-    // When we already have games, preserve their real season sections.
-    if (sections.length > 0) {
-      return (
-        <View>
-          {showCountdown && countdownGame && (
-            <CountdownClock
-              game={countdownGame}
-              loading
-              teamLogo={teamLogo}
-              teamName={teamName}
-              teamColor={teamColor}
-              teamSecondaryColor={teamSecondaryColor}
-            />
-          )}
-
-          {sections.map((section, sectionIndex) => (
-            <View
-              key={`skel-section-${section.title}`}
-              style={{ marginTop: sectionIndex > 0 ? 12 : 0 }}
-            >
-              {showHeaders && <HeaderSkeleton style={styles.headerSkeleton} />}
-
-              {renderSkeletons(section.data.length)}
-            </View>
-          ))}
-        </View>
-      );
-    }
-
-    // Initial load: games/sections do not exist yet,
-    // so always render a fallback set of skeletons.
+    const skeletonSections =
+      gameSections.length > 0
+        ? gameSections.map(({ title, data }) => ({ title, count: data.length }))
+        : [{ title: "All", count: expectedCount }];
     return (
       <View>
-        {showCountdown && countdownGame && (
-          <CountdownClock
-            game={countdownGame}
-            loading
-            teamLogo={teamLogo}
-            teamName={teamName}
-            teamColor={teamColor}
-            teamSecondaryColor={teamSecondaryColor}
-          />
-        )}
-
-        {showHeaders && <HeaderSkeleton style={styles.headerSkeleton} />}
-
-        {renderSkeletons(totalSkeletonCount)}
+        {countdown}
+        {skeletonSections.map(({ title, count }) => (
+          <View key={title}>
+            {showHeaders && <HeaderSkeleton style={styles.headerSkeleton} />}
+            <GameListSkeleton count={count} viewMode={viewMode} />
+          </View>
+        ))}
       </View>
     );
   }
 
-  if (error)
+  if (error) {
     return (
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={navigationContentStyle(global.emptyContainer)}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={isDark ? Colors.white : Colors.black}
-          />
-        }
-      >
-        <Text style={global.errorText}>Couldn’t load games</Text>
-      </ScrollView>
+      <GameListError
+        isDark={isDark}
+        items="matches"
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+      />
     );
+  }
+
+  const GameCard = isGrid
+    ? VolleyballSquareGameCard
+    : viewMode === "list"
+      ? VolleyballGameCard
+      : VolleyballStackedGameCard;
+
+  const renderCard = (game: VolleyballGame) => (
+    <LongPressGestureHandler
+      key={game.id}
+      minDurationMs={300}
+      onHandlerStateChange={({ nativeEvent }) => {
+        if (nativeEvent.state === State.ACTIVE) {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          setPreviewGame(game);
+        }
+      }}
+    >
+      <View style={isGrid ? styles.gridItem : undefined}>
+        <GameCard game={game} />
+      </View>
+    </LongPressGestureHandler>
+  );
 
   return (
     <>
-      {viewMode === "grid" ? (
-        <SectionList
-          sections={gridSections}
-          keyExtractor={(item, index) => `row-${index}`}
-          renderItem={renderGridRow}
-          ListHeaderComponent={
-            showHeaders && showCountdown && countdownGame ? (
-              <CountdownClock
-                game={countdownGame}
-                loading={loading}
-                teamLogo={teamLogo}
-                teamName={teamName}
-                teamColor={teamColor}
-                teamSecondaryColor={teamSecondaryColor}
-              />
-            ) : undefined
-          }
-          renderSectionHeader={({ section }) =>
-            showHeaders ? (
-              <HeadingTwo isDark={isDark}>{section.title}</HeadingTwo>
-            ) : null
-          }
-          stickySectionHeadersEnabled={false}
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-          scrollEnabled={scrollEnabled ?? true}
-          onEndReached={loadMore}
-          onEndReachedThreshold={0.3}
-          contentContainerStyle={navigationContentStyle(
-            styles.gridListContainer,
-          )}
-          ListEmptyComponent={
-            <View style={global.emptyContainer}>
-              <Text style={global.emptyTitle}>No games scheduled</Text>
+      <SectionList<GameRow, { title: string }>
+        sections={rowSections}
+        keyExtractor={([game], index) => game?.id ?? String(index)}
+        renderItem={({ item }) =>
+          isGrid ? (
+            <View style={styles.gridRow}>
+              {item.map((game) =>
+                game ? (
+                  renderCard(game)
+                ) : (
+                  <View key="empty" style={styles.gridItem} />
+                ),
+              )}
             </View>
-          }
-        />
-      ) : (
-        <SectionList
-          sections={
-            sections as SectionListData<VolleyballGame, VolleyballGameSection>[]
-          }
-          keyExtractor={(item, index) => `game-${item.id ?? index}`}
-          renderItem={({ item, index }) => renderGameCard(item, index)}
-          ListHeaderComponent={
-            showHeaders && showCountdown && countdownGame ? (
-              <CountdownClock
-                game={countdownGame}
-                loading={loading}
-                teamLogo={teamLogo}
-                teamName={teamName}
-                teamColor={teamColor}
-                teamSecondaryColor={teamSecondaryColor}
-              />
-            ) : undefined
-          }
-          renderSectionHeader={({ section }) => {
-            if (!showHeaders) return null;
-
-            const sectionIndex = gridSections.findIndex(
-              (s) => s.title === section.title,
-            );
-
-            return (
-              <View style={{ marginTop: sectionIndex > 0 ? 12 : 0 }}>
-                <HeadingTwo isDark={isDark}>{section.title}</HeadingTwo>
-              </View>
-            );
-          }}
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-          contentContainerStyle={navigationContentStyle(
-            styles.contentContainer,
-          )}
-          stickySectionHeadersEnabled={false}
-          ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-          scrollEnabled={scrollEnabled ?? true}
-          onEndReached={loadMore}
-          onEndReachedThreshold={0.3}
-          ListFooterComponent={
-            paginatedGames.length < games.length ? (
-              <View style={{ paddingVertical: 20 }}>
-                <GameCardSkeleton />
-              </View>
-            ) : undefined
-          }
-          ListEmptyComponent={
-            <View style={global.emptyContainer}>
-              <Text style={global.emptyTitle}>
-                {day === "todayTomorrow"
-                  ? "No games scheduled"
-                  : "No games on this date"}
-              </Text>
-            </View>
-          }
+          ) : item[0] ? (
+            renderCard(item[0])
+          ) : null
+        }
+        renderSectionHeader={({ section }) =>
+          showHeaders ? (
+            <HeadingTwo isDark={isDark}>{section.title}</HeadingTwo>
+          ) : null
+        }
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        scrollEnabled={scrollEnabled}
+        stickySectionHeadersEnabled={false}
+        ListHeaderComponent={countdown}
+        ItemSeparatorComponent={
+          isGrid ? undefined : () => <View style={{ height: 12 }} />
+        }
+        contentContainerStyle={navigationContentStyle(
+          isGrid ? styles.gridListContainer : styles.contentContainer,
+        )}
+        ListEmptyComponent={
+          <GameListEmpty
+            isDark={isDark}
+            refreshing={refreshing}
+            items="matches"
+          />
+        }
+      />
+      {previewGame && (
+        <VolleyballGamePreviewModal
+          key={previewGame.id}
+          game={previewGame}
+          onClose={() => setPreviewGame(null)}
         />
       )}
     </>

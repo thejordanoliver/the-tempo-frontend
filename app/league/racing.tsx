@@ -1,3 +1,4 @@
+import LeagueTicketsPage from "components/League/Tickets/LeagueTicketsPage";
 import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceholder";
 import { LeagueLoadingScreen } from "components/League/LeagueLoadingScreen";
 import { useLeagueEntryLoading } from "hooks/LeagueHooks/useLeagueEntryLoading";
@@ -228,16 +229,16 @@ export default function RacingLeagueScreen() {
               selectedEventIndex={safeSelectedEventIndex}
               onSelectEvent={handleSelectEvent}
               isDark={isDark}
-            />
-
-            <GamesList
-              games={games ?? []}
-              error={gamesError}
-              loading={loadingGames}
-              refreshing={gamesRefreshing}
-              onRefresh={handleScoresRefresh}
-              scrollEnabled
-            />
+            >
+              <GamesList
+                games={games ?? []}
+                error={gamesError}
+                loading={loadingGames}
+                refreshing={gamesRefreshing}
+                onRefresh={handleScoresRefresh}
+                scrollEnabled
+              />
+            </EventSelector>
           </View>
 
           <View key="news" style={styles.contentArea}>
@@ -262,6 +263,16 @@ export default function RacingLeagueScreen() {
 
           <View key="forum" style={styles.contentArea}>
             {hasVisitedTab("forum") ? <ForumFeed league={league} /> : null}
+          </View>
+          <View key="tickets" style={styles.contentArea} collapsable={false}>
+            {hasVisitedTab("tickets") ? (
+              <LeagueTicketsPage
+                key={league}
+                league={league}
+                active={selectedTab === "tickets"}
+                isDark={isDark}
+              />
+            ) : null}
           </View>
         </PagerView>
       </View>

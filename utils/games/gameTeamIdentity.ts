@@ -9,6 +9,14 @@ export function gameTeamIdsMatch(
   return firstId !== "" && secondId !== "" && firstId === secondId;
 }
 
+export function hasValidGameTeamIds(awayId: GameTeamId, homeId: GameTeamId) {
+  return (
+    /^[1-9]\d*$/.test(String(awayId)) &&
+    /^[1-9]\d*$/.test(String(homeId)) &&
+    !gameTeamIdsMatch(awayId, homeId)
+  );
+}
+
 /** Match normalized backend team IDs without consulting provider aliases or array order. */
 export function resolveGameTeamGroups<T extends { team: { id?: GameTeamId } }>(
   groups: readonly T[],

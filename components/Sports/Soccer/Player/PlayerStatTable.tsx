@@ -11,7 +11,7 @@ import { globalStyles } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
-import { statsTableStyles } from "styles/PlayerStyles/StatsTableStyles";
+import { StatsTableStyles } from "styles/PlayerStyles/StatsTableStyles";
 
 type Props = {
   seasons: SoccerPlayerSeason[];
@@ -474,7 +474,7 @@ export default function PlayerStatTable({
 }: Props) {
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
-  const styles = statsTableStyles(isDark);
+  const styles = StatsTableStyles(isDark);
   const global = useMemo(() => globalStyles(isDark), [isDark]);
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -555,6 +555,7 @@ export default function PlayerStatTable({
       <View style={styles.filtersRow}>
         {teamDropdownOptions.length > 0 ? (
           <Dropdown
+            overlay
             isDark={isDark}
             options={teamDropdownOptions}
             selectedValue={
@@ -571,6 +572,7 @@ export default function PlayerStatTable({
         ) : null}
 
         <Dropdown
+          overlay
           isDark={isDark}
           options={competitionDropdownOptions}
           selectedValue={selectedCompetitionValue}

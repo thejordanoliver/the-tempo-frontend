@@ -1,7 +1,7 @@
 import { Colors, Fonts } from "constants/styles";
 import { StyleSheet } from "react-native";
 
-export const lineScoreStyles = (isDark: boolean) =>
+export const LineScoreStyles = (isDark: boolean) =>
   StyleSheet.create({
     container: {
       width: "100%",

@@ -16,7 +16,7 @@ import { getErrorMessage } from "utils/common/getErrorMessage";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
-export type ResetStep = "email" | "code" | "password";
+export type ResetStep = "email" | "code" | "password" | "complete";
 type RequestAction = "requesting" | "resending" | "verifying" | null;
 
 const INITIAL_VALUES: ForgotPasswordFormValues = {
@@ -26,21 +26,22 @@ const INITIAL_VALUES: ForgotPasswordFormValues = {
   confirmPassword: "",
 };
 
-export function useForgotPasswordForm(onComplete: () => void) {
+export function useForgotPasswordForm() {
   const [step, setStep] = useState<ResetStep>("email");
   const [requestAction, setRequestAction] = useState<RequestAction>(null);
   const [globalError, setGlobalError] = useState("");
   const [success, setSuccess] = useState("");
   const [resendCooldown, setResendCooldown] = useState(0);
-  const [shouldRedirectToLogin, setShouldRedirectToLogin] = useState(false);
+  const [requestedEmail, setRequestedEmail] = useState("");
 
   const {
     clearErrors,
     control,
-    formState: { isSubmitting, isValid, isValidating },
+    formState: { isSubmitting, isValidating },
     getValues,
     handleSubmit,
     reset,
+    resetField,
     setError: setFieldError,
     trigger,
   } = useForm<ForgotPasswordFormValues>({
@@ -51,9 +52,11 @@ export function useForgotPasswordForm(onComplete: () => void) {
     shouldUnregister: false,
   });
 
-  const isRequestBusy =
-    requestAction !== null || isSubmitting || shouldRedirectToLogin;
-  const isBusy = isRequestBusy || isValidating;
+  const isBusy = requestAction !== null || isSubmitting || isValidating;
+  const clearFeedback = () => {
+    setGlobalError("");
+    setSuccess("");
+  };
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -65,21 +68,9 @@ export function useForgotPasswordForm(onComplete: () => void) {
     return () => clearInterval(interval);
   }, [resendCooldown]);
 
-  useEffect(() => {
-    if (!shouldRedirectToLogin) return;
-
-    const timeout = setTimeout(() => {
-      reset(INITIAL_VALUES);
-      onComplete();
-    }, 1200);
-
-    return () => clearTimeout(timeout);
-  }, [onComplete, reset, shouldRedirectToLogin]);
-
   const requestCode = async ({ isResend = false } = {}) => {
     if (isBusy || (isResend && resendCooldown > 0)) return;
-    setGlobalError("");
-    setSuccess("");
+    clearFeedback();
 
     const fieldsAreValid = await trigger(FORGOT_PASSWORD_EMAIL_FIELDS, {
       shouldFocus: !isResend,
@@ -88,18 +79,20 @@ export function useForgotPasswordForm(onComplete: () => void) {
     if (!fieldsAreValid) return;
 
     const normalizedEmail = getValues("email").trim().toLowerCase();
+    if (normalizedEmail === requestedEmail && resendCooldown > 0) {
+      setStep("code");
+      return;
+    }
 
     try {
       setRequestAction(isResend ? "resending" : "requesting");
       await forgotPassword(normalizedEmail);
-      clearErrors("code");
+      resetField("code");
+      setRequestedEmail(normalizedEmail);
       setStep("code");
       setResendCooldown(RESEND_COOLDOWN_SECONDS);
-      setSuccess(
-        isResend
-          ? "A new code has been sent."
-          : "Check your email for a 6-digit code.",
-      );
+      if (isResend)
+        setSuccess("If an account matches, a new code is on its way.");
     } catch (error: unknown) {
       setGlobalError(
         getErrorMessage(error, "Unable to send reset code. Please try again."),
@@ -111,8 +104,7 @@ export function useForgotPasswordForm(onComplete: () => void) {
 
   const verifyCode = async () => {
     if (isBusy) return;
-    setGlobalError("");
-    setSuccess("");
+    clearFeedback();
 
     const fieldsAreValid = await trigger(FORGOT_PASSWORD_CODE_FIELDS, {
       shouldFocus: true,
@@ -127,7 +119,6 @@ export function useForgotPasswordForm(onComplete: () => void) {
       setRequestAction("verifying");
       await verifyResetCode(normalizedEmail, trimmedCode);
       setStep("password");
-      setSuccess("Code verified. Enter a new password.");
     } catch (error: unknown) {
       const message = getErrorMessage(
         error,
@@ -145,14 +136,12 @@ export function useForgotPasswordForm(onComplete: () => void) {
   };
 
   const updatePassword = async (values: ForgotPasswordFormValues) => {
-    setGlobalError("");
-    setSuccess("");
+    clearFeedback();
 
     try {
       await resetPassword(values.email, values.code, values.password);
-      setSuccess("Password updated. Redirecting to login...");
-
-      setShouldRedirectToLogin(true);
+      setStep("complete");
+      reset(INITIAL_VALUES);
     } catch (error: unknown) {
       const message = getErrorMessage(
         error,
@@ -178,19 +167,27 @@ export function useForgotPasswordForm(onComplete: () => void) {
     control,
     step,
     requestAction,
-    isRequestBusy,
     isBusy,
-    isValid,
     isSubmitting,
     globalError,
     success,
+    requestedEmail,
     resendCooldown,
     requestCode,
     verifyCode,
     submitPassword: handleSubmit(updatePassword),
-    clearFeedback: () => {
-      setGlobalError("");
-      setSuccess("");
+    clearFeedback,
+    changeEmail: () => {
+      clearFeedback();
+      resetField("code");
+      clearErrors("email");
+      setStep("email");
+    },
+    backToCode: () => {
+      clearFeedback();
+      resetField("password");
+      resetField("confirmPassword");
+      setStep("code");
     },
   };
 }

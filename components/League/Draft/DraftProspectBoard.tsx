@@ -280,6 +280,8 @@ function FeaturedProspectCard({
 
   return (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !prospect.link }}
       activeOpacity={prospect.link ? 0.85 : 1}
       onPress={() => openProspectLink(prospect.link)}
       disabled={!prospect.link}

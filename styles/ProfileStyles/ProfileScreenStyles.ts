@@ -1,4 +1,4 @@
-import { Colors, Fonts } from "constants/styles";
+import { Colors, Fonts, MIN_TOUCH_TARGET } from "constants/styles";
 import { Animated, StyleSheet } from "react-native";
 export const PROFILE_BANNER_HEIGHT = 120;
 export const PROFILE_PIC_SIZE = 120;
@@ -22,6 +22,10 @@ export const profileStyles = (
       height: PROFILE_BANNER_HEIGHT,
       backgroundColor: isDark ? Colors.darkGray : Colors.lightGray,
     },
+    editableBannerContainer: {
+      height: PROFILE_BANNER_HEIGHT + PROFILE_PIC_SIZE / 2,
+      backgroundColor: "transparent",
+    },
     banner: {
       width: "100%",
       height: PROFILE_BANNER_HEIGHT,
@@ -39,6 +43,8 @@ export const profileStyles = (
       backgroundColor: isDark ? Colors.darkGray : Colors.lightGray,
       overflow: "hidden",
     },
+    profilePicContent: { flex: 1 },
+    editableProfilePicWrapper: { bottom: 0 },
     profilePic: {
       width: "100%",
       height: "100%",
@@ -129,6 +135,17 @@ export const profileStyles = (
       fontFamily: Fonts.MEDIUM,
       fontSize: 16,
       color: isDark ? Colors.lightGray : Colors.darkGray,
+    },
+    instagramLink: {
+      alignSelf: "flex-start",
+      justifyContent: "center",
+      minHeight: MIN_TOUCH_TARGET,
+    },
+    instagramHandle: {
+      fontFamily: Fonts.REGULAR,
+      fontSize: 16,
+      color: isDark ? Colors.dark.text : Colors.light.text,
+      textDecorationLine: "underline",
     },
     bioText: {
       marginVertical: 8,

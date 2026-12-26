@@ -29,8 +29,6 @@ type UseExploreSearchStateOptions = {
   setQuery: (query: string) => void;
   results: ResultItem[];
   recentSearches: ResultItem[];
-  onSearchOpen?: () => void;
-  onSearchClose?: () => void;
 };
 
 export function useExploreSearchState({
@@ -38,8 +36,6 @@ export function useExploreSearchState({
   setQuery,
   results,
   recentSearches,
-  onSearchOpen,
-  onSearchClose,
 }: UseExploreSearchStateOptions) {
   const [searchVisible, setSearchVisible] = useState(false);
   const [selectedTab, setSelectedTab] = useState<ExploreSearchTab>("All");
@@ -74,12 +70,11 @@ export function useExploreSearchState({
   }, [normalizedQuery, selectedTab, searchVisible]);
 
   const closeSearch = useCallback(() => {
-    onSearchClose?.();
     setSearchVisible(false);
     setQuery("");
     setSelectedTab("All");
     setShowAll(false);
-  }, [onSearchClose, setQuery]);
+  }, [setQuery]);
 
   const toggleSearch = useCallback(() => {
     if (searchVisible) {
@@ -87,9 +82,8 @@ export function useExploreSearchState({
       return;
     }
 
-    onSearchOpen?.();
     setSearchVisible(true);
-  }, [closeSearch, onSearchOpen, searchVisible]);
+  }, [closeSearch, searchVisible]);
 
   const handleChangeText = useCallback(
     (text: string) => {

@@ -68,11 +68,7 @@ export function CenterInfo({
         </View>
       )}
 
-      {isHalftime && (
-        <View style={styles.infoWrapper}>
-          <Text style={styles.finalText}>Halftime</Text>
-        </View>
-      )}
+      {isHalftime && <Text style={styles.clock}>Halftime</Text>}
 
       {(isCanceled ||
         isSuspended ||

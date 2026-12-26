@@ -1,7 +1,14 @@
-import { StyleSheet } from "react-native";
+import { StyleSheet, type ImageStyle } from "react-native";
 
 export const activeOpacity = 0.7;
 export const MIN_TOUCH_TARGET = 36;
+export const GAME_DETAIL_TEAM_LOGO_SIZE = 28;
+export const gameDetailTeamLogo = {
+  width: GAME_DETAIL_TEAM_LOGO_SIZE,
+  height: GAME_DETAIL_TEAM_LOGO_SIZE,
+  resizeMode: "contain",
+  flexShrink: 0,
+} satisfies ImageStyle;
 export const PLACEHOLDER_COLOR = "#888";
 export const PLACEHOLDER_AVATAR =
   "https://res.cloudinary.com/dm3qtdhag/image/upload/v1776393743/ProfilePlaceholder.png";
@@ -13,6 +20,7 @@ export const Colors = {
     text: "#1d1d1d",
     secondaryText: "#555555",
     actionBackground: "#0062cc",
+    linkText: "#0062cc",
     transparentText: "#1d1d1d50",
 
     gray: "#aaaaaa",
@@ -65,6 +73,7 @@ export const Colors = {
   dark: {
     text: "#ffffff",
     secondaryText: "#bbbbbb",
+    linkText: "#66aeff",
     transparentText: "#ffffff50",
 
     gray: "#555555",
@@ -153,12 +162,6 @@ export const Fonts = {
   MEDIUM: "Oswald_500Medium",
   SEMIBOLD: "Oswald_600SemiBold",
   BOLD: "Oswald_700Bold",
-
-  // Sports / display
-  SPORTS_MEDIUM: "BarlowCondensed_500Medium",
-  SPORTS_SEMIBOLD: "BarlowCondensed_600SemiBold",
-  SPORTS_BOLD: "BarlowCondensed_700Bold",
-  SPORTS_EXTRA_BOLD: "BarlowCondensed_800ExtraBold",
 };
 
 export const globalStyles = (isDark: boolean) =>

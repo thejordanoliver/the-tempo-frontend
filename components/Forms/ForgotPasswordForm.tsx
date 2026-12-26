@@ -1,22 +1,23 @@
-import { Ionicons } from "@expo/vector-icons";
-import Button from "components/Buttons/Button";
-import { Colors, globalStyles } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import type { useForgotPasswordForm } from "hooks/UserHooks/useForgotPasswordForm";
-import { useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useState } from "react";
+import { Text, View } from "react-native";
 import { PASSWORD_REQUIREMENTS } from "schemas/auth/credentialRules";
+import { authFormStyles } from "styles/AuthFormStyles";
 import { ForgotPasswordStyles } from "styles/ForgotPasswordStyles";
+import {
+  AuthLink,
+  AuthPasswordToggle,
+  AuthSubmitButton,
+} from "./AuthFormControls";
 import AuthFormLayout from "./AuthFormLayout";
 import FormInput from "./FormInput";
 
-const STEPS = {
-  email: {
-    number: 1,
-    subtitle: "Enter your email and we will send you a 6-digit code.",
-  },
-  code: { number: 2, subtitle: "Check your email for a 6-digit code." },
-  password: { number: 3, subtitle: "Enter a new password for your account." },
+const HEADINGS = {
+  email: "Reset password",
+  code: "Check your email",
+  password: "Choose a new password",
+  complete: "Password updated",
 };
 
 type ForgotPasswordFormProps = {
@@ -30,46 +31,69 @@ export default function ForgotPasswordForm({
 }: ForgotPasswordFormProps) {
   const { resolvedColorScheme } = usePreferences();
   const isDark = resolvedColorScheme === "dark";
-  const styles = ForgotPasswordStyles(isDark);
-  const global = useMemo(() => globalStyles(isDark), [isDark]);
+  const styles = authFormStyles(isDark);
   const [showPassword, setShowPassword] = useState(false);
-  const { step, isBusy, isRequestBusy, requestAction, resendCooldown } = form;
+  const { step, isBusy, requestAction, resendCooldown } = form;
+  const newPassword = step === "password";
   const inputProps = {
     control: form.control,
-    editable: !isRequestBusy,
+    editable: !isBusy,
     onChange: form.clearFeedback,
-    containerStyle: styles.inputBorder,
     autoCapitalize: "none" as const,
     autoCorrect: false,
   };
 
   return (
-    <AuthFormLayout contentContainerStyle={[styles.content, { padding: 12 }]}>
-      <View style={styles.header}>
-        <Text style={styles.kicker}>Step {STEPS[step].number} of 3</Text>
-        <Text accessibilityRole="header" style={styles.title}>
-          Forgot Password
-        </Text>
-        <Text style={styles.subtitle}>{STEPS[step].subtitle}</Text>
-      </View>
-      <View style={styles.form}>
+    <AuthFormLayout includeTopInset contentContainerStyle={styles.content}>
+      <View style={styles.panel}>
+        {step !== "complete" && (
+          <AuthLink
+            text={step === "email" ? "← Back to sign in" : "← Back"}
+            onPress={() => {
+              if (step === "email") onBack();
+              else if (newPassword) {
+                setShowPassword(false);
+                form.backToCode();
+              } else form.changeEmail();
+            }}
+            disabled={isBusy}
+            style={styles.backLink}
+          />
+        )}
+        <View style={styles.headingGroup}>
+          <Text accessibilityRole="header" style={styles.heading}>
+            {HEADINGS[step]}
+          </Text>
+          <Text style={styles.secondary}>
+            {step === "email" && "Enter the email address you used to sign up."}
+            {step === "code" &&
+              `If a Tempo account uses ${form.requestedEmail}, we’ll send it a 6-digit code.`}
+            {newPassword &&
+              "You’ll use this password the next time you sign in."}
+            {step === "complete" && "Sign in with your new password."}
+          </Text>
+        </View>
         {step === "email" && (
           <>
             <FormInput
               {...inputProps}
               name="email"
-              placeholder="Email"
+              label="Email"
+              placeholder="Enter your email"
               keyboardType="email-address"
+              autoComplete="email"
               textContentType="emailAddress"
+              returnKeyType="go"
+              onSubmitEditing={() => void form.requestCode()}
             />
-            <Button
-              isDark={isDark}
-              onPress={() => form.requestCode()}
+            <AuthSubmitButton
+              text={
+                requestAction === "requesting" ? "Sending…" : "Send reset code"
+              }
+              onPress={() => void form.requestCode()}
               disabled={isBusy}
-              style={styles.button}
-            >
-              {requestAction === "requesting" ? "Sending..." : "Send Code"}
-            </Button>
+              busy={requestAction === "requesting"}
+            />
           </>
         )}
         {step === "code" && (
@@ -77,124 +101,98 @@ export default function ForgotPasswordForm({
             <FormInput
               {...inputProps}
               name="code"
-              placeholder="6-digit code"
+              label="Reset code"
+              placeholder="000000"
               normalize={(value) => value.replace(/\D/g, "").slice(0, 6)}
               keyboardType="number-pad"
+              autoComplete="one-time-code"
               textContentType="oneTimeCode"
               maxLength={6}
-              style={styles.codeInputText}
+              style={styles.codeInput}
+              returnKeyType="go"
+              onSubmitEditing={() => void form.verifyCode()}
             />
-            <Text style={styles.helperText}>
-              Codes expire after 10 minutes.
-            </Text>
-            <Button
-              isDark={isDark}
-              onPress={form.verifyCode}
+            <AuthSubmitButton
+              text={
+                requestAction === "verifying" ? "Verifying…" : "Verify code"
+              }
+              onPress={() => void form.verifyCode()}
               disabled={isBusy}
-              style={styles.button}
-            >
-              {requestAction === "verifying" ? "Verifying..." : "Verify Code"}
-            </Button>
-            <Pressable
-              onPress={() => form.requestCode({ isResend: true })}
-              accessibilityState={{ disabled: isBusy || resendCooldown > 0 }}
-              disabled={isBusy || resendCooldown > 0}
-              accessibilityRole="button"
-              style={styles.linkButton}
-            >
-              <Text
-                style={[
-                  styles.linkText,
-                  (isBusy || resendCooldown > 0) && styles.disabledLinkText,
-                ]}
-              >
-                {resendCooldown > 0
-                  ? `Resend code in ${resendCooldown}s`
-                  : "Resend code"}
-              </Text>
-            </Pressable>
+              busy={requestAction === "verifying"}
+            />
+            <View style={styles.row}>
+              <AuthLink
+                text={
+                  resendCooldown > 0
+                    ? `Resend code in ${resendCooldown}s`
+                    : "Resend code"
+                }
+                onPress={() => void form.requestCode({ isResend: true })}
+                disabled={isBusy || resendCooldown > 0}
+              />
+              <AuthLink
+                text="Change email"
+                onPress={form.changeEmail}
+                disabled={isBusy}
+              />
+            </View>
           </>
         )}
-        {step === "password" && (
+        {newPassword && (
           <>
             <FormInput
               {...inputProps}
               name="password"
+              label="New password"
               helperText={PASSWORD_REQUIREMENTS}
-              placeholder="New password"
               secureTextEntry={!showPassword}
+              autoComplete="new-password"
               textContentType="newPassword"
+              returnKeyType="next"
               trailing={
-                <Pressable
-                  onPress={() => setShowPassword((value) => !value)}
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    showPassword ? "Hide password" : "Show password"
-                  }
-                  style={{
-                    minWidth: 48,
-                    minHeight: 48,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                  hitSlop={8}
-                >
-                  <Ionicons
-                    name={showPassword ? "eye-off" : "eye"}
-                    size={20}
-                    color={isDark ? Colors.white : Colors.black}
-                  />
-                </Pressable>
+                <AuthPasswordToggle
+                  visible={showPassword}
+                  onPress={() => setShowPassword(!showPassword)}
+                  disabled={isBusy}
+                />
               }
             />
             <FormInput
               {...inputProps}
               name="confirmPassword"
-              placeholder="Confirm password"
+              label="Confirm new password"
               secureTextEntry={!showPassword}
+              autoComplete="new-password"
               textContentType="newPassword"
+              returnKeyType="go"
+              onSubmitEditing={() => {
+                if (!isBusy) void form.submitPassword();
+              }}
             />
-            <Button
-              isDark={isDark}
-              onPress={form.submitPassword}
-              disabled={isBusy || !form.isValid}
-              style={styles.button}
-            >
-              {form.isSubmitting ? "Updating..." : "Update Password"}
-            </Button>
+            <AuthSubmitButton
+              text={form.isSubmitting ? "Updating…" : "Update password"}
+              onPress={() => void form.submitPassword()}
+              busy={form.isSubmitting}
+              disabled={isBusy}
+            />
           </>
         )}
         {!!form.globalError && (
-          <Text
-            selectable
-            accessibilityRole="alert"
-            accessibilityLiveRegion="polite"
-            style={styles.errorText}
-          >
+          <Text accessibilityRole="alert" style={styles.error}>
             {form.globalError}
           </Text>
         )}
         {!!form.success && (
           <Text
-            selectable
             accessibilityLiveRegion="polite"
-            style={styles.successText}
+            style={ForgotPasswordStyles(isDark).successText}
           >
             {form.success}
           </Text>
         )}
-        <Pressable
-          onPress={onBack}
-          accessibilityState={{ disabled: isRequestBusy }}
-          disabled={isRequestBusy}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.linkButton,
-            pressed && global.pressed,
-          ]}
-        >
-          <Text style={styles.linkText}>Back to Login</Text>
-        </Pressable>
+        {step === "complete" && (
+          <AuthSubmitButton text="Back to sign in" onPress={onBack} />
+        )}
       </View>
     </AuthFormLayout>
   );

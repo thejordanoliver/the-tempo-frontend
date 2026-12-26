@@ -1,98 +1,52 @@
-import { TopThreeTeamsStyles } from "@/styles/LeagueStyles/AwardTableSyles";
-import { usePreferences } from "contexts/PreferencesContext";
-import React, { useEffect, useState } from "react";
-import { Animated, Easing, Image, Text, View } from "react-native";
+import { globalStyles } from "constants/styles";
+import { Image, Text, View } from "react-native";
+import { AwardTableStyles } from "styles/LeagueStyles/AwardTableSyles";
 
 type TeamStat = {
-  team: {
-    id: number;
-    code: string;
-    color?: string;
-  };
+  id: number | string;
+  code: string | null;
+  name: string;
   value: number;
-  logo?: any;
+  logo: string | null;
 };
 
 type Props = {
   teams: TeamStat[];
-  limit?: number;
+  metric: "awards" | "championships";
+  isDark: boolean;
 };
 
-function TeamBubble({
-  value,
-  label,
-  logo,
-  teamCount,
-}: {
-  value: number;
-  label: string;
-  logo?: any;
-  teamCount: number;
-}) {
-  const { resolvedColorScheme } = usePreferences();
-  const isDark = resolvedColorScheme === "dark";
-  const styles = TopThreeTeamsStyles(isDark, teamCount);
-
-  const [scale] = useState(() => new Animated.Value(0.85));
-  const [opacity] = useState(() => new Animated.Value(0));
-
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(scale, {
-        toValue: 1,
-        duration: 500,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.timing(opacity, {
-        toValue: 1,
-        duration: 400,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [opacity, scale]);
+export default function TopThreeTeams({ teams, metric, isDark }: Props) {
+  const styles = AwardTableStyles(isDark);
+  const typography = globalStyles(isDark);
+  const leaders = teams.slice(0, 3);
 
   return (
-    <View style={styles.itemWrapper}>
-      <View style={styles.teamContainer}>
-        <Animated.View
-          style={[styles.logoWrapper, { transform: [{ scale }], opacity }]}
-        >
-          {logo && (
-            <Image source={logo} style={styles.logo} resizeMode="contain" />
-          )}
-        </Animated.View>
+    <View style={styles.leaders}>
+      <View style={styles.leaderGrid}>
+        {leaders.map(({ id, code, name, value, logo }) => (
+          <View
+            key={id}
+            accessible
+            accessibilityLabel={`${name}, ${value} ${metric}`}
+            style={styles.leader}
+          >
+            <Image
+              source={logo ? { uri: logo } : undefined}
+              style={styles.leaderLogo}
+              resizeMode="contain"
+              aria-hidden
+            />
 
-        <View style={styles.teamRow}>
-          <Text style={styles.value}>{value}</Text>
-          <Text style={styles.label}>{label}</Text>
-        </View>
+            <Text style={[typography.subheading, styles.centeredText]}>
+              {value}
+            </Text>
+            <Text style={[typography.label, styles.centeredText]}>
+              {code || name}
+            </Text>
+          </View>
+        ))}
       </View>
-    </View>
-  );
-}
-
-export default function TopThreeTeams({ teams, limit = 3 }: Props) {
-  const { resolvedColorScheme } = usePreferences();
-  const isDark = resolvedColorScheme === "dark";
-  const visibleTeams = teams.slice(0, limit);
-  const styles = TopThreeTeamsStyles(isDark, visibleTeams.length);
-
-  return (
-    <View style={styles.container}>
-      {visibleTeams.map((item, index) => (
-        <React.Fragment key={item.team.id}>
-          <TeamBubble
-            value={item.value}
-            label={item.team.code}
-            logo={item.logo}
-            teamCount={visibleTeams.length}
-          />
-
-          {index !== visibleTeams.length - 1 && <View style={styles.divider} />}
-        </React.Fragment>
-      ))}
     </View>
   );
 }

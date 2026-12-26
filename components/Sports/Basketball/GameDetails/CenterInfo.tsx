@@ -67,11 +67,9 @@ export function CenterInfo({
           <Text style={styles.finalText}>End of {period}</Text>
         </View>
       )}
-      {isHalftime && (
-        <View style={styles.infoWrapper}>
-          <Text style={styles.finalText}>Halftime</Text>
-        </View>
-      )}
+      
+      {isHalftime && <Text style={styles.clock}>Halftime</Text>}
+
       {(isCanceled || isForfeited || isDelayed || isPostponed) && (
         <View style={styles.infoWrapper}>
           <Text style={styles.finalText}>{gameStatusShortDescription}</Text>

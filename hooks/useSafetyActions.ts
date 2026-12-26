@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   blockUser,
   reportContent,
@@ -7,8 +7,10 @@ import {
   type ReportReason,
   type ReportTargetType,
 } from "services/usersApi";
+import { getErrorMessage } from "utils/common/getErrorMessage";
 
 export type SafetyModalStep = "actions" | "report" | "block" | "status";
+type ForumReportSubject = "post" | "comment" | "reply";
 
 export type SafetyActionsModalProps = {
   visible: boolean;
@@ -17,13 +19,15 @@ export type SafetyActionsModalProps = {
   canBlock: boolean;
   isBlocked: boolean;
   pending: boolean;
+  reportSubject?: ForumReportSubject;
+  reportError: string | null;
   statusTitle: string;
   statusMessage: string;
   onClose: () => void;
   onBack: () => void;
   onChooseReport: () => void;
   onChooseBlock: () => void;
-  onSubmitReport: (reason: ReportReason) => Promise<void>;
+  onSubmitReport: (reason: ReportReason, details?: string) => Promise<void>;
   onConfirmBlock: () => Promise<void>;
 };
 
@@ -32,28 +36,34 @@ export function useSafetyActions(options: {
   username?: string | null;
   targetType: ReportTargetType;
   targetId: string | number;
+  reportSubject?: ForumReportSubject;
   onBlocked?: () => void;
   onBlockChanged?: () => void | Promise<void>;
   isBlocked?: boolean;
 }) {
   const [pending, setPending] = useState(false);
+  const pendingRef = useRef(false);
   const [step, setStep] = useState<SafetyModalStep>("actions");
   const [visible, setVisible] = useState(false);
   const [status, setStatus] = useState({ title: "", message: "" });
+  const [reportError, setReportError] = useState<string | null>(null);
 
   const close = useCallback(() => {
-    if (!pending) setVisible(false);
-  }, [pending]);
+    if (!pendingRef.current) setVisible(false);
+  }, []);
 
   const open = useCallback(() => {
-    if (pending) return;
+    if (pendingRef.current) return;
+    setReportError(null);
     setStep("actions");
     setVisible(true);
-  }, [pending]);
+  }, []);
 
   const back = useCallback(() => {
-    if (!pending) setStep("actions");
-  }, [pending]);
+    if (pendingRef.current) return;
+    setReportError(null);
+    setStep("actions");
+  }, []);
 
   const showStatus = useCallback((title: string, message: string) => {
     setStatus({ title, message });
@@ -61,27 +71,50 @@ export function useSafetyActions(options: {
   }, []);
 
   const submitReport = useCallback(
-    async (reason: ReportReason) => {
-      if (pending) return;
+    async (reason: ReportReason, details?: string) => {
+      if (pendingRef.current) return;
+      pendingRef.current = true;
       setPending(true);
+      setReportError(null);
       try {
         if (options.targetType === "user") {
           await reportUser(options.targetId, reason);
         } else {
-          await reportContent(options.targetType, options.targetId, reason);
+          await reportContent(
+            options.targetType,
+            options.targetId,
+            reason,
+            details,
+          );
         }
-        showStatus("Report received", "Thanks for helping keep Tempo safe.");
-      } catch {
-        showStatus("Could not submit report", "Please try again later.");
+        showStatus(
+          "Report received",
+          options.reportSubject
+            ? "Your report was sent for review."
+            : "Thanks for helping keep Tempo safe.",
+        );
+      } catch (error) {
+        if (options.reportSubject) {
+          setReportError(
+            getErrorMessage(
+              error,
+              "Could not submit the report. Please try again.",
+            ),
+          );
+        } else {
+          showStatus("Could not submit report", "Please try again later.");
+        }
       } finally {
+        pendingRef.current = false;
         setPending(false);
       }
     },
-    [options.targetId, options.targetType, pending, showStatus],
+    [options.reportSubject, options.targetId, options.targetType, showStatus],
   );
 
   const confirmBlock = useCallback(async () => {
-    if (!options.userId || pending) return;
+    if (!options.userId || pendingRef.current) return;
+    pendingRef.current = true;
     setPending(true);
     try {
       if (options.isBlocked) await unblockUser(options.userId);
@@ -92,9 +125,10 @@ export function useSafetyActions(options: {
     } catch {
       showStatus("Could not block account", "Please try again later.");
     } finally {
+      pendingRef.current = false;
       setPending(false);
     }
-  }, [options, pending, showStatus]);
+  }, [options, showStatus]);
 
   const modalProps = useMemo<SafetyActionsModalProps>(
     () => ({
@@ -104,6 +138,8 @@ export function useSafetyActions(options: {
       canBlock: Boolean(options.userId),
       isBlocked: options.isBlocked === true,
       pending,
+      reportSubject: options.reportSubject,
+      reportError,
       statusTitle: status.title,
       statusMessage: status.message,
       onClose: close,
@@ -118,9 +154,11 @@ export function useSafetyActions(options: {
       close,
       confirmBlock,
       options.isBlocked,
+      options.reportSubject,
       options.userId,
       options.username,
       pending,
+      reportError,
       status,
       step,
       submitReport,

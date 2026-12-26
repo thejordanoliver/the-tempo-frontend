@@ -443,6 +443,7 @@ export default function BoxScore({
                   ]}
                 >
                   <TouchableOpacity
+                    accessibilityRole="button"
                     activeOpacity={activeOpacity}
                     onPress={() =>
                       handlePlayerPress(playerId, playerTeamId, league)
@@ -528,6 +529,8 @@ export default function BoxScore({
 
         {players.length > COLLAPSED_ROWS && (
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ expanded: isExpanded }}
             activeOpacity={activeOpacity}
             onPress={() => toggleExpand(sectionKey)}
             style={{

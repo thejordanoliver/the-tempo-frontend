@@ -3,14 +3,17 @@
 import HomeAwayTabBar, {
   HomeAwayTabValue,
 } from "@/components/TabBars/HomeAwayTabBar";
+import { getMCHTeamLogo } from "@/constants/teamsMCH";
 import { getSOCCTeam, getSOCCTeamLogo } from "@/constants/teamsSOCC";
 import { getUFLTeam, getUFLTeamLogo } from "@/constants/teamsUFL";
 import { getWCBBTeam, getWCBBTeamLogo } from "@/constants/teamsWCBB";
+import { getWCHTeamLogo } from "@/constants/teamsWCH";
+import type { LastFiveGameResult } from "@/hooks/useLastFiveGames";
 import HeadingTwo from "components/Headings/HeadingTwo";
 import { getNBATeam, getNBATeamLogo, getTeamBySummerId } from "constants/teams";
 import { getCBTeam, getCBTeamLogo } from "constants/teamsCB";
-import { getMCBBTeam, getMCBBTeamLogo } from "constants/teamsMCBB";
 import { getCFBTeam, getCFBTeamLogo } from "constants/teamsCFB";
+import { getMCBBTeam, getMCBBTeamLogo } from "constants/teamsMCBB";
 import { getMLBTeam, getMLBTeamLogo } from "constants/teamsMLB";
 import { getNFLTeam, getNFLTeamLogo } from "constants/teamsNFL";
 import { getNHLTeam, getNHLTeamLogo } from "constants/teamsNHL";
@@ -20,38 +23,18 @@ import { useState } from "react";
 import {
   FlatList,
   Image,
-  ImageSourcePropType,
+  type ImageSourcePropType,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import { lastFiveGameStyles } from "styles/GameDetailStyles/LastFiveGames.styles";
-
-type Opponent = {
-  id?: number | string;
-  name?: string;
-  code?: string;
-  abbreviation?: string;
-};
+import { LastFiveGameStyles } from "styles/GameDetailStyles/LastFiveGames.styles";
+import { resolveImage } from "utils/customheader/utils";
 
 type ResolvedTeam = {
   name?: string;
   code?: string;
   abbreviation?: string;
-};
-
-export type LastFiveGame = {
-  id: number;
-  date: string;
-  homeTeam?: string;
-  awayTeam?: string;
-  homeScore: number;
-  awayScore: number;
-  isHome: boolean;
-  won: boolean;
-  opponentId?: number | null;
-  opponent?: string | Opponent | null;
-  opponentLogo?: ImageSourcePropType | string | null;
 };
 
 type Props = {
@@ -60,10 +43,12 @@ type Props = {
   awayId: number;
   homeCode: string;
   awayCode: string;
-  homeGames: LastFiveGame[];
-  awayGames: LastFiveGame[];
+  homeGames: LastFiveGameResult[];
+  awayGames: LastFiveGameResult[];
   league: string;
   state?: string | null;
+  homeLogo: ImageSourcePropType;
+  awayLogo: ImageSourcePropType;
 };
 
 export default function LastFiveGames({
@@ -76,8 +61,10 @@ export default function LastFiveGames({
   awayGames,
   league,
   state,
+  homeLogo,
+  awayLogo,
 }: Props) {
-  const styles = lastFiveGameStyles(isDark);
+  const styles = LastFiveGameStyles(isDark);
 
   const hasHomeGames = homeGames.length > 0;
   const hasAwayGames = awayGames.length > 0;
@@ -162,6 +149,12 @@ export default function LastFiveGames({
       case "nhl":
         return getNHLTeamLogo(teamId, isDark);
 
+      case "mch":
+        return getMCHTeamLogo(teamId, isDark);
+
+      case "wch":
+        return getWCHTeamLogo(teamId, isDark);
+
       case "mlb": {
         return getMLBTeamLogo(teamId, isDark);
       }
@@ -189,37 +182,11 @@ export default function LastFiveGames({
     }
   };
 
-  const getOpponentId = (item: LastFiveGame): number | null => {
-    if (item.opponentId != null) {
-      return item.opponentId;
-    }
-
-    if (typeof item.opponent === "object" && item.opponent?.id != null) {
-      const parsedId = Number(item.opponent.id);
-
-      return Number.isFinite(parsedId) ? parsedId : null;
-    }
-
-    return null;
-  };
-
-  const getOpponentCode = (item: LastFiveGame, fallbackTeam?: ResolvedTeam) => {
-    if (fallbackTeam?.code) {
-      return fallbackTeam.code;
-    }
-
-    if (typeof item.opponent === "string") {
-      return item.opponent;
-    }
-
-    return item.opponent?.code ?? "TBD";
-  };
-
   const renderRow = ({
     item,
     index,
   }: {
-    item: LastFiveGame;
+    item: LastFiveGameResult;
     index: number;
   }) => {
     const matchupSymbol = item.isHome ? "vs" : "@";
@@ -238,11 +205,20 @@ export default function LastFiveGames({
         ? styles.colors.win
         : styles.colors.loss;
 
-    const opponentId = getOpponentId(item);
-    const opponent = resolveTeam(opponentId);
-    const resolvedOpponentLogo = resolveLogo(opponentId);
-    const opponentLogo = resolvedOpponentLogo ?? item.opponentLogo;
-    const opponentCode = getOpponentCode(item, opponent);
+    const opponent = item.opponent;
+    const opponentTeam = typeof opponent === "object" ? opponent : null;
+    const parsedId = Number(item.opponentId ?? opponentTeam?.id);
+    const opponentId =
+      Number.isSafeInteger(parsedId) && parsedId > 0 ? parsedId : null;
+    const opponentCode =
+      resolveTeam(opponentId)?.code ??
+      (typeof opponent === "string"
+        ? opponent
+        : (opponent?.code ?? opponent?.abbreviation ?? opponent?.name)) ??
+      "TBD";
+    const opponentLogo =
+      resolveLogo(opponentId) ??
+      resolveImage(item.opponentLogo ?? opponentTeam?.logo);
 
     return (
       <View
@@ -294,12 +270,12 @@ export default function LastFiveGames({
           awayTeam={{
             id: awayId,
             name: awayCode || "AWAY",
-            logo: resolveLogo(awayId),
+            logo: awayLogo,
           }}
           homeTeam={{
             id: homeId,
             name: homeCode || "HOME",
-            logo: resolveLogo(homeId),
+            logo: homeLogo,
           }}
           selected={selectedTab}
           onTabPress={setSelectedTab}

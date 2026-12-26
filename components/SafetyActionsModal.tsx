@@ -3,12 +3,13 @@ import ConfirmModal from "components/ConfirmModal";
 import { Colors, Fonts, activeOpacity } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import type { SafetyActionsModalProps } from "hooks/useSafetyActions";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import type { ReportReason } from "services/usersApi";
@@ -17,6 +18,16 @@ const REPORT_REASONS: { label: string; value: ReportReason }[] = [
   { label: "Spam", value: "spam" },
   { label: "Harassment", value: "harassment" },
   { label: "Hate or threats", value: "hate" },
+  { label: "Other", value: "other" },
+];
+
+const FORUM_REPORT_REASONS: { label: string; value: ReportReason }[] = [
+  { label: "Spam", value: "spam" },
+  { label: "Harassment", value: "harassment" },
+  { label: "Hate speech", value: "hate" },
+  { label: "Threats", value: "threats" },
+  { label: "Sexual content", value: "sexual_content" },
+  { label: "Scam", value: "scam" },
   { label: "Other", value: "other" },
 ];
 
@@ -63,6 +74,9 @@ export default function SafetyActionsModal(props: SafetyActionsModalProps) {
   }
 
   const isReport = props.step === "report";
+  if (isReport && props.reportSubject) {
+    return <ForumReportForm {...props} styles={styles} />;
+  }
 
   return (
     <ConfirmModal
@@ -85,6 +99,7 @@ export default function SafetyActionsModal(props: SafetyActionsModalProps) {
         {isReport ? (
           REPORT_REASONS.map((reason) => (
             <Pressable
+              accessibilityState={{ disabled: props.pending }}
               key={reason.value}
               disabled={props.pending}
               onPress={() => void props.onSubmitReport(reason.value)}
@@ -111,7 +126,9 @@ export default function SafetyActionsModal(props: SafetyActionsModalProps) {
         ) : (
           <>
             <ActionRow
-              label="Report"
+              label={
+                props.reportSubject ? `Report ${props.reportSubject}` : "Report"
+              }
               icon="flag-outline"
               onPress={props.onChooseReport}
               styles={styles}
@@ -126,6 +143,92 @@ export default function SafetyActionsModal(props: SafetyActionsModalProps) {
               />
             )}
           </>
+        )}
+      </View>
+    </ConfirmModal>
+  );
+}
+
+function ForumReportForm({
+  visible,
+  reportSubject,
+  pending,
+  reportError,
+  onBack,
+  onSubmitReport,
+  styles,
+}: SafetyActionsModalProps & {
+  styles: ReturnType<typeof safetyActionsStyles>;
+}) {
+  const [reason, setReason] = useState<ReportReason | null>(null);
+  const [details, setDetails] = useState("");
+
+  return (
+    <ConfirmModal
+      visible={visible}
+      title={`Report ${reportSubject}`}
+      message="Choose a reason for reporting this content."
+      cancelText="Back"
+      confirmText={pending ? "Submitting…" : "Submit report"}
+      confirmDisabled={reason === null || pending}
+      onCancel={onBack}
+      onConfirm={async () => {
+        if (reason) await onSubmitReport(reason, details);
+      }}
+      testID="forum-report-modal"
+    >
+      <View style={styles.options}>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Report reason"
+          style={styles.options}
+        >
+          {FORUM_REPORT_REASONS.map(({ label, value }) => {
+            const checked = reason === value;
+            return (
+              <Pressable
+                key={value}
+                accessibilityRole="radio"
+                accessibilityState={{ checked, disabled: pending }}
+                onPress={() => setReason(value)}
+                disabled={pending}
+                style={({ pressed }) => [
+                  styles.option,
+                  styles.reasonOption,
+                  checked && styles.selected,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.optionText}>{label}</Text>
+                <Ionicons
+                  name={checked ? "radio-button-on" : "radio-button-off"}
+                  size={18}
+                  color={checked ? styles.optionText.color : Colors.midTone}
+                  accessible={false}
+                  aria-hidden
+                />
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={styles.optionText}>Additional details (optional)</Text>
+        <TextInput
+          accessibilityLabel="Additional details"
+          style={styles.reportDetails}
+          multiline
+          maxLength={2000}
+          editable={!pending}
+          value={details}
+          onChangeText={setDetails}
+        />
+        {reportError && (
+          <Text
+            style={styles.dangerText}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+          >
+            {reportError}
+          </Text>
         )}
       </View>
     </ConfirmModal>
@@ -175,7 +278,7 @@ const safetyActionsStyles = (isDark: boolean) =>
       paddingHorizontal: 14,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: isDark ? Colors.darkGray : Colors.lightGray,
-      borderRadius: 16,
+      borderRadius: 8,
       backgroundColor: isDark
         ? Colors.dark.itemBackground
         : Colors.light.itemBackground,
@@ -184,6 +287,20 @@ const safetyActionsStyles = (isDark: boolean) =>
       fontFamily: Fonts.MEDIUM,
       fontSize: 16,
       color: isDark ? Colors.white : Colors.black,
+    },
+    reasonOption: { minHeight: 42, borderRadius: 8 },
+    selected: { borderColor: isDark ? Colors.dark.text : Colors.light.text },
+    reportDetails: {
+      minHeight: 64,
+      padding: 10,
+      borderRadius: 8,
+      backgroundColor: isDark
+        ? Colors.dark.itemBackground
+        : Colors.light.itemBackground,
+      color: isDark ? Colors.dark.text : Colors.light.text,
+      fontFamily: Fonts.REGULAR,
+      fontSize: 16,
+      textAlignVertical: "top",
     },
     dangerText: { color: isDark ? Colors.dark.lightRed : Colors.light.red },
     pressed: { opacity: activeOpacity },
