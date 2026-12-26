@@ -8,6 +8,7 @@ import { usePreferences } from "contexts/PreferencesContext";
 import { useScopedRouter } from "hooks/useScopedRouter";
 import { emptyAwayTeam, emptyHomeTeam } from "types/team";
 import { getGameAccessibilityLabel } from "utils/games/gameAccessibility";
+import { getEyblTeamLogo } from "utils/games/eybl";
 
 import { getGLeagueTeamLogo } from "@/constants/teamsGLeague";
 import { LinearGradient } from "expo-linear-gradient";
@@ -27,6 +28,7 @@ import {
 
 export default function BasketballStackedGameCard({
   game,
+  onPress,
   isMCBB,
   isWCBB,
   isWNBA,
@@ -52,17 +54,19 @@ export default function BasketballStackedGameCard({
   const holidayLabel = getHolidayLabel(gameDate);
 
   const league = game?.league?.id;
+  const isEybl = game.league?.slug === "eybl";
 
   const home = game?.home;
   const away = game?.away;
   const homeId = home?.id;
   const awayId = away?.id;
 
-  const homeName = game.home?.fullName;
-  const awayName = game.away?.fullName;
+  const homeName = home?.fullName ?? (isEybl ? "TBD" : undefined);
+  const awayName = away?.fullName ?? (isEybl ? "TBD" : undefined);
 
-  const homeLogo =
-    homeId === emptyHomeTeam.id
+  const homeLogo = isEybl
+    ? getEyblTeamLogo(home, isDark)
+    : homeId === emptyHomeTeam.id
       ? emptyHomeTeam.logo
       : isMCBB
         ? getMCBBTeamLogo(homeId, isDark)
@@ -74,8 +78,9 @@ export default function BasketballStackedGameCard({
               ? getGLeagueTeamLogo(homeId, isDark)
               : getNBATeamLogo(homeId, isDark);
 
-  const awayLogo =
-    awayId === emptyAwayTeam.id
+  const awayLogo = isEybl
+    ? getEyblTeamLogo(away, isDark)
+    : awayId === emptyAwayTeam.id
       ? emptyAwayTeam.logo
       : isMCBB
         ? getMCBBTeamLogo(awayId, isDark)
@@ -106,7 +111,6 @@ export default function BasketballStackedGameCard({
 
   const styles = stackedGameCardStyles(isDark, isChampionship);
 
-
   const period = formatPeriod({
     period: game.status.period,
     isMCBB: isMCBB,
@@ -127,15 +131,14 @@ export default function BasketballStackedGameCard({
   const endOfPeriod = gameStatusDescription === "End of Period";
   const broadcast = getBroadcastDisplay(game?.broadcasts);
 
-
   const homeScore = game.home.score ?? 0;
   const awayScore = game.away.score ?? 0;
 
-  const homeRecord = game.home.record ?? "0-0";
-  const awayRecord = game.away.record ?? "0-0";
+  const homeRecord = isEybl ? "" : (game.home.record ?? "0-0");
+  const awayRecord = isEybl ? "" : (game.away.record ?? "0-0");
 
-  const homeRank = game.home.rank
-  const awayRank = game.away.rank
+  const homeRank = game.home.rank;
+  const awayRank = game.away.rank;
 
   // -----------------------------------------------------
   // SCORE TEXT COMPONENT
@@ -287,7 +290,7 @@ export default function BasketballStackedGameCard({
   return (
     <TouchableOpacity
       activeOpacity={activeOpacity}
-      onPress={handlePress}
+      onPress={onPress ?? handlePress}
       accessibilityRole="button"
       accessibilityLabel={getGameAccessibilityLabel(game, {
         homeName,
@@ -295,7 +298,7 @@ export default function BasketballStackedGameCard({
         date: formattedDate,
         time: formattedTime,
       })}
-      accessibilityHint="Opens game details"
+      accessibilityHint={onPress ? "Opens game summary" : "Opens game details"}
     >
       {isChampionship ? (
         <LinearGradient

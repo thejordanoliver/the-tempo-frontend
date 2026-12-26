@@ -5,6 +5,7 @@ import {
   BROWSEABLE_LEAGUES,
   FAVORITE_SPORT_LEAGUES,
   FAVORITE_SPORT_OPTIONS,
+  FORUM_LEAGUES,
   isFavoriteSportId,
   LEAGUE_CONFIG,
   resolveLeagueConfig,
@@ -26,9 +27,9 @@ test("resolves IDs, existing display names, and full league names", () => {
   assert.equal(resolveLeagueConfig(null), null);
 });
 
-test("every browsable league is available as a favorite sport", () => {
-  assert.deepEqual(FAVORITE_SPORT_LEAGUES, BROWSEABLE_LEAGUES);
-  for (const league of BROWSEABLE_LEAGUES) {
+test("browsable leagues with favorite support appear in favorite sports", () => {
+  for (const league of FAVORITE_SPORT_LEAGUES) {
+    assert.ok(BROWSEABLE_LEAGUES.includes(league));
     assert.equal(isFavoriteSportId(league), true, league);
     assert.ok(
       FAVORITE_SPORT_OPTIONS.some((option) => option.id === league),
@@ -36,6 +37,16 @@ test("every browsable league is available as a favorite sport", () => {
     );
   }
   assert.equal(isFavoriteSportId("unknown-league"), false);
+});
+
+test("EYBL has a basketball league screen with scores", () => {
+  assert.ok(BROWSEABLE_LEAGUES.includes("eybl"));
+  assert.equal(resolveLeagueConfig("EYBL")?.route, "/league/basketball");
+  assert.equal(isFavoriteSportId("eybl"), false);
+  assert.equal(
+    FORUM_LEAGUES.some((league: string) => league === "eybl"),
+    false,
+  );
 });
 
 test("every browsable league points to an implemented screen", async () => {

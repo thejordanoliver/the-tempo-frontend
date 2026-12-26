@@ -26,6 +26,7 @@ import {
 
 export default function BasketballSquareGameCard({
   game,
+  onPress,
   isMCBB,
   isWCBB,
   isWNBA,
@@ -58,13 +59,18 @@ export default function BasketballSquareGameCard({
   const holidayLabel = getHolidayLabel(gameDate);
 
   const league = game?.league?.id;
+  const isEybl = game.league?.slug === "eybl";
   const home = game?.home;
   const away = game?.away;
   const homeId = home?.id;
   const awayId = away?.id;
 
-  const homeName = game.home?.code;
-  const awayName = game.away?.code;
+  const homeName = isEybl
+    ? (home?.shortName ?? home?.name ?? "TBD")
+    : home?.code;
+  const awayName = isEybl
+    ? (away?.shortName ?? away?.name ?? "TBD")
+    : away?.code;
 
   const homeLogo =
     homeId === emptyHomeTeam.id
@@ -131,8 +137,8 @@ export default function BasketballSquareGameCard({
   const endOfPeriod = gameStatusDescription === "End of Period";
   const broadcast = getBroadcastDisplay(game?.broadcasts, true);
 
-  const homeRecord = game?.home?.record ?? "0-0";
-  const awayRecord = game?.away?.record ?? "0-0";
+  const homeRecord = isEybl ? "" : (home?.record ?? "0-0");
+  const awayRecord = isEybl ? "" : (away?.record ?? "0-0");
   const homeScore = game?.home?.score ?? 0;
   const awayScore = game?.away?.score ?? 0;
   const homeRank = game?.home?.rank ?? null;
@@ -216,16 +222,18 @@ export default function BasketballSquareGameCard({
         {/* Away Team */}
         <View style={styles.teamSection}>
           <View style={styles.teamWrapper}>
-            <Image
-              source={awayLogo}
-              style={styles.logo}
-              resizeMode="contain"
-              accessibilityLabel={`${awayName} logo`}
-            />
+            {!isEybl && (
+              <Image
+                source={awayLogo}
+                style={styles.logo}
+                resizeMode="contain"
+                accessibilityLabel={`${awayName} logo`}
+              />
+            )}
             <Text
               style={styles.teamName}
-              numberOfLines={1}
-              adjustsFontSizeToFit={true}
+              numberOfLines={isEybl ? 2 : 1}
+              adjustsFontSizeToFit={!isEybl}
               minimumFontScale={0.5}
             >
               {awayRank && <Text style={styles.rank}>{awayRank} </Text>}
@@ -243,16 +251,18 @@ export default function BasketballSquareGameCard({
         {/* Home Team */}
         <View style={styles.teamSection}>
           <View style={styles.teamWrapper}>
-            <Image
-              source={homeLogo}
-              style={styles.logo}
-              resizeMode="contain"
-              accessibilityLabel={`${homeName} logo`}
-            />
+            {!isEybl && (
+              <Image
+                source={homeLogo}
+                style={styles.logo}
+                resizeMode="contain"
+                accessibilityLabel={`${homeName} logo`}
+              />
+            )}
             <Text
               style={styles.teamName}
-              numberOfLines={1}
-              adjustsFontSizeToFit={true}
+              numberOfLines={isEybl ? 2 : 1}
+              adjustsFontSizeToFit={!isEybl}
               minimumFontScale={0.5}
             >
               {homeRank && <Text style={styles.rank}>{homeRank} </Text>}
@@ -274,7 +284,7 @@ export default function BasketballSquareGameCard({
       </Text>
 
       {/* Game Info */}
-      <View style={styles.info}>
+      <View style={[styles.info, isEybl && { width: 52 }]}>
         {renderStatus()}
         {!isFinal && broadcast && (
           <Text style={styles.broadcast}>{broadcast}</Text>
@@ -286,7 +296,7 @@ export default function BasketballSquareGameCard({
   return (
     <TouchableOpacity
       activeOpacity={activeOpacity}
-      onPress={handlePress}
+      onPress={onPress ?? handlePress}
       accessibilityRole="button"
       accessibilityLabel={getGameAccessibilityLabel(game, {
         homeName,
@@ -294,7 +304,7 @@ export default function BasketballSquareGameCard({
         date: formattedDate,
         time: formattedTime,
       })}
-      accessibilityHint="Opens game details"
+      accessibilityHint={onPress ? "Opens game summary" : "Opens game details"}
     >
       {isChampionship ? (
         <LinearGradient

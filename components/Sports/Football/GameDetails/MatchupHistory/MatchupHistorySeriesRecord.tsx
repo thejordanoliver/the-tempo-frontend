@@ -1,7 +1,7 @@
 import { globalStyles } from "constants/styles";
 import type { FootballMatchupSeriesRecord } from "hooks/FootballHooks/useFootballMatchupHistory";
 import { Image, Text, View, type ImageProps } from "react-native";
-import { MatchupHistoryStyles as styles } from "styles/GameDetailStyles/MatchupHistoryStyles";
+import { MatchupHistoryStyles } from "styles/GameDetailStyles/MatchupHistoryStyles";
 
 type Team = {
   logo: ImageProps["source"];
@@ -25,6 +25,7 @@ function SeriesTeam({
   isDark: boolean;
   isHome?: boolean;
 }) {
+  const styles = MatchupHistoryStyles(isDark);
   const typography = globalStyles(isDark);
 
   return (
@@ -54,10 +55,11 @@ export default function MatchupHistorySeriesRecord({
   awayTeam,
   isDark,
 }: Props) {
+  const styles = MatchupHistoryStyles(isDark);
   const typography = globalStyles(isDark);
 
   return (
-    <View style={[styles.series, styles.divider, isDark && styles.darkDivider]}>
+    <View style={[styles.series]}>
       <SeriesTeam team={awayTeam} isDark={isDark} />
       <View style={styles.record}>
         <Text

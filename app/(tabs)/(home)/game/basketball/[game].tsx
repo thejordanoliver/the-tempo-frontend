@@ -29,6 +29,7 @@ import { getWNBATeam, getWNBATeamLogo } from "@/constants/teamsWNBA";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { useBasketballGameDetails } from "@/hooks/BasketballHooks/useBasketballGameDetails";
 import { useLiveVotes } from "@/hooks/FanPredictionHooks/useLiveVotes";
+import { useMatchupLastFiveGames } from "@/hooks/useLastFiveGames";
 import useTeams from "@/hooks/useTeams";
 import { useWeather } from "@/hooks/useWeather";
 import type { BasketballGameCardProps } from "@/types/basketball/basketball";
@@ -101,6 +102,7 @@ export default function GameDetailsScreen(
   const isWCBB = league === "wcbb";
   const isMCBB = league === "mcbb";
   const isGLEAGUE = league === "gleague";
+  const sport = "basketball"
 
   const rawGameId = game?.id ?? getRouteGameId(params.game);
   const parsedGameId = Number(rawGameId);
@@ -214,6 +216,13 @@ export default function GameDetailsScreen(
               ? getGLeagueTeamLogo(awayId, true)
               : getNBATeamLogo(awayId, true);
 
+  const { homeGames, awayGames } = useMatchupLastFiveGames(
+    homeId,
+    awayId,
+    sport,
+    league,
+    score?.status ?? game?.status,
+  );
   const { teamDetails: homeTeamDetails } = useTeams(league, homeId);
   const { teamDetails: awayTeamDetails } = useTeams(league, awayId);
 
@@ -613,10 +622,11 @@ export default function GameDetailsScreen(
                 awayId={awayId}
                 homeCode={homeCode}
                 awayCode={awayCode}
+                homeGames={homeGames}
+                awayGames={awayGames}
                 homeLogo={homeLogo}
                 awayLogo={awayLogo}
                 league={league}
-                sport={"basketball"}
                 state={state}
                 isDark={isDark}
               />

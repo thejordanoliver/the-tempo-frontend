@@ -1,7 +1,7 @@
 import { globalStyles } from "constants/styles";
 import type { FootballMatchupTeam } from "hooks/FootballHooks/useFootballMatchupHistory";
 import { Image, Text, View, type ImageProps } from "react-native";
-import { MatchupHistoryStyles as styles } from "styles/GameDetailStyles/MatchupHistoryStyles";
+import { MatchupHistoryStyles } from "styles/GameDetailStyles/MatchupHistoryStyles";
 
 type Props = {
   team: FootballMatchupTeam;
@@ -10,6 +10,7 @@ type Props = {
 };
 
 export default function MatchupHistoryTeamRow({ team, logo, isDark }: Props) {
+  const styles = MatchupHistoryStyles(isDark);
   const typography = globalStyles(isDark);
   const { code, fullName, name, score, winner } = team;
 

@@ -1,9 +1,8 @@
 import HeadingTwo from "components/Headings/HeadingTwo";
 import InstagramPostCard from "components/News/InstagramPostCard";
-import { useFocusEffect } from "expo-router";
 import type { GameInstagramPost } from "hooks/NewsHooks/gameInstagramPost";
-import { useReducedMotion } from "hooks/useReducedMotion";
-import { useCallback, useRef, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { AppState, FlatList, StyleSheet, View } from "react-native";
 
 const CARD_GAP = 12;
@@ -15,26 +14,23 @@ interface Props {
 }
 
 export default function GameInstagramSection({ posts, isDark }: Props) {
-  const listRef = useRef<FlatList<GameInstagramPost>>(null);
-  const reduceMotion = useReducedMotion();
   const [width, setWidth] = useState(0);
-  const [playing, setPlaying] = useState<{
-    postId: string;
-    mediaId: string;
-  } | null>(null);
-  const cardWidth = Math.max(1, Math.min(MAX_CARD_WIDTH, width - 40));
+  const [playingPostId, setPlayingPostId] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       const subscription = AppState.addEventListener("change", (state) => {
-        if (state !== "active") setPlaying(null);
+        if (state !== "active") setPlayingPostId(null);
       });
+
       return () => {
         subscription.remove();
-        setPlaying(null);
+        setPlayingPostId(null);
       };
     }, []),
   );
+
+  const cardWidth = Math.max(1, Math.min(MAX_CARD_WIDTH, width - 40));
 
   if (posts.length === 0) return null;
 
@@ -43,10 +39,9 @@ export default function GameInstagramSection({ posts, isDark }: Props) {
       <HeadingTwo isDark={isDark}>Social</HeadingTwo>
       {width > 0 && (
         <FlatList
-          ref={listRef}
           horizontal
           accessibilityLabel="Instagram posts for this game"
-          contentContainerStyle={playing ? styles.playingRow : undefined}
+          onScrollBeginDrag={() => setPlayingPostId(null)}
           data={posts}
           keyExtractor={({ post }) => post.id}
           getItemLayout={(_, index) => ({
@@ -57,10 +52,7 @@ export default function GameInstagramSection({ posts, isDark }: Props) {
           snapToInterval={cardWidth + CARD_GAP}
           decelerationRate="fast"
           ItemSeparatorComponent={CardSeparator}
-          renderItem={({
-            index,
-            item: { post, profilePictureUrl, username },
-          }) => (
+          renderItem={({ item: { post, profilePictureUrl, username } }) => (
             <View style={{ width: cardWidth }}>
               <InstagramPostCard
                 compact
@@ -68,21 +60,8 @@ export default function GameInstagramSection({ posts, isDark }: Props) {
                 post={post}
                 username={username}
                 profileImage={profilePictureUrl ?? undefined}
-                onPlayInline={(media) => {
-                  listRef.current?.scrollToIndex({
-                    index,
-                    animated: !reduceMotion,
-                  });
-                  setPlaying({ postId: post.id, mediaId: media.id });
-                }}
-                inlineVideo={
-                  playing?.postId === post.id
-                    ? {
-                        mediaId: playing.mediaId,
-                        onClose: () => setPlaying(null),
-                      }
-                    : undefined
-                }
+                showVideoPlayer={playingPostId === post.id}
+                onPlayInCard={() => setPlayingPostId(post.id)}
               />
             </View>
           )}
@@ -99,8 +78,5 @@ function CardSeparator() {
 const styles = StyleSheet.create({
   separator: {
     width: CARD_GAP,
-  },
-  playingRow: {
-    alignItems: "flex-start",
   },
 });

@@ -12,6 +12,7 @@ import WCBBLogo from "assets/College/Conference_Logos/WCBB.png";
 import WCHLogo from "assets/College/Conference_Logos/WCH.png";
 import WCSLogo from "assets/College/Conference_Logos/WCS.png";
 import WCVBLogo from "assets/College/Conference_Logos/WCVB.png";
+import EYBLLogo from "assets/EYBL/EYBL.png";
 import NFLLogo from "assets/Football/NFL_Logos/NFL.png";
 import UFLLogo from "assets/Football/UFL_Logos/UFL.png";
 import UFLLightLogo from "assets/Football/UFL_Logos/UFLLight.png";
@@ -85,6 +86,7 @@ export const BROWSEABLE_LEAGUES = [
   "champions",
   "epl",
   "europa",
+  "eybl",
   "f1",
   "fifa",
   "fifaw",
@@ -172,7 +174,7 @@ export const LEAGUE_CONFIG = {
     logoLight: WCVBLogo,
     route: "/league/volleyball",
   },
-  
+
   mcbb: {
     id: "mcbb",
     shortName: "M. College Basketball",
@@ -231,6 +233,17 @@ export const LEAGUE_CONFIG = {
     logo: UEFAEuropaLogo,
     logoLight: UEFAEuropaLightLogo,
     route: "/league/soccer",
+  },
+
+  eybl: {
+    id: "eybl",
+    shortName: "EYBL",
+    name: "Nike Elite Youth Basketball League",
+    established: 2010,
+    color: "#1D1D1D",
+    logo: EYBLLogo,
+    logoLight: EYBLLogo,
+    route: "/league/basketball",
   },
 
   f1: {
@@ -543,10 +556,13 @@ export function resolveLeagueConfig(
   return leagueEntry?.[1] ?? null;
 }
 
-export const FORUM_LEAGUES = BROWSEABLE_LEAGUES;
+const COMMUNITY_LEAGUES = BROWSEABLE_LEAGUES.filter(
+  (league) => league !== "eybl",
+);
+export const FORUM_LEAGUES = COMMUNITY_LEAGUES;
 
-export type FavoriteSportId = BrowseableLeague;
-export const FAVORITE_SPORT_LEAGUES = BROWSEABLE_LEAGUES;
+export const FAVORITE_SPORT_LEAGUES = COMMUNITY_LEAGUES;
+export type FavoriteSportId = (typeof FAVORITE_SPORT_LEAGUES)[number];
 export const HOME_SCORE_LEAGUES = [
   "nba",
   "gleague",

@@ -11,6 +11,7 @@ import {
   Official,
   TeamInjury,
 } from "@/hooks/FootballHooks/useFootballGameDetails";
+import type { LastFiveGameResult } from "@/hooks/useLastFiveGames";
 import { GamePreviewModalStyles } from "@/styles/ModalsStyles/GamePreviewModalStyles";
 import type { Coach } from "@/types/team";
 import { Highlight } from "@/types/types";
@@ -18,7 +19,6 @@ import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import type { GameStatus, Play } from "hooks/HockeyHooks/useHockeyGameDetails";
 import React from "react";
 import { View } from "react-native";
-import { LastFiveGame } from "../../Basketball/GameDetails/LastFiveGames";
 import HockeyPlayByPlay from "../GameDetails/PlayByPlay/HockeyPlayByPlay";
 
 type GamePreviewContentProps = {
@@ -36,9 +36,9 @@ type GamePreviewContentProps = {
   awayName: string;
   awayLogo: any;
   lineScore: any;
+  homeGames: LastFiveGameResult[];
+  awayGames: LastFiveGameResult[];
   injuries: TeamInjury[];
-  homeLastGames: LastFiveGame[];
-  awayLastGames: LastFiveGame[];
   homeCoach: Coach | undefined | null;
   awayCoach: Coach | undefined | null;
   venueImage?: any;
@@ -72,10 +72,10 @@ export default function GamePreviewContent({
   homeCoach,
   awayCoach,
   lineScore,
+  homeGames,
+  awayGames,
   injuries,
   highlights,
-  homeLastGames,
-  awayLastGames,
   venueImage,
   venueName,
   venueLocation,
@@ -118,6 +118,8 @@ export default function GamePreviewContent({
         />
 
         <LastFiveGames
+          homeGames={homeGames}
+          awayGames={awayGames}
           homeId={homeId}
           awayId={awayId}
           homeCode={homeCode}
@@ -125,7 +127,6 @@ export default function GamePreviewContent({
           homeLogo={homeLogo}
           awayLogo={awayLogo}
           league={league}
-          sport={"hockey"}
           state={state}
           isDark={isDark}
         />

@@ -16,6 +16,7 @@ import SoccerPlayByPlay from "@/components/Sports/Soccer/GameDetails/SoccerPlayB
 import { getSOCCTeam, getSOCCTeamLogo } from "@/constants/teamsSOCC";
 import { useLiveVotes } from "@/hooks/FanPredictionHooks/useLiveVotes";
 import { useSoccerGameDetails } from "@/hooks/SoccerHooks/useSoccerGameDetails";
+import { useMatchupLastFiveGames } from "@/hooks/useLastFiveGames";
 import { SoccerGameCardProps } from "@/types/soccer/soccer";
 import {
   formatDate,
@@ -78,6 +79,9 @@ export default function GameDetailsScreen(
 
   const league =
     game?.league?.code ?? getRouteLeague(params.league) ?? "soccer";
+
+  const sport = "soccer";
+
   const routeGameId = Number(getRouteGameId(params.game));
   const gameId =
     game?.id ??
@@ -138,6 +142,14 @@ export default function GameDetailsScreen(
     awayTeam.id === emptyAwayTeam.id
       ? emptyAwayTeam.logo
       : getSOCCTeamLogo(awayId, true);
+
+  const { homeGames, awayGames } = useMatchupLastFiveGames(
+    homeId,
+    awayId,
+    sport,
+    league,
+    score?.status ?? game?.status,
+  );
 
   const headline = details?.headline ?? holidayLabel;
   const broadcasts = getBroadcastDisplay(details?.broadcasts);
@@ -448,10 +460,11 @@ export default function GameDetailsScreen(
               awayId={awayId}
               homeCode={homeCode}
               awayCode={awayCode}
+              homeGames={homeGames}
+              awayGames={awayGames}
               homeLogo={homeLogo}
               awayLogo={awayLogo}
               league={league}
-              sport={"basketball"}
               state={state}
               isDark={isDark}
             />

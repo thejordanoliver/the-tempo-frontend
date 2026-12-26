@@ -51,6 +51,7 @@ export function selectGameInstagramPosts(
     `${home.code}vs${away.code}`.toLowerCase(),
   ];
   const matches: GameInstagramPost[] = [];
+  const nearbyTeamPosts: GameInstagramPost[] = [];
 
   for (const { username, teamId, profilePictureUrl, posts } of feeds) {
     for (const post of posts) {
@@ -78,15 +79,23 @@ export function selectGameInstagramPosts(
         /\b(?:game ?day|kickoff|kick off|touchdown|halftime|final score|end of (?:the )?(?:first|second|third|fourth) quarter)\b/.test(
           captionWords,
         );
+      const item = { username, teamId, profilePictureUrl, post };
       if (
         (isTeamFeed && hasGameUpdate) ||
         matchupCodes.some((code) => captionTokens.includes(code)) ||
         (matchesHome && matchesAway)
       ) {
-        matches.push({ username, teamId, profilePictureUrl, post });
+        matches.push(item);
+      } else if (
+        isTeamFeed &&
+        time >= kickoff - HOUR &&
+        time <= kickoff + 5 * HOUR
+      ) {
+        nearbyTeamPosts.push(item);
       }
     }
   }
 
-  return mergeGameInstagramPosts(matches);
+  // Keep explicit matches when the same post is also present in another feed.
+  return mergeGameInstagramPosts([...matches, ...nearbyTeamPosts]);
 }

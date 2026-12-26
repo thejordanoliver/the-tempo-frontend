@@ -4,6 +4,7 @@ import { GameHeaderPlaceholder } from "components/CustomHeader/GameHeaderPlaceho
 import { LeagueLoadingScreen } from "components/League/LeagueLoadingScreen";
 import LeaguePlayoffs from "components/League/Playoffs/LeaguePlayoffs";
 import PagerView from "components/PagerView";
+import EyblLeagueScores from "components/Sports/Basketball/EyblLeagueScores";
 import dayjs from "dayjs";
 import timezone from "dayjs/plugin/timezone";
 import utc from "dayjs/plugin/utc";
@@ -112,6 +113,9 @@ export default function BasketballLeagueScreen() {
   }
   if (isGLEAGUE) {
     return <GLeagueScreen />;
+  }
+  if (league === "eybl") {
+    return <EyblLeagueScores />;
   }
 
   return <NBALeagueScreen />;

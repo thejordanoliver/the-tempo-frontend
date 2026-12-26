@@ -22,7 +22,7 @@ export type Team = {
 
 export type BasketballGame = {
   league: {
-    id: number;
+    id: number | "eybl";
     uid: string;
     code: string;
     name: string;
@@ -81,6 +81,7 @@ export type BasketballGame = {
 
 export type BasketballGameCardProps = {
   game: BasketballGame;
+  onPress?: () => void;
   isSL?: boolean;
   isNBA?: boolean;
   isMCBB?: boolean;

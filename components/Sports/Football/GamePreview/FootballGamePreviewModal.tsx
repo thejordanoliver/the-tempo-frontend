@@ -10,7 +10,7 @@ import {
 import { getUFLTeam, getUFLTeamLogo } from "@/constants/teamsUFL";
 import { usePreferences } from "@/contexts/PreferencesContext";
 import { useFootballGameDetails } from "@/hooks/FootballHooks/useFootballGameDetails";
-import { useLastFiveGames } from "@/hooks/useLastFiveGames";
+import { useMatchupLastFiveGames } from "@/hooks/useLastFiveGames";
 import useTeams from "@/hooks/useTeams";
 import { useWeather } from "@/hooks/useWeather";
 import { GamePreviewModalStyles } from "@/styles/ModalsStyles/GamePreviewModalStyles";
@@ -70,7 +70,8 @@ export default function FootballGamePreviewModal({
   const formattedTime = formatTime(gameDate);
 
   const gameId = game.id;
-  const LEAGUE = game?.league?.code ?? "nfl";
+  const league = game?.league?.code ?? "nfl";
+  const sport = "football";
 
   const homeId = game?.home?.id ?? 0;
   const awayId = game?.away?.id ?? 0;
@@ -145,12 +146,17 @@ export default function FootballGamePreviewModal({
     awayColor: awayColor,
   });
 
-  const { score, details } = useFootballGameDetails(LEAGUE, gameId);
-  const homeLastGames = useLastFiveGames(homeId, "football", LEAGUE).games;
-  const awayLastGames = useLastFiveGames(awayId, "football", LEAGUE).games;
+  const { score, details } = useFootballGameDetails(league, gameId);
+  const { homeGames, awayGames } = useMatchupLastFiveGames(
+    homeId,
+    awayId,
+    sport,
+    league,
+    score?.status ?? game?.status,
+  );
 
-  const { teamDetails: homeTeamDetails } = useTeams(LEAGUE, homeId);
-  const { teamDetails: awayTeamDetails } = useTeams(LEAGUE, awayId);
+  const { teamDetails: homeTeamDetails } = useTeams(league, homeId);
+  const { teamDetails: awayTeamDetails } = useTeams(league, awayId);
 
   const homeCoach = homeTeamDetails?.coach;
   const awayCoach = awayTeamDetails?.coach;
@@ -321,7 +327,7 @@ export default function FootballGamePreviewModal({
                   state={state}
                   gameStatusDescription={gameStatusDescription}
                   hasPossession={awayHasPossession}
-                  league={LEAGUE}
+                  league={league}
                   isHome={false}
                   isDark={isDark}
                 />
@@ -355,7 +361,7 @@ export default function FootballGamePreviewModal({
                   state={state}
                   gameStatusDescription={gameStatusDescription}
                   hasPossession={homeHasPossession}
-                  league={LEAGUE}
+                  league={league}
                   isHome={true}
                   isDark={isDark}
                 />
@@ -389,8 +395,8 @@ export default function FootballGamePreviewModal({
                   teamStats={teamStats}
                   playerStats={playerStats}
                   injuries={injuries}
-                  homeLastGames={homeLastGames}
-                  awayLastGames={awayLastGames}
+                  homeGames={homeGames}
+                  awayGames={awayGames}
                   officials={officials}
                   highlights={highlights}
                   venueImage={venueImage}
@@ -402,7 +408,7 @@ export default function FootballGamePreviewModal({
                   venueSurface={venueSurface}
                   leaders={leaders}
                   weather={weather}
-                  league={LEAGUE}
+                  league={league}
                   isDark={isDark}
                 />
               )}

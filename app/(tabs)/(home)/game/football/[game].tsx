@@ -29,6 +29,7 @@ import { getUFLTeam, getUFLTeamLogo } from "@/constants/teamsUFL";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { useLiveVotes } from "@/hooks/FanPredictionHooks/useLiveVotes";
 import { useFootballGameDetails } from "@/hooks/FootballHooks/useFootballGameDetails";
+import { useMatchupLastFiveGames } from "@/hooks/useLastFiveGames";
 import useTeams from "@/hooks/useTeams";
 import { FootballGameCardProps } from "@/types/football/football";
 import {
@@ -100,6 +101,7 @@ export default function GameDetailsScreen(
   ).toLowerCase();
   const isCFB = league === "cfb";
   const isNFL = league === "nfl";
+  const sport = "football";
 
   const rawGameId = game?.id ?? getRouteGameId(params.game);
   const parsedGameId = Number(rawGameId);
@@ -119,6 +121,14 @@ export default function GameDetailsScreen(
 
   const homeId = Number(home?.id ?? 0);
   const awayId = Number(away?.id ?? 0);
+
+  const { homeGames, awayGames } = useMatchupLastFiveGames(
+    homeId,
+    awayId,
+    sport,
+    league,
+    score?.status ?? game?.status,
+  );
 
   const homeTeam =
     (isNFL
@@ -195,9 +205,6 @@ export default function GameDetailsScreen(
   const homeCoach = homeTeamDetails?.coach;
   const awayCoach = awayTeamDetails?.coach;
 
-  const status = score?.status;
-  const state = status?.state ?? "pre";
-  const isFinal = isGameFinalStatus(score?.status);
   const gameNotificationsEnabled = isGameNotified(
     "football",
     league,
@@ -206,8 +213,13 @@ export default function GameDetailsScreen(
     awayId,
   );
 
+  const status = score?.status;
+  const state = status?.state ?? "pre";
+  const isFinal = isGameFinalStatus(score?.status);
+
   const gameStatusDescription = status?.gameStatusDescription ?? "";
   const gameStatusDetail = status?.shortDetail ?? "";
+  const isLive = state === "in";
   const isCanceled = gameStatusDescription === "Canceled";
   const isPostponed = gameStatusDescription === "Postponed";
   const isSuspended = gameStatusDescription === "Suspended";
@@ -240,9 +252,9 @@ export default function GameDetailsScreen(
   const rivalry = isCFB ? getCFBRivalry(homeId, awayId)?.name : null;
   const headline = details?.headline ?? rivalry ?? holidayLabel;
   const broadcast = getBroadcastDisplay(details?.broadcasts) ?? "";
+  const plays = score?.plays;
   const scoringPlays = score?.scoringPlays;
   const lastPlay = score?.lastPlay ?? null;
-
   const drives = score?.drives;
   const currentDrives = drives?.current ?? [];
   const previousDrives = drives?.previous ?? [];
@@ -278,6 +290,7 @@ export default function GameDetailsScreen(
 
     return null;
   })();
+
   const downDistance = fieldPlay?.end?.downDistanceText;
   const yardsToEndzone = fieldPlay?.end?.yardsToEndzone;
   const redzone =
@@ -567,8 +580,8 @@ export default function GameDetailsScreen(
             <MatchupHistory
               teamId={homeId}
               opponentId={awayId}
-              teamName={homeName || homeCode}
-              opponentName={awayName || awayCode}
+              teamName={homeCode}
+              opponentName={awayCode}
               league={league}
               isDark={isDark}
             />
@@ -614,7 +627,7 @@ export default function GameDetailsScreen(
 
             <GameSummary
               gameId={gameId}
-              plays={score?.plays}
+              plays={plays}
               drives={drives}
               homeId={homeId}
               awayId={awayId}
@@ -656,10 +669,11 @@ export default function GameDetailsScreen(
               awayId={awayId}
               homeCode={homeCode}
               awayCode={awayCode}
+              homeGames={homeGames}
+              awayGames={awayGames}
               homeLogo={homeLogo}
               awayLogo={awayLogo}
               league={league}
-              sport={"football"}
               state={state}
               isDark={isDark}
             />

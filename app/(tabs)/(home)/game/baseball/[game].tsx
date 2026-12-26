@@ -15,6 +15,7 @@ import {
   Venue,
 } from "@/components/Sports/Basketball/GameDetails";
 import { useLiveVotes } from "@/hooks/FanPredictionHooks/useLiveVotes";
+import { useMatchupLastFiveGames } from "@/hooks/useLastFiveGames";
 import useTeams from "@/hooks/useTeams";
 import {
   formatDate,
@@ -91,13 +92,14 @@ export default function GameDetailsScreen(
       : "mlb");
   const isCB = league === "cb";
   const isSB = league === "sb";
+  const sport = "baseball";
+
   const parsedGameId = Number(routeGame?.id ?? getFirstParam(params.game));
   const gameId =
     Number.isFinite(parsedGameId) && parsedGameId > 0 ? parsedGameId : 0;
 
   const { details, score } = useBaseballGameDetails(league, gameId);
 
-  // Home Screen widgets open with an id and league, without a serialized card.
   const game = useMemo(() => {
     if (routeGame) return routeGame;
     if (!score) return undefined;
@@ -207,6 +209,13 @@ export default function GameDetailsScreen(
     home?.secondaryColor ??
     Colors.midTone;
 
+  const { homeGames, awayGames } = useMatchupLastFiveGames(
+    homeId,
+    awayId,
+    sport,
+    league,
+    score?.status ?? routeGame?.status,
+  );
   const { teamDetails: homeTeamDetails } = useTeams(league, homeId);
   const { teamDetails: awayTeamDetails } = useTeams(league, awayId);
 
@@ -579,10 +588,11 @@ export default function GameDetailsScreen(
               awayId={awayId}
               homeCode={homeCode}
               awayCode={awayCode}
+              homeGames={homeGames}
+              awayGames={awayGames}
               homeLogo={homeLogo}
               awayLogo={awayLogo}
               league={league}
-              sport={"baseball"}
               state={state}
               isDark={isDark}
             />

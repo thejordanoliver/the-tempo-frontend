@@ -57,7 +57,10 @@ function loadGameScreen(sport, league) {
       useBasketballSummary: () => ({}),
     },
     "hooks/FanPredictionHooks/useLiveVotes": { useLiveVotes: () => ({}) },
-    "hooks/useLastFiveGames": { useLastFiveGames: () => ({ games: [] }) },
+    "hooks/NewsHooks/useGameInstagramPosts": { useGameInstagramPosts: () => [] },
+    "hooks/useLastFiveGames": {
+      useMatchupLastFiveGames: () => ({ homeGames: [], awayGames: [] }),
+    },
     "hooks/useNavigationBarContentStyle": {
       useNavigationBarContentStyle: () => (style) => style,
     },

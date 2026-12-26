@@ -54,7 +54,7 @@ test("orders matching posts newest first across accounts and removes duplicates"
       {
         username: "patriots",
         teamId: patriots.id,
-        posts: [post("other", "Happy birthday!", 92)],
+        posts: [post("other", "Happy birthday!", -120)],
       },
     ],
     chiefs,
@@ -123,7 +123,7 @@ test("includes timely game updates from matchup team accounts without an opponen
         posts: [
           post("gameday", "#GameDay at home!", -8 * 60),
           post("touchdown", "TOUCHDOWN!", 22),
-          post("birthday", "Happy birthday!", 20),
+          post("birthday", "Happy birthday!", -120),
           post("old", "Final score", -24 * 60),
         ],
       },
@@ -177,4 +177,34 @@ test("builds a public embed only from a supported HTTPS Instagram permalink", ()
   ]) {
     assert.equal(getInstagramEmbedUrl(url), null);
   }
+});
+
+test("includes multiple nearby team posts alongside a single explicit match", () => {
+  const result = selectGameInstagramPosts(
+    [
+      {
+        username: "nfl",
+        posts: [
+          post("match", "Patriots at Chiefs", 20),
+          post("other-game", "Game winner!", 25),
+        ],
+      },
+      {
+        username: "chiefs",
+        teamId: chiefs.id,
+        posts: [
+          post("nearby", "What a night!", 15),
+          post("another", "Our guys showing out", 10),
+          post("too-early", "Around the league", -120),
+        ],
+      },
+    ],
+    chiefs,
+    patriots,
+    kickoff,
+  );
+  assert.deepEqual(
+    result.map(({ post }) => post.id),
+    ["match", "nearby", "another"],
+  );
 });

@@ -11,14 +11,13 @@ import {
   PlayerStatsByTeam,
   TeamStat,
 } from "@/hooks/BaseballHooks/useBaseballGameDetails";
+import type { LastFiveGameResult } from "@/hooks/useLastFiveGames";
 import { GamePreviewModalStyles } from "@/styles/ModalsStyles/GamePreviewModalStyles";
 import type { Coach } from "@/types/team";
 import { Highlight } from "@/types/types";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import React from "react";
 import { View } from "react-native";
-import { LastFiveGame } from "../../Basketball/GameDetails/LastFiveGames";
-import BoxScore from "../GameDetails/BoxScore";
 import TeamInjuries from "../GameDetails/InjuryReport/TeamInjuries";
 
 type GamePreviewContentProps = {
@@ -40,8 +39,8 @@ type GamePreviewContentProps = {
     home: string[];
     away: string[];
   };
-  homeLastGames: LastFiveGame[];
-  awayLastGames: LastFiveGame[];
+  homeGames: LastFiveGameResult[];
+  awayGames: LastFiveGameResult[];
   homeCoach: Coach | undefined | null;
   awayCoach: Coach | undefined | null;
   homeHits: number | null;
@@ -80,18 +79,16 @@ export default function GamePreviewContent({
   homeId,
   homeColor,
   homeCode,
-  homeName,
   homeLogo,
   homeHeaderLogo,
   awayId,
   awayColor,
   awayCode,
-  awayName,
   awayLogo,
   awayHeaderLogo,
-  homeLastGames,
-  awayLastGames,
   lineScore,
+  homeGames,
+  awayGames,
   homeHits,
   awayHits,
   homeRuns,
@@ -99,7 +96,6 @@ export default function GamePreviewContent({
   awayErrors,
   homeErrors,
   teamStats,
-  playerStats,
   homeCoach,
   awayCoach,
   officials,
@@ -170,18 +166,6 @@ export default function GamePreviewContent({
           league={league}
         />
 
-        <BoxScore
-          awayTeamId={awayId}
-          homeTeamId={homeId}
-          awayName={awayName}
-          homeName={homeName}
-          awayLogo={awayLogo}
-          homeLogo={homeLogo}
-          playerStats={playerStats}
-          state={state}
-          isDark={isDark}
-        />
-
         <HeadCoaches
           homeId={homeId}
           awayId={awayId}
@@ -202,10 +186,11 @@ export default function GamePreviewContent({
           awayId={awayId}
           homeCode={homeCode}
           awayCode={awayCode}
+          homeGames={homeGames}
+          awayGames={awayGames}
           homeLogo={homeLogo}
           awayLogo={awayLogo}
           league={league}
-          sport={"baseball"}
           state={state}
           isDark={isDark}
         />

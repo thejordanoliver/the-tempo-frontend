@@ -15,6 +15,7 @@ import { FlatList, SectionList, SectionListData, View } from "react-native";
 import { LongPressGestureHandler, State } from "react-native-gesture-handler";
 import { gameListStyles } from "styles/GamecardStyles/GameListStyles";
 import GamePreviewModal from "../GamePreview/BasketballGamePreviewModal";
+import EyblGamePreview from "../GamePreview/EyblGamePreview";
 import BasketballGameCard from "./BasketballGameCard";
 import BasketballSquareGameCard from "./BasketballSquareGameCard";
 import BasketballStackedGameCard from "./BasketballStackedGameCard";
@@ -76,6 +77,10 @@ export default function GamesList({
 
   const [previewGame, setPreviewGame] = useState<BasketballGame | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
+  const eyblPreviewGame =
+    previewGame?.league?.slug === "eybl"
+      ? (games.find((game) => game.id === previewGame.id) ?? previewGame)
+      : null;
 
   const isSLGame = (game: BasketballGame) =>
     String(game?.league?.id) === "23170" ||
@@ -108,7 +113,7 @@ export default function GamesList({
 
   /* --------------------------- Interactions ---------------------------- */
 
-  const handleLongPress = (game: BasketballGame) => {
+  const openPreview = (game: BasketballGame) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setPreviewGame(game);
     setModalVisible(true);
@@ -120,13 +125,15 @@ export default function GamesList({
     if (isPlaceholderGame(game)) {
       return <View style={styles.gridItem} />;
     }
+    const onPress =
+      game.league?.slug === "eybl" ? () => openPreview(game) : undefined;
 
     const wrapper = (children: React.ReactNode) => (
       <LongPressGestureHandler
         key={game.id}
         minDurationMs={300}
         onHandlerStateChange={({ nativeEvent }) => {
-          if (nativeEvent.state === State.ACTIVE) handleLongPress(game);
+          if (nativeEvent.state === State.ACTIVE) openPreview(game);
         }}
       >
         <View style={viewMode === "grid" ? styles.gridItem : undefined}>
@@ -139,6 +146,7 @@ export default function GamesList({
       return wrapper(
         <BasketballGameCard
           game={game}
+          onPress={onPress}
           isSL={isSLGame(game)}
           isMCBB={isMCBBGame(game)}
           isWNBA={isWNBAGame(game)}
@@ -152,6 +160,7 @@ export default function GamesList({
       return wrapper(
         <BasketballSquareGameCard
           game={game}
+          onPress={onPress}
           isSL={isSLGame(game)}
           isMCBB={isMCBBGame(game)}
           isWNBA={isWNBAGame(game)}
@@ -164,6 +173,7 @@ export default function GamesList({
     return wrapper(
       <BasketballStackedGameCard
         game={game}
+        onPress={onPress}
         isSL={isSLGame(game)}
         isMCBB={isMCBBGame(game)}
         isWNBA={isWNBAGame(game)}
@@ -307,18 +317,25 @@ export default function GamesList({
         />
       )}
 
-      {modalVisible && previewGame && (
-        <GamePreviewModal
-          game={previewGame}
-          visible={modalVisible}
-          onClose={() => setModalVisible(false)}
-          isSL={isSLGame(previewGame)}
-          isMCBB={isMCBBGame(previewGame)}
-          isWCBB={isWCBBGame(previewGame)}
-          isWNBA={isWNBAGame(previewGame)}
-          isGLEAGUE={isGLEAGUEGame(previewGame)}
-        />
-      )}
+      {modalVisible &&
+        previewGame &&
+        (eyblPreviewGame ? (
+          <EyblGamePreview
+            game={eyblPreviewGame}
+            onClose={() => setModalVisible(false)}
+          />
+        ) : (
+          <GamePreviewModal
+            game={previewGame}
+            visible={modalVisible}
+            onClose={() => setModalVisible(false)}
+            isSL={isSLGame(previewGame)}
+            isMCBB={isMCBBGame(previewGame)}
+            isWCBB={isWCBBGame(previewGame)}
+            isWNBA={isWNBAGame(previewGame)}
+            isGLEAGUE={isGLEAGUEGame(previewGame)}
+          />
+        ))}
     </>
   );
 }

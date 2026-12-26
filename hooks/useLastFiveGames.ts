@@ -4,6 +4,7 @@ import type { VolleyballGame } from "types/volleyball/volleyball";
 import { apiClient } from "utils/apiClient";
 import { formatDate } from "utils/common/dateUtils";
 import { resolveImage } from "utils/customheader/utils";
+import { isGameFinalStatus } from "utils/games/gameStatus";
 
 export type LastFiveGamesSport =
   | "basketball"
@@ -14,26 +15,40 @@ export type LastFiveGamesSport =
   | "volleyball";
 
 export type LastFiveGameResult = {
-  id: number;
-  date: string;
-  homeTeam: string;
-  awayTeam: string;
+  id: number | string | null;
+  date: string | null;
   homeScore: number;
   awayScore: number;
   isHome: boolean;
   won: boolean;
-  teamLogo: string | ImageSourcePropType | null;
-  opponentId: number | null;
-  opponent: string;
-  opponentLogo: string | ImageSourcePropType | null;
-  opponentLogoLight?: string | ImageSourcePropType | null;
+  opponentId?: number | string | null;
+  opponent?:
+    | string
+    | {
+        id?: number | string | null;
+        code?: string | null;
+        abbreviation?: string | null;
+        name?: string | null;
+        logo?: string | ImageSourcePropType | null;
+      }
+    | null;
+  opponentLogo?: string | ImageSourcePropType | null;
 };
 
-function volleyballResults(
-  games: VolleyballGame[],
+type MatchupLastFiveGames<T = LastFiveGameResult> = {
+  homeGames: T[];
+  awayGames: T[];
+};
+
+const emptyMatchup: MatchupLastFiveGames = { homeGames: [], awayGames: [] };
+
+function teamResults(
+  games: (LastFiveGameResult | VolleyballGame)[],
   teamId: number,
 ): LastFiveGameResult[] {
   return games.flatMap((game) => {
+    if ("isHome" in game) return [game];
+
     if (game.home.id !== teamId && game.away.id !== teamId) return [];
 
     const homeScore = game.home.setsWon ?? game.home.score;
@@ -48,15 +63,12 @@ function volleyballResults(
       {
         id: Number(game.id),
         date: date ? formatDate(date) : "",
-        homeTeam: game.home.code ?? game.home.name ?? "TBD",
-        awayTeam: game.away.code ?? game.away.name ?? "TBD",
         homeScore,
         awayScore,
         isHome,
         won:
           team.winner ??
           (isHome ? homeScore > awayScore : awayScore > homeScore),
-        teamLogo: resolveImage(team.logoDark ?? team.logo) ?? null,
         opponentId: opponent.id,
         opponent: opponent.code ?? opponent.name ?? "TBD",
         opponentLogo: resolveImage(opponent.logoDark ?? opponent.logo) ?? null,
@@ -65,84 +77,58 @@ function volleyballResults(
   });
 }
 
-export function useLastFiveGames(
-  teamId: number | null | undefined,
+function isTeamId(id: number | null | undefined): id is number {
+  return id != null && Number.isSafeInteger(id) && id > 0;
+}
+
+export function useMatchupLastFiveGames(
+  homeId: number | null | undefined,
+  awayId: number | null | undefined,
   sport: LastFiveGamesSport,
   league: string,
-) {
-  // Unresolved matchups can contain missing or placeholder (non-positive) IDs.
-  const hasTeam =
-    typeof teamId === "number" && Number.isInteger(teamId) && teamId > 0;
-  const requestKey = hasTeam && league ? `${sport}:${league}:${teamId}` : null;
+  status: Parameters<typeof isGameFinalStatus>[0],
+): MatchupLastFiveGames {
+  const path =
+    status &&
+    !isGameFinalStatus(status) &&
+    league &&
+    isTeamId(homeId) &&
+    isTeamId(awayId)
+      ? `/api/games/matchup/last-five/${sport}/${encodeURIComponent(league)}?homeId=${homeId}&awayId=${awayId}`
+      : null;
   const [result, setResult] = useState<{
-    requestKey: string;
-    games: LastFiveGameResult[];
-    error: Error | null;
+    path: string;
+    games: MatchupLastFiveGames;
   } | null>(null);
 
   useEffect(() => {
-    if (!requestKey || teamId == null) return;
+    if (!path || !isTeamId(homeId) || !isTeamId(awayId)) return;
+    const controller = new AbortController();
 
-    let cancelled = false;
-    const path = `api/games/${sport}/team/last-five/${league}/${teamId}`;
-    const options = {
-      validateStatus: (status: number) =>
-        status === 404 || (status >= 200 && status < 300),
-    };
-
-    const fetchLastGames = async () => {
+    async function fetchMatchup(path: string, homeId: number, awayId: number) {
       try {
-        let games: LastFiveGameResult[];
-        if (sport === "volleyball") {
-          const response = await apiClient.get<{ games: VolleyballGame[] }>(
-            path,
-            options,
-          );
-          games =
-            response.status === 404
-              ? []
-              : volleyballResults(response.data.games, teamId);
-        } else {
-          const response = await apiClient.get<{ games: LastFiveGameResult[] }>(
-            path,
-            options,
-          );
-          games = response.status === 404 ? [] : response.data.games;
-        }
-
-        if (!cancelled) {
+        const { data } = await apiClient.get<
+          MatchupLastFiveGames<LastFiveGameResult | VolleyballGame>
+        >(path, { signal: controller.signal });
+        if (!controller.signal.aborted) {
           setResult({
-            requestKey,
-            games,
-            error: null,
+            path,
+            games: {
+              homeGames: teamResults(data.homeGames, homeId),
+              awayGames: teamResults(data.awayGames, awayId),
+            },
           });
         }
-      } catch (requestError: unknown) {
-        if (cancelled) return;
-        console.error("Error fetching last five games", requestError);
-        setResult({
-          requestKey,
-          games: [],
-          error:
-            requestError instanceof Error
-              ? requestError
-              : new Error("Failed to fetch last five games"),
-        });
+      } catch (error: unknown) {
+        if (!controller.signal.aborted) {
+          console.error("Error fetching matchup last five games", error);
+        }
       }
-    };
+    }
 
-    void fetchLastGames();
+    void fetchMatchup(path, homeId, awayId);
+    return () => controller.abort();
+  }, [path, homeId, awayId]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [teamId, sport, league, requestKey]);
-
-  const isCurrentResult =
-    requestKey !== null && result?.requestKey === requestKey;
-  const games = isCurrentResult ? result.games : [];
-  const loading = requestKey !== null && !isCurrentResult;
-  const error = isCurrentResult ? result.error : null;
-
-  return { games, loading, error };
+  return path !== null && result?.path === path ? result.games : emptyMatchup;
 }

@@ -1,7 +1,7 @@
 import CustomActivityIndicator from "@/components/CustomActivityIndicator";
 import { Colors } from "@/constants/styles";
 import { usePreferences } from "@/contexts/PreferencesContext";
-import { useLastFiveGames } from "@/hooks/useLastFiveGames";
+import { useMatchupLastFiveGames } from "@/hooks/useLastFiveGames";
 import useTeams from "@/hooks/useTeams";
 import { useWeather } from "@/hooks/useWeather";
 import { GamePreviewModalStyles } from "@/styles/ModalsStyles/GamePreviewModalStyles";
@@ -64,7 +64,8 @@ export default function BaseballGamePreviewModal({
   const headline = game.headline || holidayLabel;
   const isChampionship = game?.season.slug === "championship-series";
 
-  const LEAGUE = game?.league?.code ?? "mlb";
+  const league = game?.league?.code ?? "mlb";
+  const sport = "baseball";
   const gameId = game?.id;
   const home = game?.home;
   const away = game?.away;
@@ -138,16 +139,21 @@ export default function BaseballGamePreviewModal({
     awayColor: awayColor,
   });
 
-  const homeLastGames = useLastFiveGames(homeId, "baseball", LEAGUE).games;
-  const awayLastGames = useLastFiveGames(awayId, "baseball", LEAGUE).games;
 
-  const { teamDetails: homeTeamDetails } = useTeams(LEAGUE, homeId);
-  const { teamDetails: awayTeamDetails } = useTeams(LEAGUE, awayId);
+  const { teamDetails: homeTeamDetails } = useTeams(league, homeId);
+  const { teamDetails: awayTeamDetails } = useTeams(league, awayId);
 
   const homeCoach = homeTeamDetails?.coach;
   const awayCoach = awayTeamDetails?.coach;
 
-  const { details, score } = useBaseballGameDetails(LEAGUE, gameId);
+  const { details, score } = useBaseballGameDetails(league, gameId);
+  const { homeGames, awayGames } = useMatchupLastFiveGames(
+    homeId,
+    awayId,
+    sport,
+    league,
+    score?.status ?? game?.status,
+  );
 
   const broadcast = getBroadcastDisplay(game?.broadcasts);
   const state = score?.status?.state ?? "";
@@ -165,7 +171,7 @@ export default function BaseballGamePreviewModal({
   const isPostponed = gameStatusDescription === "Postponed";
   const isSuspended = gameStatusDescription === "Suspended";
   const isForfeited = gameStatusDescription === "Forfeit";
-  const isLoading = !score || !details || !homeLastGames || !awayLastGames;
+  const isLoading = !score || !details;
   const dontShowDetails =
     isCanceled || isPostponed || isSuspended || isForfeited;
 
@@ -276,7 +282,7 @@ export default function BaseballGamePreviewModal({
                   gameStatusDescription={gameStatusDescription}
                   isHome={false}
                   isDark={isDark}
-                  league={LEAGUE}
+                  league={league}
                 />
 
                 {/* Game Info */}
@@ -306,7 +312,7 @@ export default function BaseballGamePreviewModal({
                   gameStatusDescription={gameStatusDescription}
                   isHome={true}
                   isDark={isDark}
-                  league={LEAGUE}
+                  league={league}
                 />
               </View>
 
@@ -320,13 +326,13 @@ export default function BaseballGamePreviewModal({
                   homeCode={homeCode}
                   homeName={homeName}
                   homeColor={homeColor}
-                  homeLastGames={homeLastGames}
+                  homeGames={homeGames}
                   awayLogo={awayLogo}
                   awayHeaderLogo={awayHeaderLogo}
                   awayCode={awayCode}
                   awayName={awayName}
                   awayColor={awayColor}
-                  awayLastGames={awayLastGames}
+                  awayGames={awayGames}
                   homeChance={homeChance}
                   awayChance={awayChance}
                   lineScore={lineScore}
@@ -353,7 +359,7 @@ export default function BaseballGamePreviewModal({
                   state={state}
                   officials={officials}
                   isChampionship={isChampionship}
-                  league={LEAGUE}
+                  league={league}
                   isMLB={isMLB}
                   isDark={isDark}
                 />

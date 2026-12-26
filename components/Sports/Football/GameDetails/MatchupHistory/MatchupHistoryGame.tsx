@@ -2,7 +2,7 @@ import { formatDate } from "@/utils/common/dateUtils";
 import { globalStyles } from "constants/styles";
 import type { FootballMatchupHistoryGame } from "hooks/FootballHooks/useFootballMatchupHistory";
 import { Text, View, type ImageProps } from "react-native";
-import { MatchupHistoryStyles as styles } from "styles/GameDetailStyles/MatchupHistoryStyles";
+import { MatchupHistoryStyles  } from "styles/GameDetailStyles/MatchupHistoryStyles";
 import MatchupHistoryTeamRow from "./MatchupHistoryTeamRow";
 
 type Props = {
@@ -19,6 +19,7 @@ export default function MatchupHistoryGame({
   isDark,
 }: Props) {
   const typography = globalStyles(isDark);
+  const styles = MatchupHistoryStyles(isDark);
   const details = {
     date: formatDate(game.game_date, false, false, true),
     venue: game.venue,
@@ -26,13 +27,13 @@ export default function MatchupHistoryGame({
   };
 
   return (
-    <View style={[styles.game, styles.divider, isDark && styles.darkDivider]}>
+    <View style={[styles.game]}>
       <MatchupHistoryTeamRow team={game.away} logo={awayLogo} isDark={isDark} />
       <MatchupHistoryTeamRow team={game.home} logo={homeLogo} isDark={isDark} />
-      <View>
-        <Text style={typography.secondaryText}>{details.date}</Text>
+      <View style={styles.gameFooter}>
+        <Text style={typography.caption}>{details.date}</Text>
         <Text
-          style={typography.secondaryText}
+          style={typography.caption}
         >{`${details.location}, ${details.venue}`}</Text>
       </View>
     </View>

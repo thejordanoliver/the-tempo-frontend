@@ -6,7 +6,7 @@ import { getNHLTeam } from "@/constants/teamsNHL";
 import { getWCHTeam } from "@/constants/teamsWCH";
 import { usePreferences } from "@/contexts/PreferencesContext";
 import { useHockeyGameDetails } from "@/hooks/HockeyHooks/useHockeyGameDetails";
-import { useLastFiveGames } from "@/hooks/useLastFiveGames";
+import { useMatchupLastFiveGames } from "@/hooks/useLastFiveGames";
 import useTeams from "@/hooks/useTeams";
 import { useWeather } from "@/hooks/useWeather";
 import { GamePreviewModalStyles } from "@/styles/ModalsStyles/GamePreviewModalStyles";
@@ -55,7 +55,8 @@ export default function HockeyGamePreviewModal({
   const holidayLabel = getHolidayLabel(gameDate);
   const headline = game.headline || holidayLabel;
 
-  const LEAGUE = game?.league?.code ?? "nhl";
+  const league = game?.league?.code ?? "nhl";
+  const sport = "hockey";
   const gameId = game?.id;
 
   const home = game.home;
@@ -63,7 +64,7 @@ export default function HockeyGamePreviewModal({
   const awayId = away.id;
   const homeId = home.id;
   const getTeam =
-    LEAGUE === "mch" ? getMCHTeam : LEAGUE === "wch" ? getWCHTeam : getNHLTeam;
+    league === "mch" ? getMCHTeam : league === "wch" ? getWCHTeam : getNHLTeam;
   const localHome = getTeam(homeId);
   const localAway = getTeam(awayId);
 
@@ -95,13 +96,18 @@ export default function HockeyGamePreviewModal({
   const homeColor = game.home.primaryColor ?? Colors.midTone;
   const awayColor = game.away.primaryColor ?? Colors.midTone;
 
-  const homeLastGames = useLastFiveGames(homeId, "hockey", LEAGUE).games;
-  const awayLastGames = useLastFiveGames(awayId, "hockey", LEAGUE).games;
-  const { teamDetails: homeTeamDetails } = useTeams(LEAGUE, homeId);
-  const { teamDetails: awayTeamDetails } = useTeams(LEAGUE, awayId);
+  const { teamDetails: homeTeamDetails } = useTeams(league, homeId);
+  const { teamDetails: awayTeamDetails } = useTeams(league, awayId);
   const { details, score, warning, refresh } = useHockeyGameDetails(
-    LEAGUE,
+    league,
     gameId,
+  );
+  const { homeGames, awayGames } = useMatchupLastFiveGames(
+    homeId,
+    awayId,
+    sport,
+    league,
+    score?.status ?? game?.status,
   );
 
   const homeCoach = homeTeamDetails?.coach;
@@ -235,7 +241,7 @@ export default function HockeyGamePreviewModal({
                   timeouts={awayTimeouts}
                   gameStatusDescription={gameStatusDescription}
                   isHome={false}
-                  league={LEAGUE}
+                  league={league}
                   isDark={isDark}
                 />
 
@@ -264,7 +270,7 @@ export default function HockeyGamePreviewModal({
                   timeouts={homeTimeouts}
                   gameStatusDescription={gameStatusDescription}
                   isHome={true}
-                  league={LEAGUE}
+                  league={league}
                   isDark={isDark}
                 />
               </View>
@@ -272,6 +278,8 @@ export default function HockeyGamePreviewModal({
               {/* --- Scrollable Content --- */}
               {!dontShowDetails && (
                 <GamePreviewContent
+                  homeGames={homeGames}
+                  awayGames={awayGames}
                   plays={score?.plays}
                   lastPlay={score?.lastPlay}
                   gameStatus={score?.status}
@@ -293,8 +301,6 @@ export default function HockeyGamePreviewModal({
                   injuries={injuries}
                   officials={officials}
                   highlights={highlights}
-                  homeLastGames={homeLastGames}
-                  awayLastGames={awayLastGames}
                   venueImage={venueImage}
                   venueName={venueName}
                   venueLocation={venueLocation}
@@ -302,7 +308,7 @@ export default function HockeyGamePreviewModal({
                   venueCapacity={venueCapacity}
                   venueAttendance={venueAttendance}
                   weather={weather}
-                  league={LEAGUE}
+                  league={league}
                   isDark={isDark}
                 />
               )}

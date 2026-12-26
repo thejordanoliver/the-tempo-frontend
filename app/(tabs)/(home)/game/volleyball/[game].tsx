@@ -5,6 +5,7 @@ import {
 import { getMCVBTeamLogo } from "@/constants/teamsMCVB";
 import { getWCVBTeamLogo } from "@/constants/teamsWCVB";
 import { useNotifications } from "@/contexts/NotificationContext";
+import { useMatchupLastFiveGames } from "@/hooks/useLastFiveGames";
 import { useNavigationBarContentStyle } from "@/hooks/useNavigationBarContentStyle";
 import { useScrollFade } from "@/hooks/useScrollFade";
 import { useWeather } from "@/hooks/useWeather";
@@ -102,6 +103,13 @@ export default function VolleyballGameScreen(
     away?.primaryColor ?? away?.secondaryColor ?? Colors.midTone;
   const homeId = home?.id ?? 0;
   const awayId = away?.id ?? 0;
+  const { homeGames, awayGames } = useMatchupLastFiveGames(
+    homeId,
+    awayId,
+    "volleyball",
+    league,
+    score?.status ?? game?.status,
+  );
 
   const homeLogo =
     league === "mcvb"
@@ -370,7 +378,8 @@ export default function VolleyballGameScreen(
                 homeLogo={homeLogo}
                 awayLogo={awayLogo}
                 league={league}
-                sport={"volleyball"}
+                homeGames={homeGames}
+                awayGames={awayGames}
                 state={state}
                 isDark={isDark}
               />

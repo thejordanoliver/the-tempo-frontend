@@ -6,6 +6,7 @@ import { getNBATeamLogo } from "constants/teams";
 import { getWCBBRivalry, getWCBBTeamLogo } from "constants/teamsWCBB";
 import { usePreferences } from "contexts/PreferencesContext";
 import { getGameAccessibilityLabel } from "utils/games/gameAccessibility";
+import { getEyblTeamLogo } from "utils/games/eybl";
 
 import { getGLeagueTeamLogo } from "@/constants/teamsGLeague";
 import { LinearGradient } from "expo-linear-gradient";
@@ -27,6 +28,7 @@ import {
 
 export default function BasketballGameCard({
   game,
+  onPress,
   isMCBB,
   isWCBB,
   isWNBA,
@@ -52,17 +54,21 @@ export default function BasketballGameCard({
   const holidayLabel = getHolidayLabel(gameDate);
 
   const league = game?.league?.id;
+  const isEybl = game.league?.slug === "eybl";
 
   const home = game?.home;
   const away = game?.away;
   const homeId = home?.id;
   const awayId = away?.id;
 
-  const homeName = game.home?.shortName ?? game.home?.name;
-  const awayName = game.away?.shortName ?? game.away?.name;
+  const homeName =
+    home?.shortName ?? home?.name ?? (isEybl ? "TBD" : undefined);
+  const awayName =
+    away?.shortName ?? away?.name ?? (isEybl ? "TBD" : undefined);
 
-  const homeLogo =
-    homeId === emptyHomeTeam.id
+  const homeLogo = isEybl
+    ? getEyblTeamLogo(home, isDark)
+    : homeId === emptyHomeTeam.id
       ? emptyHomeTeam.logo
       : isMCBB
         ? getMCBBTeamLogo(homeId, isDark)
@@ -74,8 +80,9 @@ export default function BasketballGameCard({
               ? getGLeagueTeamLogo(homeId, isDark)
               : getNBATeamLogo(homeId, isDark);
 
-  const awayLogo =
-    awayId === emptyAwayTeam.id
+  const awayLogo = isEybl
+    ? getEyblTeamLogo(away, isDark)
+    : awayId === emptyAwayTeam.id
       ? emptyAwayTeam.logo
       : isMCBB
         ? getMCBBTeamLogo(awayId, isDark)
@@ -130,8 +137,8 @@ export default function BasketballGameCard({
   const endOfPeriod = gameStatusDescription === "End of Period";
   const homeRank = home?.rank;
   const awayRank = away?.rank;
-  const homeRecord = game.home.record ?? "0-0";
-  const awayRecord = game.away.record ?? "0-0";
+  const homeRecord = isEybl ? "" : (game.home.record ?? "0-0");
+  const awayRecord = isEybl ? "" : (game.away.record ?? "0-0");
   const broadcast = getBroadcastDisplay(game?.broadcasts);
 
   // -----------------------------------------------------
@@ -270,7 +277,7 @@ export default function BasketballGameCard({
   return (
     <TouchableOpacity
       activeOpacity={activeOpacity}
-      onPress={handlePress}
+      onPress={onPress ?? handlePress}
       accessibilityRole="button"
       accessibilityLabel={getGameAccessibilityLabel(game, {
         homeName,
@@ -278,7 +285,7 @@ export default function BasketballGameCard({
         date: formattedDate,
         time: formattedTime,
       })}
-      accessibilityHint="Opens game details"
+      accessibilityHint={onPress ? "Opens game summary" : "Opens game details"}
     >
       {isChampionship ? (
         <LinearGradient

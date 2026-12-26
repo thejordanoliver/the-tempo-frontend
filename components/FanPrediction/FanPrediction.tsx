@@ -1,5 +1,4 @@
 import FanPredictionSkeleton from "components/Skeletons/GameDetails/FanPredictionSkeleton";
-import { Ionicons } from "@expo/vector-icons";
 import { Colors, globalStyles } from "constants/styles";
 import { usePreferences } from "contexts/PreferencesContext";
 import {
@@ -68,7 +67,7 @@ function FanPredictionContent(props: Props) {
   } = useFanPrediction(props);
   const isLive = state === "in";
   const hasPick = userVote != null;
-  const theme = isDark ? Colors.dark : Colors.light;
+
   const statusText =
     submittingTeamId != null
       ? "Saving your pick…"
@@ -139,26 +138,6 @@ function FanPredictionContent(props: Props) {
         />
       </View>
       <View style={styles.statusRow}>
-        <View style={styles.statusCopy}>
-          <Ionicons
-            name={
-              hasPick
-                ? "checkmark-circle"
-                : canVote
-                  ? "eye-off-outline"
-                  : "lock-closed-outline"
-            }
-            size={14}
-            color={hasPick ? theme.green : theme.secondaryText}
-            accessible={false}
-          />
-          <Text
-            accessibilityLiveRegion="polite"
-            style={[styles.subtitle, hasPick && styles.selectedStatus]}
-          >
-            {statusText}
-          </Text>
-        </View>
         {resultsRevealed && (
           <Text style={styles.totalVotesText}>
             {totalVotes === 0

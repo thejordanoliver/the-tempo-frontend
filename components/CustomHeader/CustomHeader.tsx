@@ -310,6 +310,7 @@ export function CustomHeader({
   const leagueSport = leagueConfig?.route.split("/").pop();
   const supportsLeagueNotifications =
     isLeagueScreen &&
+    leagueConfig?.id !== "eybl" &&
     ["basketball", "football", "baseball", "hockey", "soccer"].includes(
       leagueSport ?? "",
     );

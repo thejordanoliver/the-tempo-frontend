@@ -8,7 +8,7 @@ import {
   useFootballMatchupHistory,
 } from "hooks/FootballHooks/useFootballMatchupHistory";
 import { FlatList, View } from "react-native";
-import { MatchupHistoryStyles as styles } from "styles/GameDetailStyles/MatchupHistoryStyles";
+import { MatchupHistoryStyles } from "styles/GameDetailStyles/MatchupHistoryStyles";
 import MatchupHistoryGame from "./MatchupHistoryGame";
 import MatchupHistorySeriesRecord from "./MatchupHistorySeriesRecord";
 
@@ -35,6 +35,7 @@ export default function MatchupHistory({
   type,
   limit = 5,
 }: Props) {
+  const styles = MatchupHistoryStyles(isDark);
   const historyLeague = league === "nfl" || league === "cfb" ? league : null;
   const {
     games,

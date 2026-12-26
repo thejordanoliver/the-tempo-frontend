@@ -6,7 +6,7 @@ import { getMCVBTeamLogo } from "constants/teamsMCVB";
 import { getWCVBTeamLogo } from "constants/teamsWCVB";
 import { usePreferences } from "contexts/PreferencesContext";
 import { BlurView } from "expo-blur";
-import { useLastFiveGames } from "hooks/useLastFiveGames";
+import { useMatchupLastFiveGames } from "hooks/useLastFiveGames";
 import { useWeather } from "hooks/useWeather";
 import { useVolleyballGameDetails } from "hooks/VolleyballHooks/useVolleyballGameDetails";
 import { useEffect, useRef } from "react";
@@ -45,6 +45,8 @@ export default function VolleyballGamePreviewModal({ game, onClose }: Props) {
 
   const league = game.league.code;
   const isMCVB = league === "mcvb";
+  const sport = "volleyball";
+
   const { score, details } = useVolleyballGameDetails(league, game.id);
   const isLoading = !!details;
   const match = score ?? game;
@@ -118,15 +120,12 @@ export default function VolleyballGamePreviewModal({ game, onClose }: Props) {
       awayScore != null &&
       awayScore > homeScore);
 
-  const { games: homeLastGames } = useLastFiveGames(
+  const { homeGames, awayGames } = useMatchupLastFiveGames(
     homeId,
-    "volleyball",
-    league,
-  );
-  const { games: awayLastGames } = useLastFiveGames(
     awayId,
-    "volleyball",
+    sport,
     league,
+    score?.status ?? game?.status,
   );
 
   const plays = score?.plays ?? [];
@@ -280,8 +279,8 @@ export default function VolleyballGamePreviewModal({ game, onClose }: Props) {
                   awaySets={awaySets}
                   teamStats={teamStats}
                   playerStats={playerStats}
-                  homeLastGames={homeLastGames}
-                  awayLastGames={awayLastGames}
+                  homeGames={homeGames}
+                  awayGames={awayGames}
                   highlights={highlights}
                   venueImage={venueImage}
                   venueLocation={venueLocation}

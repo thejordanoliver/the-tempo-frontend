@@ -18,7 +18,10 @@ export default function LeagueInfoModal({
   league,
   isDark,
 }: LeagueInfoModalProps) {
-  const showTeamCount = league.route !== "/league/mma" && league.id !== "f1";
+  const showTeamCount =
+    league.route !== "/league/mma" &&
+    league.id !== "f1" &&
+    league.id !== "eybl";
   const { teamCount } = useTeams(showTeamCount ? league.id : "");
 
   return (

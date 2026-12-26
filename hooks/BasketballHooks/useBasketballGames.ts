@@ -47,6 +47,9 @@ function getBasketballEndpoint(league: string) {
     case "gleague":
       return "api/games/basketball/gleague";
 
+    case "eybl":
+      return "api/games/basketball/eybl";
+
     default:
       return "api/games/basketball/nba";
   }
@@ -186,9 +189,13 @@ export function useBasketballGames(
   const hasActiveGame = useMemo(() => {
     return games.some(shouldTrackGameUpdates);
   }, [games]);
-
   useLiveSportsSubscription<BasketballGamesResponse>({
-    enabled: enabled && scope.settled && !loading && hasActiveGame,
+    enabled:
+      league !== "eybl" &&
+      enabled &&
+      scope.settled &&
+      !loading &&
+      hasActiveGame,
 
     kind: "scoreboard",
 

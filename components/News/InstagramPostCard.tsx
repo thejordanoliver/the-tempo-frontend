@@ -23,7 +23,7 @@ import { openInstagram } from "utils/openInstagram";
 import { Ionicons } from "@expo/vector-icons";
 import { formatDistanceToNowStrict } from "date-fns/formatDistanceToNowStrict";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
-import InstagramInlineVideo from "./InstagramInlineVideo";
+import AppVideo from "components/AppVideo";
 
 const CAPTION_PREVIEW_LENGTH = 160;
 
@@ -35,7 +35,8 @@ interface MediaItemProps {
   compact: boolean;
   permalink: string;
   onPlay?: (video: InstagramVideoSelection) => void;
-  onPlayInline?: (media: InstagramMedia) => void;
+  showVideoPlayer?: boolean;
+  onPlayInCard?: () => void;
 }
 
 const MediaItem = memo(function MediaItem({
@@ -46,9 +47,11 @@ const MediaItem = memo(function MediaItem({
   styles,
   colors,
   onPlay,
-  onPlayInline,
+  showVideoPlayer,
+  onPlayInCard,
 }: MediaItemProps) {
   const [imageError, setImageError] = useState(false);
+  const [failedVideoUrl, setFailedVideoUrl] = useState<string>();
 
   const isVideo = media.mediaType === "VIDEO";
 
@@ -61,8 +64,11 @@ const MediaItem = memo(function MediaItem({
   }, [imageUrl]);
 
   const handlePress = useCallback(() => {
-    if (isVideo && onPlayInline) {
-      onPlayInline(media);
+    if (isVideo && compact) {
+      if (media.mediaUrl && onPlayInCard) {
+        setFailedVideoUrl(undefined);
+        onPlayInCard();
+      }
       return;
     }
 
@@ -76,10 +82,33 @@ const MediaItem = memo(function MediaItem({
     }
 
     void openInstagram(permalink);
-  }, [isVideo, media, permalink, onPlay, onPlayInline]);
+  }, [compact, isVideo, media, permalink, onPlay, onPlayInCard]);
+
+  const height = compact ? width / 2.1 : width * 1.1;
+  if (
+    isVideo &&
+    showVideoPlayer &&
+    media.mediaUrl &&
+    failedVideoUrl !== media.mediaUrl
+  ) {
+    const uri = media.mediaUrl;
+    return (
+      <AppVideo
+        key={uri}
+        uri={uri}
+        style={{ width, height }}
+        autoPlay
+        playsInline
+        fullscreen={false}
+        surfaceType="textureView"
+        onError={() => setFailedVideoUrl(uri)}
+      />
+    );
+  }
 
   return (
     <TouchableOpacity
+      disabled={isVideo && compact && (!media.mediaUrl || !onPlayInCard)}
       activeOpacity={activeOpacity}
       onPress={handlePress}
       accessibilityRole="button"
@@ -88,7 +117,7 @@ const MediaItem = memo(function MediaItem({
         styles.mediaContainer,
         {
           width,
-          height: compact ? width / 2.1 : width * 1.1,
+          height,
         },
       ]}
     >
@@ -107,7 +136,7 @@ const MediaItem = memo(function MediaItem({
         />
       )}
 
-      {isVideo && (
+      {isVideo && (!compact || (media.mediaUrl && onPlayInCard)) && (
         <>
           <View style={styles.playButton}>
             <Ionicons name="play" size={26} color={Colors.white} />
@@ -141,8 +170,8 @@ interface InstagramPostCardProps {
   profileImage?: string | ImageSourcePropType | null;
   compact?: boolean;
   onPlay?: (video: InstagramVideoSelection) => void;
-  onPlayInline?: (media: InstagramMedia) => void;
-  inlineVideo?: { mediaId: string; onClose: () => void };
+  showVideoPlayer?: boolean;
+  onPlayInCard?: () => void;
 }
 
 const InstagramPostCard = memo(function InstagramPostCard({
@@ -152,8 +181,8 @@ const InstagramPostCard = memo(function InstagramPostCard({
   compact = false,
   isDark,
   onPlay,
-  onPlayInline,
-  inlineVideo,
+  showVideoPlayer,
+  onPlayInCard,
 }: InstagramPostCardProps) {
   const colors = isDark ? Colors.dark : Colors.light;
   const styles = useMemo(() => instagramPostCardStyles(isDark), [isDark]);
@@ -180,7 +209,6 @@ const InstagramPostCard = memo(function InstagramPostCard({
     media.find((item) => item.mediaType === "VIDEO" && item.mediaUrl) ??
     media.find((item) => item.mediaType === "VIDEO") ??
     media[0];
-  const playingMedia = media.find((item) => item.id === inlineVideo?.mediaId);
   const displayedMedia = compact ? [preview] : media;
   const hasMultipleMedia = displayedMedia.length > 1;
 
@@ -227,7 +255,8 @@ const InstagramPostCard = memo(function InstagramPostCard({
             styles={styles}
             colors={colors}
             onPlay={onPlay}
-            onPlayInline={onPlayInline}
+            showVideoPlayer={showVideoPlayer}
+            onPlayInCard={onPlayInCard}
           />
         ))
       : null;
@@ -254,7 +283,10 @@ const InstagramPostCard = memo(function InstagramPostCard({
         </View>
 
         <View style={styles.accountInfo}>
-          <Text style={globals.subtitle} numberOfLines={1}>
+          <Text
+            style={[globals.subtitle, compact && globals.subtitle]}
+            numberOfLines={1}
+          >
             @{username}
           </Text>
 
@@ -288,20 +320,7 @@ const InstagramPostCard = memo(function InstagramPostCard({
           setWidth(nextWidth);
         }}
       >
-        {width > 0 && inlineVideo && playingMedia ? (
-          <InstagramInlineVideo
-            key={JSON.stringify([
-              playingMedia.id,
-              playingMedia.mediaUrl,
-              post.permalink,
-            ])}
-            width={width}
-            mediaUrl={playingMedia.mediaUrl}
-            permalink={post.permalink}
-            isDark={isDark}
-            onClose={inlineVideo.onClose}
-          />
-        ) : hasMultipleMedia ? (
+        {hasMultipleMedia ? (
           <ScrollView
             key={`${post.id}-${width}-${media.length}`}
             horizontal
@@ -419,6 +438,7 @@ const instagramPostCardStyles = (isDark: boolean) => {
 
     compactCard: {
       flex: 1,
+      backgroundColor: "transparent",
     },
 
     // Header
@@ -439,7 +459,6 @@ const instagramPostCardStyles = (isDark: boolean) => {
       width: 42,
       height: 42,
       borderRadius: 21,
-      backgroundColor: colors.background,
       alignItems: "center",
       justifyContent: "center",
       overflow: "hidden",
@@ -448,18 +467,17 @@ const instagramPostCardStyles = (isDark: boolean) => {
     compactAvatar: {
       width: 32,
       height: 32,
-      borderRadius: 16,
+      borderRadius: 999,
     },
 
     avatarImage: {
-      width: 32,
-      height: 32,
-      resizeMode: "contain",
+      width: 42,
+      height: 42,
     },
 
     compactAvatarImage: {
-      width: 26,
-      height: 26,
+      width: 32,
+      height: 32,
     },
 
     accountInfo: {

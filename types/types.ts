@@ -25,6 +25,7 @@ export type Team = {
 export type LeagueType =
   | "nba"
   | "gleague"
+  | "eybl"
   | "wnba"
   | "nfl"
   | "cfb"

@@ -21,6 +21,7 @@ import { getMCHTeam, getMCHTeamLogo } from "@/constants/teamsMCH";
 import { getWCHTeam, getWCHTeamLogo } from "@/constants/teamsWCH";
 import { useLiveVotes } from "@/hooks/FanPredictionHooks/useLiveVotes";
 import { useHockeyGameDetails } from "@/hooks/HockeyHooks/useHockeyGameDetails";
+import { useMatchupLastFiveGames } from "@/hooks/useLastFiveGames";
 import useTeams from "@/hooks/useTeams";
 import { HockeyGameCardProps } from "@/types/hockey/hockey";
 import {
@@ -89,6 +90,7 @@ export default function GameDetailsScreen(
   const league = routeGame?.league?.code ?? routeLeague ?? "nhl";
   const isNHL = league === "nhl";
   const isMCH = league === "mch";
+  const sport = "hockey";
 
   const parsedGameId = Number(routeGame?.id ?? getFirstParam(params.game));
   const gameId =
@@ -191,6 +193,13 @@ export default function GameDetailsScreen(
     home?.secondaryColor ??
     Colors.midTone;
 
+  const { homeGames, awayGames } = useMatchupLastFiveGames(
+    homeId,
+    awayId,
+    sport,
+    league,
+    score?.status ?? routeGame?.status,
+  );
   const { teamDetails: homeTeamDetails } = useTeams(league, homeId);
   const { teamDetails: awayTeamDetails } = useTeams(league, awayId);
 
@@ -543,10 +552,11 @@ export default function GameDetailsScreen(
               awayId={awayId}
               homeCode={homeCode}
               awayCode={awayCode}
+              homeGames={homeGames}
+              awayGames={awayGames}
               homeLogo={homeLogo}
               awayLogo={awayLogo}
               league={league}
-              sport={"hockey"}
               state={state}
               isDark={isDark}
             />
